@@ -22,3 +22,7 @@
 | 2026-11-26 | `src/server/parts/` | M1-1c：`90-application.js` 按功能切为 12 个片段（见 CODE_MAP），内容未改；`dist/_worker.js` sha256 切分前后均为 `f2a95fff…4160` | PR #54 |
 | 2026-11-26 | `src/server/parts/42-files.js`（新增） | M2 后端：R2 文书文件上传/私有下载，`kind:"upload"`（历史 `kind:"file"` 外部链接不变） | PR #55 |
 | 2026-11-26 | `src/server/parts/42-files.js` | `fqFileInfo` 读取 R2 `customMetadata` 时键名大小写不敏感（Grok-Ops #55 残留 5） | 本 PR |
+| 2026-11-27 | `src/server/ai.js`、`public/apply/app/ai.js` | AI #86：对话联网检索词脱敏（NFKC/解码/拆字姓名/去 `ori_question`）、`open_page` URL 含个人信息拒开、上下文按动作裁剪、日志只存摘要、`fq_ai_*` 保留期清理、额度原子扣减/全局日上限/单次轮数与字符上限、上游失败退额度 | PR #92/#93/#94 |
+| 2026-11-28 | `src/server/ai.js`、`public/apply/app/ai.js` | AI #89 开工队列（`GET /api/ai/queue`，程序计分、先排序后截断、零模型）；#90 入口合并（`check`/`draft`，旧 action 保留别名） | PR #95/#97 |
+| 2026-11-29 | `src/server/ai.js`、`public/apply/app/ai.js` | AI #91：`fq_ai_feedback` 新增 `action`/`reason`/`risk`/`target_id` 4 列 + `fq_ai_feedback_at` 索引（加性、幂等，主人已确认）；`GET /api/ai/survival`（仅主管）；反馈保留期 365/180 天 | PR #98 |
+| 2026-11-30 | `src/client/app/parts/20-actions.js`、`public/apply/app/app.js` | 文书「写作要求」长行 `overflow-wrap:anywhere`，修溢出 | PR #99 |

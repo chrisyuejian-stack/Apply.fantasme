@@ -1,6 +1,6 @@
 # 当前状态（单页速览，谁改了状态谁更新）
 
-更新：2026-11-27（M4 付款已合并部署；GPT 暂停，后端改由 Antigravity；启动 AI 工具三方评估）
+更新：2026-11-30（AI 工具第一轮优化已上线；M4 付款已上线；GPT 暂停，后端由 Antigravity）
 
 ## 里程碑
 - [x] v2.2.1 恢复基线、审计报告、协作文档、Preview 工作流
@@ -9,11 +9,14 @@
 - [x] **M1 可维护性（搬迁部分）**：后端 14 个片段（#43/#46/#54）、前端 5 个片段（#47），产物逐字节不变；1e 命名待做
 - [x] **M2 文书文件（R2）已上线**：上传/下载经主人在生产实测通过；后续清理、审计、限额见 #59
 - [~] **M3 任务板与助理对接（契约 v1.2）**：后端 #64 + 前端 #72 已通过 Grok 复审（有残留通过）与 Antigravity 验收（`npm test` 98/98、双开关浏览器、并发认领、perf 0 错误、preview 已部署 `dc6c3a0`）；**待主人决定合并（先 #64 再 #72）**；`BOARD_V12_ENABLED` 默认关闭，**线上行为不变**；助理侧在其仓库实现中。契约见 `docs/integrations/assistant.md`，界面规格见 `docs/design/m3-ui-spec.md`
+- [x] **M4 学生付款**（#81/#82）：费用单状态机、收款码、多图上传、财务确认/代缴；已上线。主人待办：设置→收款码上传微信/支付宝码，用测试学生走一遍。
+- [x] **AI 工具第一轮优化已上线**（评估 #84，记录 `docs/ai-review/round1.md`、`round2.md`）：#86 对话联网脱敏/上下文最小化/日志与缓存保留期/原子额度与全局上限（#92–#94，Grok 红队通过）；#89 开工队列（#95）；#90 入口合并「检查这位学生」「起草」（#97）；#91 建议存活报表 + 忽略原因（#98，`fq_ai_feedback` 加 4 列，主人已确认）。观察项：中文名拼音外发（主人确认不做）、存活报表在反馈 >5 万行时改 SQL 聚合、`open_page` 官网白名单暂不启用。
+- [x] #99 文书「写作要求」长行溢出修复（已合并，**尚未部署**）
 
 ## 环境
 | 环境 | 状态 |
 |---|---|
-| 生产 `fantasme-apply` | `apply.fantasmearts.com`，D1 `fantasme-apply-prod`，R2 `fantasme-apply-files`。当前部署 `b628608f`（commit `6aec918`）。**回滚点**：`0f01260b`（`04018ee`） |
+| 生产 `fantasme-apply` | `apply.fantasmearts.com`，D1 `fantasme-apply-prod`，R2 `fantasme-apply-files`。当前部署 main `b1592e6`（含 #86/#89/#90/#91；#99 未部署）。**回滚点**：`0f01260b`（`04018ee`） |
 | Preview `fantasme-apply-test` | 最近部署 run `45933936058`（`dc6c3a0`，M3 后端+前端，开关未设置） |
 | 旧 `fantasme-academic` | 永久不动（仅官网 `www`、自测 `selftest`）；旧库 `fq-apply` 保留 ≥30 天作回滚点 |
 
@@ -22,11 +25,11 @@
 ## 进行中 / 待办
 | 项 | 角色 | 内容 |
 |---|---|---|
-| #64 / #72 | GPT | 合并前三处：`externalId` 拒绝 `.`/`..`；脚本与截图移出 `src/client/app/parts/`（脚本头写明运行方式） |
-| 契约 PR #74 | 助理侧确认 → Claude 合并 | `externalId` 不能为 `.`/`..`；开关须在前后端都部署后开启 |
-| #59 | GPT | M2 后续：孤儿清理、学生清除删对象、审计、限额 |
-| — | Antigravity | 冒烟脚本补 `.`/`..` 用例；R2 备份方案待主人确认后实施 |
-| — | 助理侧 Claude | 在 `fengqin-assistant` 实现并部署 v1.2 识别（`cancelled`、新字段、`/cancel`、推送工具） |
+| AI 第二批 | Antigravity | 文书退回闭环；粘贴转任务「待人工项」可点击定位（见 `docs/ai-review/round2.md` 排期），等主人排期 |
+| 助理侧 | 助理侧 Claude | `APPLY_BASE_URL` 切到生产、确认生产密钥 ≠ 预览、跑「【测试】」真实链路（prompt 已给主人） |
+| #59 | Antigravity | M2 后续：孤儿清理、学生清除删对象、审计、限额（GPT 暂停后转交） |
+| — | Antigravity | R2 备份方案待主人确认后实施 |
+| — | Claude | Cloudflare token 收权（生产 token 去掉 R2 Edit）；Codex @mention 环境问题（低优先） |
 
 ## 自动化（已启用，规则见 docs/collab.md「自动化」）
 - 每个 PR 有一条置顶「PR 状态」评论，写明风险、CI、红队/验收/批准是否齐全和**下一步该谁做什么**。
