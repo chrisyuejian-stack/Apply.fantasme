@@ -37,6 +37,7 @@ function Be(t, e, i, n = {}) {
   if (e === "templates") return ve(o) ? i : null;
   let s = e === "students" ? i.id : i.studentId;
   if (!$e(t, s)) return null;
+  if(e==='documents'&&o.role==='writer'&&i.writerId!==o.id)return Z(i,['reviewChecks','reviewCheckResults']);
   if (!r) return e === "students" && o.role === "writer" ? Object.assign({}, i, {
     profile: Z(i.profile || {}, ["accounts"])
   }) : i;
@@ -52,7 +53,7 @@ function Be(t, e, i, n = {}) {
     case "rounds":
       return Z(i, ["note"]);
     case "documents":
-      return Z(i, ["brief"]);
+      return Z(i, ["brief", "reviewChecks", "reviewCheckResults"]);
     case "versions":
       {
         let a = n.docs?.[i.documentId];
@@ -246,6 +247,12 @@ async function Qe(t, e, i, n, o, r, files) {
       }
     case "documents":
       {
+        if(i==='put') {
+          o={...o};
+          for(const field of ['reviewChecks','reviewCheckResults']) {
+            if(n&&Object.hasOwn(n,field))o[field]=n[field];else delete o[field];
+          }
+        }
         if (i === "delete") return u ? {
           ok: !0
         } : a();
