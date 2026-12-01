@@ -2,22 +2,22 @@
 
 红线见 [AGENTS.md](../AGENTS.md)。本页只管分工、交接和分支。
 
-## 分工矩阵（2026-11-30 起：Antigravity、Grok 用量不足暂停；后端实现回到 GPT；红队暂停）
+## 分工矩阵（2026-12-01 起：Claude 用量耗尽暂休 → Antigravity 接手临时主导与审阅；Grok 红队仍暂停；GPT 承担后端）
 
 | 角色 | 主责 | 可写区域 | 不做 |
 |---|---|---|---|
-| **Claude** | 方案/设计稿/效果图、**代码审阅与合并**、协作文档与自动化、必要时的前端；高风险项的设计 | `docs/`、`src/client/`（必要时）、`.github/`（经主人合并） | 大批量实现（省额度） |
-| **Antigravity（Gemini）** | **暂停**（用量不足）；恢复后重新承担全量回归/E2E/性能、Preview 部署与必要时的后端实现 | — | — |
+| **Claude** | **暂休**（用量耗尽）；恢复后重新承担方案/设计稿、协作文档与前端必要改动 | — | — |
+| **Antigravity（Gemini）** | **临时主导**、全量回归/E2E/性能、Preview 部署、**独立代码审阅与验收**、必要时的文档与前端修复 | `tests/`、`docs/`、`src/client/`（必要时）、`.github/`（经主人合并） | 生产直改、不经批准合并高风险、**自审或自打 `gate:accepted`** |
 | **Grok-Ops（Cursor）** | **红队暂停**（用量不足）；恢复后继续只读红队/巡检 | — | — |
-| **GPT/Codex** | **后端实现**（`src/server/`，含 `ai.js`）与后端测试；跑 `npm test` 与自己新增的测试 | `src/server/`、对应 `tests/` | 改 workflows、生产 D1、前端大改 |
+| **GPT/Codex** | **后端实现**（`src/server/`，含 `ai.js`）与对应测试；按设计稿补全的前端配对改动 | `src/server/`、对应 `tests/`（及设计稿明确的 `src/client/`） | 改 workflows、生产 D1、自审/自打 `gate:accepted` |
 
-**临时规则（红队暂停期间，2026-11-30 起）**：
-- 高风险 PR（隐私/权限/额度/D1 结构/生产）**没有 `gate:redteam-passed` 也可合并，但必须**：Claude 做一次「安全向」审查并在 PR 评论写明攻击面清单与结论（不得由实现者自审）、CI 全绿、主人**明确**写「红队暂停，批准合并」。缺一不可。
+**临时规则（红队与 Claude 暂停期间，2026-12-01 起）**：
+- 高风险 PR（隐私/权限/额度/D1 结构/生产）**没有 `gate:redteam-passed` 也可合并，但必须**：由独立审阅者（GPT 所写 PR 由 Antigravity 接手；Antigravity 所写高风险 PR 须另待独立审阅）做一次「安全向」审查并在 PR 评论写明攻击面清单与结论（**严禁实现者自审或自打 `gate:accepted`**）、CI 全绿、主人**明确**写「红队暂停，批准合并」。缺一不可。
 - 能等就等：不紧急的高风险项推迟到红队恢复。涉及钱、鉴权、生产数据结构的，仍建议等红队。
-- GPT 自己写的 PR 不能由 GPT 打 `gate:accepted`，由 Claude 审阅后加。
-- 红队、Antigravity 恢复后，本节作废，按下方原规则执行。
+- 实现者自写 PR 严禁自打 `gate:accepted`（GPT 所写 PR 由 Antigravity 独立审阅验收后加）。
+- Claude、Grok-Ops 恢复后，按实际恢复角色回切。
 
-**独立性规则（因 Antigravity 同时写后端）**：Antigravity 自己写的 PR，不能由它自己打 `gate:accepted`；该标签改由 **Claude 审阅 + CI 全量回归/性能基准全绿** 后由 Claude 打。高风险 PR 仍需 Grok 红队 `gate:redteam-passed` 与主人 `approved`。
+**独立性规则（常设）**：任何角色自己写的 PR，均不得由其自己打 `gate:accepted`；须由独立审阅者审阅 + CI 全量回归全绿后再加。高风险 PR 正常情况仍需 Grok 红队 `gate:redteam-passed` 与主人 `approved`。
 
 ## 防重复（原有，保留）
 
@@ -80,7 +80,7 @@
 
 ## 分支命名
 
-`claude/*`、`gpt/*`、`test/*`、`ops/*`。同一分支同一时间只有一个工具写入。
+`claude/*`、`gemini/*`、`gpt/*`、`docs/*`、`test/*`、`ops/*`。同一分支同一时间只有一个工具写入。
 
 ## 交接模板
 
