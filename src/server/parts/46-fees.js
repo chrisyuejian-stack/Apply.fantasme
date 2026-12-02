@@ -4,7 +4,7 @@ function fqFeeVisible(context,bill) {
   const user=context.user;
   if(user.role==='supervisor') return true;
   if(user.role==='advisor') return De(context,bill.studentId);
-  return user.role==='student' && user.studentId===bill.studentId && bill.status!=='draft' && (bill.status!=='cancelled'||!!bill.sentAt);
+  return user.role==='student' && user.studentId===bill.studentId && !['draft','cancelled'].includes(bill.status);
 }
 function fqFeeManage(context,bill) {
   return context.user.role==='supervisor' || (context.user.role==='advisor' && De(context,bill.studentId));
