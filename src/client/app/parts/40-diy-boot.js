@@ -340,13 +340,13 @@
         full: !0
       })}${Le("link", "网盘链接（可选）", e?.link || "", "url", {
         full: !0
-      })}${Le("text", `在线正文（最多 ${x} 词）`, e?.text || "", "textarea", {
+      })}${Le("text", "在线正文（最多 1000 词）", e?.text || "", "textarea", {
         full: !0,
         rows: 12
       })}</div>`,
       footExtra: e ? `<button type="button" class="btn danger" data-act="diy-doc-del" data-id="${e.id}">删除</button>` : "",
       onSubmit: s => {
-        if (w(s.text) > x) throw new Error(`正文超过 ${x} 词`);
+        if (w(s.text) > 1e3) throw new Error("正文超过 1000 词");
         if (s.link && !S(s.link)) throw new Error("链接需以 http(s):// 开头");
         ea.put("docs", Object.assign(e || {
           acct: t.id

@@ -652,8 +652,10 @@
     if (c.mode === 'new' || c.mode === 'link') {
       if (!e.writerId) throw new Error('请选择文书老师');
       if (!e.dueDate) throw new Error('请设定截止日期');
-      doc = ap.st.put('documents', { id: ap.mk('doc'), studentId: c.studentId, type: e.type || 'supplemental', title: e.title || A.docType(e.type), submissionId: c.submissionId || null, applicationIds: c.submissionId ? [] : [c.applicationId].filter(Boolean),
-        writerId: e.writerId, dueDate: e.dueDate, wordLimit: e.wordLimit || '', needStudentConfirm: true, brief: ((e.brief || '') + srcLine).trim(), status: 'drafting', currentVersionId: null, ai: tag, source: src || null });
+      const docType = e.type || 'supplemental';
+      const wfMode = ['cv', 'artist_statement', 'other'].includes(docType) ? 'fast' : 'standard';
+      doc = ap.st.put('documents', { id: ap.mk('doc'), studentId: c.studentId, type: docType, title: e.title || A.docType(docType), submissionId: c.submissionId || null, applicationIds: c.submissionId ? [] : [c.applicationId].filter(Boolean),
+        writerId: e.writerId, dueDate: e.dueDate, wordLimit: e.wordLimit || '', needStudentConfirm: docType === 'ps', workflowMode: wfMode, brief: ((e.brief || '') + srcLine).trim(), status: 'drafting', currentVersionId: null, ai: tag, source: src || null });
       R.docNew = { id: doc.id, snap: dsnap(doc) };
     } else {
       const d = A.doc(c.docId); if (!d) throw new Error('文书已不存在');
@@ -667,14 +669,14 @@
       R.docPatch = { id: d.id, prev, snap: dsnap(doc) };
     }
     if (taskId) U.patch(taskId, { documentId: doc.id });
-    else if (c.mode === 'new' || c.mode === 'link') {
+    else if ((c.mode === 'new' || c.mode === 'link') && !ap.st.where('tasks', x => x.documentId === doc.id && !['done', 'na'].includes(x.status)).length) {
       const t = ap.st.put('tasks', { id: ap.mk('t'), studentId: c.studentId, applicationId: c.applicationId || null, submissionId: c.submissionId || null, roundId: null,
-        title: '撰写' + (e.title || doc.title), category: 'materials', assigneeId: e.writerId, dueDate: e.dueDate, status: 'todo', blocked: false, blockedReason: '', note: e.wordLimit ? '篇幅：' + e.wordLimit : '', effect: '', templateId: '', scopeKey: '', dependsOn: [], createdBy: ap.ae()?.id, ai: tag, documentId: doc.id });
+        title: '撰写' + (e.title || doc.title), category: 'materials', assigneeId: e.writerId, dueDate: e.dueDate, status: 'todo', blocked: false, blockedReason: '', note: e.wordLimit ? '篇幅：' + e.wordLimit : '', effect: '', templateId: '', scopeKey: '', semanticKey: `doc:${doc.id}:write`, dependsOn: [], createdBy: ap.ae()?.id, ai: tag, documentId: doc.id });
       R.taskNew = { id: t.id, snap: snap(t) };
     }
     const what = c.mode === 'merge' ? `把${linkLabel(c.applicationId, null)}加入文书“${doc.title}”` : c.mode === 'replace' ? `按官网要求更新文书“${doc.title}”` : `文书立项“${doc.title}”（${A.userName(doc.writerId)}）`;
     R.acts.push(addActivity(ap, c, `采纳 AI 建议：${what}${taskId ? '，关联任务“' + (A.task(taskId)?.title || '') + '”' : R.taskNew ? '，新建任务“撰写' + (e.title || doc.title) + '”' : ''}`).id);
-    c.doneText = c.mode === 'merge' ? '已合并到已有文书' : c.mode === 'replace' ? '已按官网要求更新文书' : '已建档' + (taskId ? '并关联任务' : '，并新建撰写任务');
+    c.doneText = c.mode === 'merge' ? '已合并到已有文书' : c.mode === 'replace' ? '已按官网要求更新文书' : '已建档' + (taskId ? '并关联任务' : R.taskNew ? '，并新建撰写任务' : '');
     c.result = { docId: doc.id, taskId: taskId || R.taskNew?.id || null };
     return R;
   }
@@ -720,7 +722,7 @@
         const rec = ap.st.put('tasks', {
           id: ap.mk('t'), studentId: c.studentId, applicationId: c.applicationId || null, submissionId: c.submissionId || null, roundId: c.roundId || null,
           title: t.title, category: t.category || 'other', assigneeId: t.assigneeId || null, dueDate: t.dueDate || '', status: 'todo',
-          blocked: false, blockedReason: '', note: t.note || '', effect: '', templateId: '', scopeKey: '', dependsOn: [], createdBy: u.id, ai: tag
+          blocked: false, blockedReason: '', note: t.note || '', effect: '', templateId: '', scopeKey: '', semanticKey: t.semanticKey || '', dependsOn: [], createdBy: u.id, ai: tag
         });
         undo.remove = { id: rec.id, snap: snap(rec) };
         undo.acts.push(addActivity(ap, c, `采纳 AI 建议：新增任务“${t.title}”${t.dueDate ? '（截止 ' + ap.p(t.dueDate) + '）' : ''}`).id);

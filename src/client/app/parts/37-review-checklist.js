@@ -32,7 +32,16 @@
     try{
       const base={base:list.base,reviewId:list.reviewId,versionId:list.versionId};
       const result=change?await ge.call('POST','/documents/'+encodeURIComponent(id)+'/review-checks',{...base,...change}):await ge.call('POST','/ai/review-checks',{...base,docId:id,mode});
-      await st.load();const doc=st.get('documents',id);entry.list=result.checklist;if(doc)entry.stamp=fqReviewStamp(doc);entry.error='';
+      const nextDoc=result.document,curDoc=st.get('documents',id);
+      if(nextDoc){
+        const idx=(st.data.documents||[]).findIndex(d=>d.id===id);
+        if(idx>=0)st.data.documents[idx]=Object.assign(st.data.documents[idx],nextDoc);
+        if(nextDoc.updatedAt&&st.stamps)st.stamps['documents:'+id]=nextDoc.updatedAt;
+      }else if(curDoc&&result.checklist?.base){
+        curDoc.updatedAt=result.checklist.base;
+        if(st.stamps)st.stamps['documents:'+id]=result.checklist.base;
+      }
+      const doc=st.get('documents',id);entry.list=result.checklist;if(doc)entry.stamp=fqReviewStamp(doc);entry.error='';
       Ae(change?'手工核对已保存':'核对完成；请老师核实结果，正文未改动');
     }catch(error){
       if(error.status===409){await st.load();fqReviewUI.entries.delete(id);}
