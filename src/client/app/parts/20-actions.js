@@ -953,8 +953,10 @@
     "data-import"() {
       Ls(".json", e => {
         const s = JSON.parse(e);
-        if (t) return De("用备份替换服务器上的全部数据？账号密码不在备份中：备份里存在、服务器上没有的账号会以临时密码重新开设。", () => ge.call("POST", "/admin/import", s).then(t => (t.created?.length && setTimeout(() => Se(t.created, "已重新开设的账号"), 50), st.load())).then(() => {
-          Ae("已恢复"), Vs();
+        if (t) return De("用备份替换服务器上的全部数据？账号密码不在备份中：备份里存在、服务器上没有的账号会以临时密码重新开设。", () => ge.call("POST", "/admin/import", s).then(res => (res.created?.length && setTimeout(() => Se(res.created, "已重新开设的账号"), 50), st.load().then(() => res))).then(res => {
+          res?.warnings?.length ? Ae(`已恢复，但有 ${res.warningsTotal || res.warnings.length} 个文书上传文件在当前存储中缺失或无法核验`, {
+            error: !0
+          }) : Ae("已恢复"), Vs();
         }).catch(t => Ae(t.message, {
           error: !0
         })), {
