@@ -465,7 +465,10 @@
       setup: "系统初始化",
       "reqdb-export": "导出院校库",
       "reqdb-import": "导入院校库",
-      "student-purge": "彻底删除学生"
+      "student-purge": "彻底删除学生",
+      "file-upload": "上传文书文件",
+      "file-download": "下载文书文件",
+      "file-orphan-cleanup": "清理孤儿文件"
     },
     ns = {
       students: "学生",
@@ -478,6 +481,7 @@
       reviews: "文书审核",
       materials: "文件",
       repertoire: "曲目",
+      files: "存储文件",
       recommenders: "推荐人",
       refRequests: "推荐信",
       activity: "动态",
