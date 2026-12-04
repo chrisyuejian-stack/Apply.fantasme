@@ -1,10 +1,10 @@
 ---
 name: 任务
-about: 分配给某个角色的一件事（标签：role:claude / role:gpt / role:antigravity / role:grok）
+about: 分配给某个角色的一件事（标签：role:antigravity / role:gemini-ops / role:grok / role:gpt / role:claude）
 labels: task
 ---
 
-**负责角色**：Claude / GPT / Antigravity / Grok-Ops（并加对应 `role:*` 标签）
+**负责角色**：Antigravity / Gemini-Ops / Grok-Ops / GPT / Claude（并加对应 `role:*` 标签）
 
 **目标**：
 
