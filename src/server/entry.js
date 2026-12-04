@@ -40,6 +40,8 @@ const worker = {
     return $t.fetch(request, {
       DB: env.APPLY_DB,
       FILES: env.FILES,
+      FILE_DAILY_UPLOAD_COUNT: env.FILE_DAILY_UPLOAD_COUNT,
+      FILE_DAILY_UPLOAD_BYTES: env.FILE_DAILY_UPLOAD_BYTES,
       BOARD_V12_ENABLED: env.BOARD_V12_ENABLED,
       ASSISTANT_BRIDGE_SECRET: env.ASSISTANT_BRIDGE_SECRET,
       ASSETS: applicationAssets(env),

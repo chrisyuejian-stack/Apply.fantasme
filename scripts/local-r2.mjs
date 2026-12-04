@@ -1,5 +1,5 @@
 // Local-only R2 subset. A single atomic file contains metadata and bytes.
-import {mkdir,open,readFile,writeFile,rename,unlink} from 'node:fs/promises';
+import {mkdir,open,readdir,readFile,writeFile,rename,unlink} from 'node:fs/promises';
 import {resolve,join} from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';
 
@@ -10,6 +10,17 @@ export class LocalR2 {
     return {...meta,uploaded:new Date(meta.uploaded),writeHttpMetadata(headers) {
       if(meta.httpMetadata.contentType) headers.set('Content-Type',meta.httpMetadata.contentType);
     }};
+  }
+  async readHeader(filePath) {
+    let file;
+    try {
+      file=await open(filePath,'r');
+      const length=Buffer.alloc(4);const first=await file.read(length,0,4,0);
+      if(first.bytesRead!==4 || length.readUInt32BE()>65536) throw new Error('Corrupt local R2 header');
+      const bytes=Buffer.alloc(length.readUInt32BE());const result=await file.read(bytes,0,bytes.length,4);
+      if(result.bytesRead!==bytes.length) throw new Error('Corrupt local R2 metadata');
+      return JSON.parse(bytes.toString());
+    } finally {if(file) await file.close();}
   }
   async put(key,value,options={}) {
     const bytes=Buffer.from(await new Response(value).arrayBuffer());
@@ -27,17 +38,11 @@ export class LocalR2 {
     return this.info(meta);
   }
   async head(key) {
-    let file;
     try {
-      file=await open(this.path(key),'r');
-      const length=Buffer.alloc(4);const first=await file.read(length,0,4,0);
-      if(first.bytesRead!==4 || length.readUInt32BE()>65536) throw new Error('Corrupt local R2 header');
-      const bytes=Buffer.alloc(length.readUInt32BE());const result=await file.read(bytes,0,bytes.length,4);
-      if(result.bytesRead!==bytes.length) throw new Error('Corrupt local R2 metadata');
-      const meta=JSON.parse(bytes.toString());if(meta.key!==key) throw new Error('Local R2 key mismatch');
+      const meta=await this.readHeader(this.path(key));
+      if(meta.key!==key) throw new Error('Local R2 key mismatch');
       return this.info(meta);
     } catch(error) {if(error.code==='ENOENT') return null;throw error;}
-    finally {if(file) await file.close();}
   }
   async get(key) {
     try {
@@ -48,5 +53,36 @@ export class LocalR2 {
       return {...this.info(meta),body:new ReadableStream({start(controller){controller.enqueue(new Uint8Array(bytes));controller.close();}}),arrayBuffer:async()=>Uint8Array.from(bytes).buffer,text:async()=>bytes.toString(),json:async()=>JSON.parse(bytes.toString())};
     } catch(error) {if(error.code==='ENOENT') return null;throw error;}
   }
-  async delete(key) {await unlink(this.path(key)).catch(error=>{if(error.code!=='ENOENT') throw error;});}
+  async list(options={}) {
+    const prefix=typeof options.prefix==='string'?options.prefix:'';
+    const cursor=typeof options.cursor==='string'?options.cursor:undefined;
+    const rawLimit=Number.isInteger(options.limit)?options.limit:1000;
+    const limit=Math.max(1,Math.min(1000,rawLimit));
+    let entries;
+    try {entries=await readdir(this.directory);}
+    catch(error) {if(error.code==='ENOENT') return {objects:[],truncated:false};throw error;}
+    const matched=[];
+    for(const entry of entries) {
+      if(!entry.endsWith('.r2')) continue;
+      let meta;
+      try {meta=await this.readHeader(join(this.directory,entry));}
+      catch(error) {if(error.code==='ENOENT') continue;throw error;}
+      if(typeof meta.key!=='string') continue;
+      if(prefix && !meta.key.startsWith(prefix)) continue;
+      if(cursor!==undefined && meta.key<=cursor) continue;
+      matched.push(meta);
+    }
+    matched.sort((a,b)=>a.key<b.key?-1:a.key>b.key?1:0);
+    const truncated=matched.length>limit;
+    const page=truncated?matched.slice(0,limit):matched;
+    const result={objects:page.map(meta=>this.info(meta)),truncated};
+    if(truncated && page.length) result.cursor=page[page.length-1].key;
+    return result;
+  }
+  async delete(keys) {
+    const list=Array.isArray(keys)?keys:[keys];
+    for(const key of list) {
+      await unlink(this.path(key)).catch(error=>{if(error.code!=='ENOENT') throw error;});
+    }
+  }
 }
