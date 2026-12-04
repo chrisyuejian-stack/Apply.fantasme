@@ -9,7 +9,7 @@
   const call = async (path, body) => {
     const res = await fetch('/api' + path, { method: body ? 'POST' : 'GET', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-FQ': '1' }, body: body ? JSON.stringify(body) : undefined });
     let data = {}; try { data = await res.json(); } catch (e) { }
-    if (!res.ok) throw new Error(data.error || ('请求失败（' + res.status + '）'));
+    if (!res.ok) { const err = new Error(data.error || ('请求失败（' + res.status + '）')); err.status = res.status; throw err; }
     return data;
   };
   const msg = (id, text, ok) => { const m = $(id); m.textContent = text; m.className = 'msg ' + (ok ? 'ok' : 'err'); };
@@ -53,9 +53,16 @@
     e.preventDefault(); const b = e.target.querySelector('button[type=submit]'); b.disabled = true;
     const name = $('u').value.trim(), pw = $('p').value;
     try {
-      // 11 位手机号 → DIY 免费版账号；其他 → 枫琴员工与学员账号
-      if (/^1\d{10}$/.test(name)) await call('/diy/login', { phone: name, password: pw });
-      else await call('/login', { username: name, password: pw });
+      // 11 位手机号优先尝试 DIY 免费版账号；若 401/429 则回退尝试正式学员/员工账号（避免无 DIY 账号时连登 5 次被 DIY 限流锁死）
+      if (/^1\d{10}$/.test(name)) {
+        try { await call('/diy/login', { phone: name, password: pw }); }
+        catch (diyErr) {
+          if (diyErr && (diyErr.status === 401 || diyErr.status === 429)) {
+            try { await call('/login', { username: name, password: pw }); }
+            catch (loginErr) { throw (loginErr && (loginErr.status === 429 || loginErr.status >= 500)) ? loginErr : diyErr; }
+          } else throw diyErr;
+        }
+      } else await call('/login', { username: name, password: pw });
       enterApp();
     } catch (err) { msg('loginMsg', err.message); $('p').value = ''; $('p').focus(); }
     finally { b.disabled = false; }

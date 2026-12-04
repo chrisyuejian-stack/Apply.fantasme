@@ -94,7 +94,8 @@
       message: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
       close: '<path d="M18 6 6 18M6 6l12 12"/>',
       award: '<circle cx="12" cy="8" r="6"/><path d="M15.48 12.89 17 22l-5-3-5 3 1.52-9.11"/>',
-      shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>'
+      shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+      copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'
     },
     I = t => `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${k[t] || k.file}</svg>`;
   function w(t) {
@@ -1494,12 +1495,16 @@
     return bt.appsOfSub(t).flatMap(e => (e.parts || []).filter(e => e.submissionId === t && e.deadline?.date).map(t => t.deadline.date)).sort()[0] || "";
   }
   function Dt(t) {
+    const a = bt.roundsOf(t.id).filter(t => "cancelled" !== t.status),
+      reached = Ot(t) ? (a.some(r => N(r) || ["passed", "not_passed", "done"].includes(r.status)) || !a.length ? 4 : 3) : qt(t).done > 0 ? 2 : t.reqConfirmed ? 1 : 0;
     if (t.withdrawn) return {
-      idx: 6,
+      idx: 0,
       label: "已撤回",
       key: "withdrawn",
       closed: !0,
-      bad: !0
+      bad: !0,
+      stopAt: 0,
+      doneUntil: 0
     };
     const e = t.decision?.type || "pending",
       s = t.outcome?.type || "pending";
@@ -1507,21 +1512,30 @@
       idx: 6,
       label: "accepted" === e ? "已接受 Offer" : "已放弃",
       key: "closed",
-      closed: !0
+      closed: !0,
+      declined: "declined" === e,
+      stopAt: 5,
+      doneUntil: "accepted" === e ? 6 : 5
     };
     if ("rejected" === s) return {
-      idx: 6,
+      idx: 4,
       label: "未录取",
       key: "closed",
       closed: !0,
-      bad: !0
+      bad: !0,
+      stopAt: 4,
+      doneUntil: Math.min(reached, 4)
+    };
+    if ("waitlist" === s) return {
+      idx: 4,
+      label: "候补名单（Waitlist），等待补录通知",
+      key: "waitlist"
     };
     if ("pending" !== s) return {
       idx: 5,
       label: X(B, s) + "，待学生决定",
       key: "result"
     };
-    const a = bt.roundsOf(t.id).filter(t => "cancelled" !== t.status);
     if (a.some(t => "not_passed" === t.status)) return {
       idx: 4,
       label: "考试未通过，等待最终结果",
@@ -1560,12 +1574,27 @@
     };
   }
   function _t(t) {
-    const e = Dt(t);
-    return `<div class="stepper">${R.map((t, s) => `<div class="step ${e.closed ? 5 === s && e.bad ? "cur bad" : "done" : s < e.idx ? "done" : s === e.idx ? "cur" + (e.bad ? " bad" : "") : ""}">${t}${s !== e.idx || e.closed ? e.closed && 5 === s ? `<small>${a(e.label)}</small>` : "" : `<small>${a(e.label)}</small>`}</div>`).join("")}</div>`;
+    const e = Dt(t),
+      stop = e.stopAt ?? 5,
+      until = e.doneUntil ?? 6;
+    return `<div class="stepper">${R.map((t, s) => {
+      const cls = e.closed
+        ? (s === stop ? (e.bad ? "cur bad" : e.declined ? "cur muted-step" : "done") : s < until ? "done" : "")
+        : (s < e.idx ? "done" : s === e.idx ? "cur" + (e.bad ? " bad" : "") : "");
+      const showLbl = e.closed ? s === stop : s === e.idx;
+      return `<div class="step ${cls}">${t}${showLbl ? `<small>${a(e.label)}</small>` : ""}</div>`;
+    }).join("")}</div>`;
   }
   function Lt(t) {
-    const e = Dt(t);
-    return `<span class="mini-steps" title="${a(e.label)}">${R.map((t, s) => `<i class="${e.closed ? e.bad && 5 === s ? "bad" : "done" : s < e.idx ? "done" : s === e.idx ? e.bad ? "bad" : "cur" : ""}"></i>`).join("")}</span>`;
+    const e = Dt(t),
+      stop = e.stopAt ?? 5,
+      until = e.doneUntil ?? 6;
+    return `<span class="mini-steps" title="${a(e.label)}">${R.map((t, s) => {
+      const cls = e.closed
+        ? (s === stop ? (e.bad ? "bad" : e.declined ? "" : "done") : s < until ? "done" : "")
+        : (s < e.idx ? "done" : s === e.idx ? (e.bad ? "bad" : "cur") : "");
+      return `<i class="${cls}"></i>`;
+    }).join("")}</span>`;
   }
   function Et(t, {
     includeInternal: e = !1
@@ -1708,9 +1737,7 @@
   }
   function zt(t) {
     if ("final" !== t.status) return !1;
-    if (t.submissionId) return xt(bt.sub(t.submissionId));
-    const e = Vt(t);
-    return e.length > 0 && e.every(Ot);
+    return !!t.submissionId && xt(bt.sub(t.submissionId));
   }
   function Ht(t) {
     return zt(t) ? '<span class="pill ok">已定稿 · 已随申请提交</span>' : Q(U, t.status);
@@ -2068,7 +2095,20 @@
     const e = t.profile || {};
     return ve.map(s => {
       let a = !1;
-      return s.fields && (a = s.fields.some(t => String(e[t.key] || "").trim())), s.table && (a = a || (e[s.table.key] || []).some(t => Object.values(t).some(e => String(e || "").trim() && e !== t.stage))), s.recommenders && (a = bt.recsOf(t.id).length > 0), s.checklist && (a = Object.values(e[s.checklist.key] || {}).some(t => t.status)), s.confirm && (a = !!e.confirmed), {
+      if (s.fields) {
+        const req = s.fields.filter(f => f.required);
+        a = req.length ? req.every(f => String(e[f.key] || "").trim()) : s.fields.some(f => String(e[f.key] || "").trim());
+      }
+      if (s.table) {
+        const rows = e[s.table.key] || [];
+        if ("guardians" === s.table.key) a = rows.some(r => String(r.name || "").trim() && String(r.phone || "").trim());
+        else if ("education" === s.table.key) a = rows.some(r => String(r.schoolZh || "").trim() && ("not_started" !== (t.intake?.status || "not_started") || String(r.period || "").trim() || String(r.type || "").trim() || String(r.schoolEn || "").trim() || String(r.address || "").trim()));
+        else a = a || rows.some(r => Object.values(r).some(v => String(v || "").trim() && v !== r.stage));
+      }
+      s.recommenders && (a = bt.recsOf(t.id).some(r => String(r.name || "").trim()));
+      s.checklist && (a = Object.values(e[s.checklist.key] || {}).some(r => r.status && "pending" !== r.status));
+      s.confirm && (a = !!e.confirmed);
+      return {
         id: s.id,
         no: s.no,
         title: s.title,
@@ -2480,7 +2520,7 @@
     return t.length ? `<div class="table-wrap"><table><thead><tr><th>作曲家</th><th>作品</th><th>时长</th><th>用于</th><th>状态</th><th></th></tr></thead><tbody>${t.map(t => `<tr><td class="td-main">${a(t.composer)}</td><td>${a(t.title)}${t.note ? `<div class="td-sub">${a(t.note)}</div>` : ""}</td><td>${a(t.duration || "—")}</td><td class="small">${(t.applicationIds || []).map(t => a(ft(bt.app(t)))).join("、")}${t.round ? ` · ${a(t.round)}` : ""}</td><td>${Q(J, t.status)}</td><td class="actions">${e ? `<button class="btn sm" data-act="rep-edit" data-id="${t.id}">编辑</button>` : ""}</td></tr>`).join("")}</tbody></table></div>` : Me("还没有曲目");
   }
   function Qe(t) {
-    return `<section class="panel">${Me("无法打开", t)}<div class="row" style="justify-content:center;padding-bottom:20px"><button class="btn" data-act="go" data-href="#/home">返回工作台</button></div></section>`;
+    return `<section class="panel">${Me("无法打开", t)}<div class="row" style="justify-content:center;padding-bottom:20px"><button class="btn" data-act="go" data-href="#/home">${le() ? "返回我的申请" : "返回工作台"}</button></div></section>`;
   }
   const ts = {
     mine: !1,
@@ -2581,42 +2621,49 @@
       s = bt.student(e);
     if (!s) return Qe("账号尚未关联学生档案，请联系你的顾问。");
     const i = !!t,
-      d = bt.activeAppsOf(e),
+      allApps = bt.appsOf(e),
+      d = allApps.filter(t => !t.withdrawn),
+      withdrawnApps = allApps.filter(t => t.withdrawn),
       n = bt.docsOf(e),
-      o = n.filter(t => "student_review" === t.status),
+      o = n.filter(t => "student_review" === t.status && (Vt(t).length > 0 || (!t.submissionId && !(t.applicationIds || []).length))),
+      sentBills = st.where("feeBills", b => b.studentId === e && b.status === "sent"),
       l = d.flatMap(t => Et(t).filter(t => "deadline" !== t.kind || t.verified).map(e => Object.assign({
         app: t
-      }, e))).filter(t => u(t.date) >= 0).sort((t, e) => $(t.date, e.date)),
-      r = d.filter(t => ["conditional", "unconditional"].includes(t.outcome?.type)),
+      }, e))).filter(t => u(t.date) >= -30).sort((t, e) => $(t.date, e.date)),
+      r = d.filter(t => ["conditional", "unconditional", "waitlist"].includes(t.outcome?.type)),
       c = st.where("activity", t => t.studentId === e && t.studentVisible).sort((t, e) => String(e.at).localeCompare(String(t.at))).slice(0, 8),
-      m = bt.user(s.advisorId);
-    return `${i ? `<div class="notice info" style="margin-bottom:14px">${I("user")}<div><strong>学生视角预览：${a(s.name)} 登录后看到的就是这个页面</strong>不显示内部目标日期、任务、备注和未核实的截止日期。预览中按钮不可用。<button class="linkbtn" data-act="go" data-href="#/student/${e}" style="margin-left:8px">返回学生工作区</button></div></div>` : ""}\n  <div class="portal">\n    <div class="page-head"><div><h2>${i ? a(s.name) : "你好，" + a(s.name)}<em>${a(s.englishName || "")}</em></h2><p>${a(s.season)} · ${"PG" === s.level ? "研究生" : "本科"} · ${a(ot(s.majorId))} · 共 ${d.length} 所院校</p></div>\n      <div class="card" style="min-width:220px"><div class="tiny muted2">你的申请顾问</div><div class="card-title">${a(m?.name || "—")}</div><div class="tiny muted2">有任何问题请直接联系顾问</div></div></div>\n\n    ${(() => {
-      const t = s.intake?.status || "not_started",
-        e = fe(s),
-        d = e.filter(t => t.filled).length,
-        n = {
+      m = bt.user(s.advisorId),
+      intakeStatus = s.intake?.status || "not_started",
+      intakePending = ["not_started", "draft"].includes(intakeStatus),
+      allClear = !intakePending && !o.length && !sentBills.length;
+    return `${i ? `<div class="notice info" style="margin-bottom:14px">${I("user")}<div><strong>学生视角预览：${a(s.name)} 登录后看到的就是这个页面</strong>不显示内部目标日期、任务、备注和未核实的截止日期。预览中按钮不可用。<button class="linkbtn" data-act="go" data-href="#/student/${e}" style="margin-left:8px">返回学生工作区</button></div></div>` : ""}\n  <div class="portal">\n    <div class="page-head"><div><h2>${i ? a(s.name) : "你好，" + a(s.name)}<em>${a(s.englishName || "")}</em></h2><p>${a(s.season)} · ${"PG" === s.level ? "研究生" : "本科"} · ${a(ot(s.majorId))} · 共 ${d.length} 所院校</p></div>\n      <div class="card" style="min-width:220px"><div class="tiny muted2">你的申请顾问</div><div class="card-title">${a(m?.name || "—")}</div><div class="tiny muted2">有任何问题请直接联系顾问</div></div></div>\n\n    ${allClear ? `<div class="notice ok" style="margin-bottom:14px">${I("check")}<div><strong>当前无需你操作，老师正在按计划推进</strong>基础信息、文书确认与费用单均无待办项；有新进展我们会在这里通知你。</div></div>` : ""}\n    ${sentBills.length ? `<section class="panel" style="margin-bottom:14px;border-color:#E9C995"><div class="panel-head"><div><h3>${I("folder")} 待付款费用单</h3><p>有 ${sentBills.length} 张费用单等待你付款并上传凭证，请尽快核对处理。</p></div><span class="count hot">${sentBills.length}</span></div>\n      <div class="list">${sentBills.map(b => `<div class="item"><div class="mark warn">${I("folder")}</div><div class="main"><div class="title">${a(b.title)}</div><div class="meta">应付 ¥${fqFeeMoney(b.totalFen)} · 识别码 ${a(b.refCode || "")}</div></div><div class="side"><button class="btn primary sm" data-act="go" data-href="#/fees" ${i ? "disabled" : ""}>去查看并付款</button></div></div>`).join("")}</div></section>` : ""}\n    ${o.length ? `<section class="panel" style="margin-bottom:14px;border-color:#E9C995"><div class="panel-head"><div><h3>${I("file")} 需要你确认的文书</h3><p>请打开文件仔细阅读，确认无误后点击“确认定稿”；如需修改，请写下你的意见。</p></div><span class="count hot">${o.length}</span></div>\n      <div class="list">${o.map(t => `<div class="item"><div class="mark warn">${I("file")}</div><div class="main"><div class="title">${a(t.title)}</div><div class="meta">用于 ${a(Ut(t))}</div></div><div class="side"><button class="btn primary sm" data-act="go" data-href="#/doc/${t.id}" ${i ? "disabled" : ""}>查看并确认</button></div></div>`).join("")}</div></section>` : ""}\n    ${(() => {
+      const t = intakeStatus,
+        sec = fe(s),
+        filled = sec.filter(t => t.filled).length,
+        desc = {
           not_started: "申请开始前，请在线填写你的基础信息、经历与文书素材。顾问会核对，并用于填写申请表和撰写文书。",
-          draft: `已填写 ${d} / ${e.length} 个部分，内容会自动保存。填好后请提交给顾问。`,
-          submitted: "已提交，顾问正在核对。如需更正可以直接修改。",
+          draft: `已填写 ${filled} / ${sec.length} 个部分，内容会自动保存。填好后请提交给顾问。`,
+          submitted: "已提交，顾问正在核对。如需更正可直接修改。",
           updated: "你修改了已提交的内容，顾问会重新核对。",
-          verified: "顾问已核对。如有信息变化（如新的考试成绩、获奖），请随时更新。"
+          verified: "顾问已核对，如有新成绩或获奖可随时更新。"
         }[t];
-      return `<section class="panel" style="margin-bottom:14px;${["not_started", "draft"].includes(t) ? "border-color:#E9C995" : ""}"><div class="panel-head"><div><h3>${I("user")} 基础信息采集表</h3><p>${a(n)}</p></div><div class="row">${Q(pe, t)}<button class="btn ${["not_started", "draft"].includes(t) ? "primary" : ""} sm" data-act="go" data-href="#/intake" ${i ? "disabled" : ""}>${"not_started" === t ? "开始填写" : "draft" === t ? "继续填写" : "查看 / 修改"}</button></div></div>\n        ${["not_started", "draft"].includes(t) ? `<div class="panel-body"><div class="progress"><span style="width:${Math.round(d / e.length * 100)}%"></span></div></div>` : ""}</section>`;
-    })()}\n    ${o.length ? `<section class="panel" style="margin-bottom:14px;border-color:#E9C995"><div class="panel-head"><div><h3>${I("file")} 需要你确认的文书</h3><p>请打开文件仔细阅读，确认无误后点击“确认定稿”；如需修改，请写下你的意见。</p></div><span class="count hot">${o.length}</span></div>\n      <div class="list">${o.map(t => `<div class="item"><div class="mark warn">${I("file")}</div><div class="main"><div class="title">${a(t.title)}</div><div class="meta">用于 ${a(Ut(t))}</div></div><div class="side"><button class="btn primary sm" data-act="go" data-href="#/doc/${t.id}" ${i ? "disabled" : ""}>查看并确认</button></div></div>`).join("")}</div></section>` : ""}\n\n    ${r.length ? `<section class="panel" style="margin-bottom:14px"><div class="panel-head"><div><h3>${I("award")} 录取结果</h3></div></div><div class="list">${r.map(t => `<div class="item"><div class="mark ok">${I("award")}</div><div class="main"><div class="title">${a(gt(t))} · ${a(t.program || "")}</div><div class="meta">${a(X(B, t.outcome.type))} · ${p(t.outcome.date)}${t.outcome.conditions ? " · 条件：" + a(t.outcome.conditions) : ""}</div></div><div class="side">${Q(P, t.decision?.type || "pending")}</div></div>`).join("")}</div></section>` : ""}\n\n    <div class="grid cols-main"><div>\n      <div style="margin-bottom:8px"><b style="color:var(--accent)">各院校进度</b></div>\n      ${d.map(t => {
+      return `<section class="panel" style="margin-bottom:14px;${intakePending ? "border-color:#E9C995" : ""}"><div class="panel-head" style="${intakePending ? "" : "border-bottom:0"}"><div><h3>${I("user")} 基础信息采集表</h3><p>${a(desc)}</p></div><div class="row">${Q(pe, t)}<button class="btn ${intakePending ? "primary" : ""} sm" data-act="go" data-href="#/intake" ${i ? "disabled" : ""}>${"not_started" === t ? "开始填写" : "draft" === t ? "继续填写" : "查看 / 修改"}</button></div></div>\n        ${intakePending ? `<div class="panel-body"><div class="progress"><span style="width:${Math.round(filled / sec.length * 100)}%"></span></div></div>` : ""}</section>`;
+    })()}\n\n    ${r.length ? `<section class="panel" style="margin-bottom:14px"><div class="panel-head"><div><h3>${I("award")} 录取结果</h3></div></div><div class="list">${r.map(t => `<div class="item"><div class="mark ${"waitlist" === t.outcome.type ? "warn" : "ok"}">${I("award")}</div><div class="main"><div class="title">${a(gt(t))} · ${a(t.program || "")}</div><div class="meta">${a(X(B, t.outcome.type))} · ${p(t.outcome.date)}${t.outcome.conditions ? " · 条件：" + a(t.outcome.conditions) : ""}</div></div><div class="side">${"waitlist" === t.outcome.type ? '<span class="pill warn">等待补录通知</span>' : Q(P, t.decision?.type || "pending")}</div></div>`).join("")}</div></section>` : ""}\n\n    <div class="grid cols-main"><div>\n      <div style="margin-bottom:8px"><b style="color:var(--accent)">各院校进度</b></div>\n      ${d.map(t => {
       const e = t.outcome?.type || "pending",
         s = St(t).filter(jt),
-        i = Et(t).filter(t => ("deadline" !== t.kind || t.verified) && u(t.date) >= 0)[0];
+        nextDt = Et(t).filter(t => ("deadline" !== t.kind || t.verified) && u(t.date) >= -30)[0],
+        lang = Mt(t);
       return `<div class="app-card"><div class="row between"><div><div class="card-title">${a(gt(t))} <span class="muted2" style="font-weight:500">${a(ft(t))}</span></div><div class="card-meta">${a(t.program || "")} · ${a(ot(t.majorId))}</div></div>${"pending" !== e ? Q(B, e) : ""}</div>\n      <div class="mt12">${_t(t)}</div>\n      <div class="row mt12" style="gap:14px">\n        <span class="small"><span class="muted2">现在：</span><b>${a(function (t) {
         const e = Dt(t);
         return {
           planning: "老师正在核对院校要求",
           preparing: "正在准备申请材料"
         }[e.key] || e.label;
-      }(t))}</b></span>\n        ${s.map(t => `<span class="small"><span class="muted2">${a(It(t.sub))}已于</span> ${p(t.sub.submittedAt)} <span class="muted2">提交</span></span>`).join("")}\n        ${i ? `<span class="small"><span class="muted2">下一个日期：</span><b class="${h(i.date)}">${p(i.date)}</b> ${a(i.label)}</span>` : ""}\n      </div>\n      ${t.outcome?.conditions ? `<div class="notice info mt12" style="margin-bottom:0">${I("award")}<div><strong>录取条件</strong>${a(t.outcome.conditions)}</div></div>` : ""}\n    </div>`;
-    }).join("") || `<div class="app-card">${Me("顾问还在为你规划院校")}</div>`}\n    </div><div class="stack">\n      <section class="panel"><div class="panel-head"><div><h3>${I("calendar")} 接下来的日期</h3><p>考试安排与已核实的截止日期</p></div></div><div class="list">${l.slice(0, 8).map(t => `<div class="item"><div class="mark ${u(t.date) <= 7 ? "warn" : ""}">${I("exam" === t.kind ? "music" : "clock")}</div><div class="main"><div class="title">${a(ft(t.app))} · ${a(t.label)}</div><div class="meta">${v(t.date)}</div></div><div class="side"><b class="small">${p(t.date)}</b></div></div>`).join("") || Me("近期没有安排")}</div></section>\n      <section class="panel"><div class="panel-head"><div><h3>${I("file")} 我的文书</h3></div></div><div class="list">${n.map(t => {
+      }(t))}</b></span>\n        ${s.map(t => `<span class="small"><span class="muted2">${a(It(t.sub))}已于</span> ${p(t.sub.submittedAt)} <span class="muted2">提交</span>${t.sub.receivedAt ? ` <span class="muted2">· 学校已于 ${p(t.sub.receivedAt)} 确认收到</span>` : ""}${t.sub.ref ? ` <span class="muted2">· 编号 ${a(t.sub.ref)}</span>` : ""}</span>`).join("")}\n        ${nextDt ? `<span class="small"><span class="muted2">${u(nextDt.date) < 0 ? "已逾期：" : "下一个日期："}</span><b class="${h(nextDt.date)}">${p(nextDt.date)}</b> ${a(nextDt.label)}${u(nextDt.date) < 0 ? ` <span class="date-red">（已逾期 ${Math.abs(u(nextDt.date))} 天，请联系顾问确认）</span>` : ""}</span>` : ""}\n        ${lang && "na" !== lang.status ? `<span class="small"><span class="muted2">语言：</span><span class="pill ${"ok" === lang.status ? "ok" : "gap" === lang.status ? "err" : "warn"}">${a(lang.text)}</span></span>` : ""}\n      </div>\n      ${t.outcome?.conditions ? `<div class="notice info mt12" style="margin-bottom:0">${I("award")}<div><strong>录取条件</strong>${a(t.outcome.conditions)}</div></div>` : ""}\n    </div>`;
+    }).join("") || `<div class="app-card">${Me("顾问还在为你规划院校")}</div>`}\n      ${withdrawnApps.length ? `<details class="card mt12"><summary class="small muted" style="cursor:pointer;font-weight:700">已撤回院校（${withdrawnApps.length} 所）</summary><div class="stack tight mt8">${withdrawnApps.map(w => `<div class="row between small muted"><span>${a(gt(w))} · ${a(w.program || "")}</span><span class="pill">已撤回</span></div>`).join("")}</div></details>` : ""}\n    </div><div class="stack">\n      <section class="panel"><div class="panel-head"><div><h3>${I("calendar")} 接下来的日期</h3><p>考试安排与已核实的截止日期</p></div></div><div class="list">${l.slice(0, 8).map(t => `<div class="item"><div class="mark ${u(t.date) < 0 ? "err" : u(t.date) <= 7 ? "warn" : ""}">${I("exam" === t.kind ? "music" : "clock")}</div><div class="main"><div class="title">${a(ft(t.app))} · ${a(t.label)}</div><div class="meta ${u(t.date) < 0 ? "date-red" : ""}">${u(t.date) < 0 ? `已逾期 ${Math.abs(u(t.date))} 天，请联系顾问确认` : v(t.date)}</div></div><div class="side"><b class="small ${h(t.date)}">${p(t.date)}</b></div></div>`).join("") || Me("近期没有安排")}</div></section>\n      <section class="panel"><div class="panel-head"><div><h3>${I("file")} 我的文书</h3></div></div><div class="list">${n.map(t => {
       const e = os(t),
         s = ce.seeDoc(t) || i;
-      return `<div class="item ${s && !i ? "click" : ""}" ${s && !i ? `data-act="go" data-href="#/doc/${t.id}"` : ""}><div class="main"><div class="title">${a(t.title)}</div><div class="meta">${a(Ut(t))}</div></div><div class="side"><span class="pill ${e[1]}">${e[0]}</span></div></div>`;
+      return `<div class="item ${s && !i ? "click" : ""}" ${s && !i ? `data-act="go" data-href="#/doc/${t.id}"` : ""}><div class="main"><div class="title">${a(t.title)}</div><div class="meta">${a(Ut(t))}${!s ? ' · <span class="muted2">待老师提交后开放阅读确认</span>' : ""}</div></div><div class="side"><span class="pill ${e[1]}">${e[0]}</span></div></div>`;
     }).join("") || Me("暂无文书")}</div></section>\n      <section class="panel"><div class="panel-head"><div><h3>${I("clock")} 最近动态</h3></div></div><div class="panel-body"><div class="timeline">${c.map(t => `<div class="tl"><i class="info"></i><div><div class="t">${a(t.text)}</div><div class="m">${p(t.at)}</div></div></div>`).join("") || '<span class="small muted2">暂无</span>'}</div></div></section>\n    </div></div>\n  </div>`;
   }
   function rs(t, e = "你没有权限执行这个操作。") {
@@ -3318,7 +3365,14 @@
         onSubmit: async values => {
           await st.flush();
           await ge.call('POST',`/documents/${encodeURIComponent(e.id)}/review`,{base:e.updatedAt,versionId:n?.id || null,stage:s,decision:a,comment:values.comment});
-          await st.load(); Vs(); Ae('已提交审核');
+          await st.load();
+          if ("student" === s && "changes" === a) {
+            Rs("#/home");
+            Ae("修改意见已发送给顾问与文书老师");
+          } else {
+            Vs();
+            Ae("student" === s ? "已确认定稿" : "已提交审核");
+          }
         }
       });
     },
@@ -4429,11 +4483,17 @@
     i.profile = Object.assign(i.profile || {}, o, l, {
       files: c
     });
-    for (const t of r) {
-      const e = st.get("recommenders", t.id);
-      e && st.put("recommenders", Object.assign(e, t, {
-        fromIntake: !0
-      }));
+    const isStu = le();
+    for (const rec of r) {
+      const e = st.get("recommenders", rec.id);
+      if (!e) continue;
+      if (isStu && (e.fromIntake !== !0 || e._locked)) continue;
+      const changed = Object.keys(rec).some(k => "id" !== k && String(e[k] ?? "").trim() !== String(rec[k] ?? "").trim());
+      if (!changed) continue;
+      const updated = Object.assign({}, e, rec);
+      isStu && (updated.fromIntake = !0);
+      delete updated._locked;
+      st.put("recommenders", updated);
     }
     const u = be(i),
       p = Object.keys(u).filter(t => u[t] !== n[t]),
@@ -4442,13 +4502,19 @@
         changes: []
       },
       h = d(),
-      b = le();
+      b = isStu;
     if (e) {
-      const t = $e(i);
-      if (t.length) return st.put("students", i), Ae("还需要填写：" + t.slice(0, 6).join("、") + (t.length > 6 ? " 等" : ""), {
-        error: !0,
-        ms: 8e3
-      }), !1;
+      const missing = $e(i);
+      if (missing.length) {
+        if (b && "not_started" === v.status && p.length) v.status = "draft";
+        v.savedAt = h, st.put("students", i);
+        const firstSec = missing.some(m => !["至少一位监护人的姓名与电话", "当前就读学校"].includes(m)) ? "s1" : missing.includes("至少一位监护人的姓名与电话") ? "s2" : "s3";
+        document.getElementById("sec-" + firstSec)?.scrollIntoView({behavior: "smooth", block: "start"});
+        return Ae("还需要填写：" + missing.slice(0, 6).join("、") + (missing.length > 6 ? " 等" : ""), {
+          error: !0,
+          ms: 8e3
+        }), !1;
+      }
     }
     if (p.length) {
       if (b && ["submitted", "verified", "updated"].includes(v.status)) {
@@ -4462,7 +4528,15 @@
       }
       b && "not_started" === v.status && (v.status = "draft");
     }
-    e && ["not_started", "draft"].includes(v.status) ? (v.status = "submitted", v.submittedAt = h, Jt(t, null, "学生提交了基础信息采集表", !0)) : e && "updated" === v.status && Jt(t, null, "学生更新了基础信息采集表：" + p.slice(0, 4).join("、"), !1), !b && p.length && Jt(t, null, `${ae().name} 修改了采集表：${p.slice(0, 4).join("、")}${p.length > 4 ? " 等" : ""}`, !1), v.savedAt = h, st.put("students", i);
+    const notifyFields = p.length ? p : ((v.changes || []).slice(-1)[0]?.fields || []);
+    if (e && ["not_started", "draft"].includes(v.status)) {
+      v.status = "submitted", v.submittedAt = h, Jt(t, null, "学生提交了基础信息采集表", !0);
+    } else if (e && ["submitted", "verified", "updated"].includes(v.status) && notifyFields.length) {
+      if ("verified" === v.status) v.status = "updated";
+      const summary = "：" + notifyFields.slice(0, 4).join("、") + (notifyFields.length > 4 ? " 等" : "");
+      Jt(t, null, "学生更新了基础信息采集表" + summary, !0);
+    }
+    !b && p.length && Jt(t, null, `${ae().name} 修改了采集表：${p.slice(0, 4).join("、")}${p.length > 4 ? " 等" : ""}`, !1), v.savedAt = h, st.put("students", i);
     const $ = document.getElementById("intakeSaved");
     return $ && ($.textContent = "已保存 " + m(h)), s || Ae(e ? "已提交给顾问，之后仍可修改" : "已保存"), !0;
   }
@@ -4506,7 +4580,7 @@
       s = st.where("tasks", e => e.assigneeId === t.id && Kt(e)),
       a = Bt(s).length,
       i = s.filter(t => t.dueDate && u(t.dueDate) <= 7).length,
-      d = st.where("documents", s => !s.archived && (e.has(s.studentId) || s.writerId === t.id) && ue(s)).length,
+      d = st.where("documents", s => !s.archived && (e.has(s.studentId) || s.writerId === t.id) && ue(s) && (!le() || Vt(s).length > 0 || (!s.submissionId && !(s.applicationIds || []).length))).length,
       n = i + fqReminderCount() ? {
         n: i + fqReminderCount(),
         hot: a > 0
@@ -4516,17 +4590,20 @@
         hot: !0
       } : null;
     if ("student" === t.role) {
-      const e = bt.student(t.studentId)?.intake?.status || "not_started";
-      return [["home", "home", "我的申请"], ["intake", "user", "基础信息", ["not_started", "draft"].includes(e) ? {
-        n: "!",
-        hot: !0
-      } : null], ["fees", "folder", "付款", {n: st.all("feeBills").filter(b=>b.status==="sent").length}]];
+      const intakeSt = bt.student(t.studentId)?.intake?.status || "not_started",
+        sentFeeCnt = st.where("feeBills", b => b.studentId === t.studentId && b.status === "sent").length;
+      return [
+        ["home", "home", "我的申请", o],
+        ["intake", "user", "基础信息", ["not_started", "draft"].includes(intakeSt) ? {n: "!", hot: !0} : null],
+        ["fees", "folder", "付款", sentFeeCnt ? {n: sentFeeCnt, hot: !0} : null]
+      ];
     }
     if ("writer" === t.role) return [["home", "home", "工作台"], ["docs", "file", "我的文书", o], ["tasks", "checksq", "我的任务", n], ["students", "users", "相关学生"]];
     const l = [["home", "home", "工作台"], ["students", "users", "supervisor" === t.role ? "学生" : "我的学生", {
       n: ce.students().filter(t => "active" === t.status).length
     }], ["tasks", "checksq", "supervisor" === t.role ? "任务" : "我的任务", n], ["docs", "file", "文书协作", o], ["files", "folder", "文件库"]];
-    l.push(["fees","folder","收款",{n:st.all("feeBills").filter(b=>b.status==="claimed").length,hot:true}]);
+    const claimedCnt = st.all("feeBills").filter(b => b.status === "claimed").length;
+    l.push(["fees", "folder", "收款", claimedCnt ? {n: claimedCnt, hot: !0} : null]);
     return "supervisor" === t.role && l.push(["settings", "settings", "系统设置"]), l;
   }
   function Vs() {
@@ -4990,25 +5067,34 @@
               },
               c = (t, e, s) => `<div class="field ${t.full ? "full" : ""}"><label>${a(t.label)}${t.required ? ' <span style="color:var(--err)">*</span>' : ""}</label>${t.hint ? `<div class="hint">${a(t.hint)}</div>` : ""}${r(e, t, s)}</div>`,
               u = (s.intake?.changes || []).slice(-1)[0];
-            return `<div class="portal" style="max-width:1100px">\n    <div class="page-head"><div><h2>基础信息采集表<em>Applicant Profile</em></h2><p>${n ? "请尽量提供具体经历和真实事例；暂时没有的信息可以留空，后续由顾问补充。内容会自动保存，填好后点击“提交给顾问”。" : `正在编辑 ${a(s.name)} 的采集表。顾问修改会保留记录，不改变学生提交状态。`}</p></div>\n      <div class="page-actions">${Q(pe, d)}${n ? "" : `<button class="btn" data-act="go" data-href="#/student/${e}/profile">${I("back")} 返回学生档案</button>`}</div></div>\n    <div class="notice info" style="margin-bottom:14px">${I("shield")}<div><strong>请勿在本表填写任何平台密码</strong>护照、成绩单等敏感文件请通过机构指定的安全渠道提供，不要使用公开分享链接。</div></div>\n    ${n && "verified" === d ? `<div class="notice" style="margin-bottom:14px">${I("alert")}<div><strong>你的采集表顾问已核对</strong>如需更正，可以直接修改，顾问会收到“有更新”的提示。</div></div>` : ""}\n    ${!n && u && ["updated", "submitted"].includes(d) ? `<div class="notice" style="margin-bottom:14px">${I("clock")}<div><strong>学生最近修改（${m(u.at)}）</strong>${a(u.fields.join("、"))}</div></div>` : ""}\n    <div class="row" style="margin-bottom:14px;gap:6px">${o.map(t => `<button type="button" class="pill ${t.filled ? "ok" : ""}" data-act="intake-jump" data-sec="${t.id}" style="border:0;cursor:pointer">${t.no} ${a(t.title.replace(/^个人陈述素材 · /, ""))}</button>`).join("")}</div>\n    <form id="intakeForm" data-sid="${e}" autocomplete="off">${ve.map(t => {
+            return `<div class="portal" style="max-width:1100px">\n    <div class="page-head"><div><h2>基础信息采集表<em>Applicant Profile</em></h2><p>${n ? "请尽量提供具体经历和真实事例；暂时没有的信息可以留空，后续由顾问补充。内容会自动保存，填好后点击“提交给顾问”。" : `正在编辑 ${a(s.name)} 的采集表。顾问修改会保留记录，不改变学生提交状态。`}</p></div>\n      <div class="page-actions">${Q(pe, d)}${n ? `<button class="btn" data-act="go" data-href="#/home">${I("back")} 返回我的申请</button>` : `<button class="btn" data-act="go" data-href="#/student/${e}/profile">${I("back")} 返回学生档案</button>`}</div></div>\n    <div class="notice info" style="margin-bottom:14px">${I("shield")}<div><strong>请勿在本表填写任何平台密码</strong>护照、成绩单等敏感文件请通过机构指定的安全渠道提供，不要使用公开分享链接。</div></div>\n    ${n && "verified" === d ? `<div class="notice" style="margin-bottom:14px">${I("alert")}<div><strong>你的采集表顾问已核对</strong>如需更正，可以直接修改，顾问会收到“有更新”的提示。</div></div>` : ""}\n    ${!n && u && ["updated", "submitted"].includes(d) ? `<div class="notice" style="margin-bottom:14px">${I("clock")}<div><strong>学生最近修改（${m(u.at)}）</strong>${a(u.fields.join("、"))}</div></div>` : ""}\n    <div class="row" style="margin-bottom:14px;gap:6px">${o.map(t => `<button type="button" class="pill ${t.filled ? "ok" : ""}" data-act="intake-jump" data-sec="${t.id}" style="border:0;cursor:pointer">${t.no} ${a(t.title.replace(/^个人陈述素材 · /, ""))}</button>`).join("")}</div>\n    <form id="intakeForm" data-sid="${e}" autocomplete="off">${ve.map(t => {
               let s = "";
               const d = t.fields ? `<div class="form-grid ${t.table ? "mt12" : ""}">${t.fields.map(t => c(t, "p." + t.key, i[t.key])).join("")}</div>` : "";
               if (t.table || (s += d), t.table) {
-                const n = t.table;
+                const n = t.table,
+                  reqCols = "guardians" === n.key ? ["name", "phone"] : "education" === n.key ? ["schoolZh"] : [];
                 let o = (i[n.key] || []).slice();
                 for (!o.length && n.defaults && (o = n.defaults.map(t => Object.assign({}, t))); o.length < (n.min || 1);) o.push({});
-                s += `<div class="table-wrap" style="border:1px solid var(--line);border-radius:10px"><table class="intake-table"><thead><tr>${n.cols.map(t => `<th>${a(t.label)}</th>`).join("")}<th></th></tr></thead><tbody>\n        ${o.map((t, s) => `<tr>${n.cols.map(e => `<td style="${e.wide ? "min-width:200px" : "min-width:110px"}">${r(`t.${n.key}.${s}.${e.key}`, e, t[e.key])}</td>`).join("")}<td class="actions">${o.length > (n.min || 1) ? `<button type="button" class="btn sm ghost" data-act="intake-row-del" data-sid="${e}" data-table="${n.key}" data-i="${s}" title="删除这一行">${I("close")}</button>` : ""}</td></tr>`).join("")}\n      </tbody></table></div><button type="button" class="btn sm mt8" data-act="intake-row-add" data-sid="${e}" data-table="${n.key}">${I("plus")} ${a(n.add || "添加一行")}</button>${d}`;
+                s += `<div class="table-wrap" style="border:1px solid var(--line);border-radius:10px"><table class="intake-table"><thead><tr>${n.cols.map(col => `<th>${a(col.label)}${reqCols.includes(col.key) ? ' <span style="color:var(--err)">*</span>' : ""}</th>`).join("")}<th></th></tr></thead><tbody>\n        ${o.map((row, idx) => `<tr>${n.cols.map(col => `<td data-label="${a(col.label)}${reqCols.includes(col.key) ? " *" : ""}" style="${col.wide ? "min-width:200px" : "min-width:110px"}">${r(`t.${n.key}.${idx}.${col.key}`, col, row[col.key])}</td>`).join("")}<td class="actions">${o.length > (n.min || 1) ? `<button type="button" class="btn sm ghost" data-act="intake-row-del" data-sid="${e}" data-table="${n.key}" data-i="${idx}" title="删除这一行">${I("close")}</button>` : ""}</td></tr>`).join("")}\n      </tbody></table></div><button type="button" class="btn sm mt8" data-act="intake-row-add" data-sid="${e}" data-table="${n.key}">${I("plus")} ${a(n.add || "添加一行")}</button>${d}`;
               }
               if (t.recommenders) {
-                const a = bt.recsOf(e);
-                s += (a.length ? a : []).map((s, a) => `<div class="card mt8"><div class="row between"><b class="small" style="color:var(--accent)">推荐人 ${a + 1}</b>${st.where("refRequests", t => t.recommenderId === s.id).length ? '<span class="tiny muted2">已建立推荐信请求，如需删除请联系顾问</span>' : `<button type="button" class="btn sm ghost" data-act="intake-rec-del" data-sid="${e}" data-id="${s.id}">删除</button>`}</div>\n        <input type="hidden" name="r.${a}.id" value="${s.id}"><div class="form-grid mt8">${t.recFields.map(t => c(t, `r.${a}.${t.key}`, s[t.key])).join("")}</div></div>`).join("") || '<div class="small muted2">还没有填写推荐人。</div>', s += `<button type="button" class="btn sm mt8" data-act="intake-rec-add" data-sid="${e}">${I("plus")} 添加推荐人</button>`;
+                const recs = bt.recsOf(e);
+                s += (recs.length ? recs : []).map((rec, idx) => {
+                  const hasReq = !!rec._locked || st.where("refRequests", q => q.recommenderId === rec.id).length > 0;
+                  const readOnly = n && (hasReq || rec.fromIntake !== !0);
+                  if (readOnly) {
+                    const reason = hasReq ? "已建立推荐信请求，由顾问维护（如需修改请联系顾问）" : "由顾问录入，如需修改请联系顾问";
+                    return `<div class="card mt8"><div class="row between"><b class="small" style="color:var(--accent)">推荐人 ${idx + 1}</b><span class="pill">${a(reason)}</span></div><div class="kv-grid mt8">${t.recFields.filter(f => String(rec[f.key] || "").trim()).map(f => `<div class="kv"><div class="k">${a(f.label)}</div><div class="v">${a(rec[f.key])}</div></div>`).join("") || '<span class="small muted2">顾问已建档</span>'}</div></div>`;
+                  }
+                  return `<div class="card mt8"><div class="row between"><b class="small" style="color:var(--accent)">推荐人 ${idx + 1}</b>${hasReq ? '<span class="tiny muted2">已建立推荐信请求，如需删除请联系顾问</span>' : `<button type="button" class="btn sm ghost" data-act="intake-rec-del" data-sid="${e}" data-id="${rec.id}">删除</button>`}</div>\n        <input type="hidden" name="r.${idx}.id" value="${rec.id}"><div class="form-grid mt8">${t.recFields.map(f => c(f, `r.${idx}.${f.key}`, rec[f.key])).join("")}</div></div>`;
+                }).join("") || '<div class="small muted2">还没有填写推荐人。</div>', s += `<button type="button" class="btn sm mt8" data-act="intake-rec-add" data-sid="${e}">${I("plus")} 添加推荐人</button>`;
               }
               if (t.checklist) {
                 const e = t.checklist,
                   d = i[e.key] || {};
-                s += `<div class="table-wrap" style="border:1px solid var(--line);border-radius:10px"><table><thead><tr><th>材料类别</th><th>状态</th>${e.cols.map(t => `<th>${a(t.label)}</th>`).join("")}</tr></thead><tbody>${e.rows.map((t, s) => {
+                s += `<div class="table-wrap" style="border:1px solid var(--line);border-radius:10px"><table class="intake-table"><thead><tr><th>材料类别</th><th>状态</th>${e.cols.map(t => `<th>${a(t.label)}</th>`).join("")}</tr></thead><tbody>${e.rows.map((t, s) => {
                   const i = d[s] || {};
-                  return `<tr><td class="td-main" style="min-width:140px">${a(t)}</td><td style="min-width:210px"><div class="checks">${e.status.map(([t, e]) => `<label><input type="radio" name="c.${s}.status" value="${t}" ${i.status === t ? "checked" : ""}> ${e}</label>`).join("")}</div></td>${e.cols.map(t => `<td style="min-width:130px">${r(`c.${s}.${t.key}`, t, i[t.key])}</td>`).join("")}</tr>`;
+                  return `<tr><td class="td-main" data-label="材料类别" style="min-width:140px">${a(t)}</td><td data-label="状态" style="min-width:210px"><div class="checks">${e.status.map(([t, e]) => `<label><input type="radio" name="c.${s}.status" value="${t}" ${i.status === t ? "checked" : ""}> ${e}</label>`).join("")}</div></td>${e.cols.map(t => `<td data-label="${a(t.label)}" style="min-width:130px">${r(`c.${s}.${t.key}`, t, i[t.key])}</td>`).join("")}</tr>`;
                 }).join("")}</tbody></table></div>`;
               }
               return t.confirm && (s += `<div class="form-grid"><div class="field full"><label class="row small" style="gap:7px;font-weight:600;color:var(--fg)"><input type="checkbox" name="p.confirmed" ${i.confirmed ? "checked" : ""}> 本人确认已尽可能如实填写以上信息，并理解申请材料仍需按各院校要求进行核对。</label></div>${c({
@@ -5046,11 +5132,16 @@
     }
     const n = ae(),
       o = Fs(),
-      r = ["student", "app", "report", "preview"].includes(i.name) || "intake" === i.name && !le() ? "students" : "doc" === i.name ? "docs" : i.name;
-    s.innerHTML = `<div class="shell">\n    <aside class="sidebar">\n      <div class="brand"><img src="${e}" alt="Fantasme"><div><div class="brand-title">枫琴申请工作站</div><div class="brand-en">Admissions Workspace</div></div></div>\n      <nav class="nav">${o.map(([t, e, s, i]) => `<button class="nav-btn ${r === t ? "active" : ""}" data-act="go" data-href="#/${t}">${I(e)}${a(s)}${i ? `<span class="nav-count ${i.hot ? "hot" : ""}">${i.n}</span>` : ""}</button>`).join("")}</nav>\n      <div class="side-bottom">\n        <div class="me">${Ve(n.name)}<div><b>${a(n.name)}</b><span>${A[n.role].label}</span></div><span class="spacer"></span><button class="btn icon ghost" data-act="logout" title="退出登录">${I("logout")}</button></div>\n        ${t ? `<button class="btn sm" data-act="pw-change">${I("shield")} 修改密码</button><div class="tiny muted2"><span id="syncState">已保存到服务器</span> · ${j}${le() ? "" : ' · <a href="/__portal" style="color:inherit">枫琴官网</a>'}</div>` : `<div class="tiny muted2">${j} · 数据暂存本浏览器</div>`}\n      </div>\n    </aside>\n    <main class="main">\n      <header class="topbar"><div class="row" style="gap:10px;min-width:0"><button class="btn icon mobile-toggle" data-act="toggle-nav" aria-label="菜单">☰</button><div class="crumbs">${function (t) {
+      r = ["student", "app", "report", "preview"].includes(i.name) || "intake" === i.name && !le() ? "students" : "doc" === i.name ? (le() ? "home" : "docs") : i.name,
+      isStudentShell = le();
+    s.innerHTML = `<div class="shell${isStudentShell ? " has-student-nav" : ""}">\n    <div class="sidebar-backdrop" data-act="close-nav"></div>\n    <aside class="sidebar">\n      <div class="brand"><img src="${e}" alt="Fantasme"><div><div class="brand-title">枫琴申请工作站</div><div class="brand-en">Admissions Workspace</div></div></div>\n      <nav class="nav">${o.map(([t, e, s, i]) => `<button class="nav-btn ${r === t ? "active" : ""}" data-act="go" data-href="#/${t}">${I(e)}${a(s)}${i ? `<span class="nav-count ${i.hot ? "hot" : ""}">${i.n}</span>` : ""}</button>`).join("")}</nav>\n      <div class="side-bottom">\n        <div class="me">${Ve(n.name)}<div><b>${a(n.name)}</b><span>${A[n.role].label}</span></div><span class="spacer"></span><button class="btn icon ghost" data-act="logout" title="退出登录">${I("logout")}</button></div>\n        ${t ? `<button class="btn sm" data-act="pw-change">${I("shield")} 修改密码</button><div class="tiny muted2"><span id="syncState">已保存到服务器</span> · ${j}${le() ? "" : ' · <a href="/__portal" style="color:inherit">枫琴官网</a>'}</div>` : `<div class="tiny muted2">${j} · 数据暂存本浏览器</div>`}\n      </div>\n    </aside>\n    <main class="main">\n      <header class="topbar"><div class="row" style="gap:10px;min-width:0"><button class="btn icon mobile-toggle" data-act="toggle-nav" aria-label="菜单">☰</button><div class="crumbs">${function (t) {
       const e = [],
         s = (t, e) => `<button data-act="go" data-href="${t}">${a(e)}</button>`,
         i = I("arrow").replace("ui-icon", 'ui-icon" style="width:11px;height:11px;opacity:.5');
+      if (le() && !["home", "intake", "fees", "doc"].includes(t.name)) {
+        e.push('<span class="cur">我的申请</span>');
+        return e.join(i);
+      }
       if ("student" === t.name) {
         const i = bt.student(t.a);
         e.push(s("#/students", de() ? "学生" : "我的学生"), `<span class="cur">${a(i?.name || "")}</span>`);
@@ -5076,7 +5167,7 @@
         e.push(`<span class="cur">${a(s ? s[2] : "")}</span>`);
       }
       return e.join(i);
-    }(i)}</div></div>\n        <div class="top-actions">${re() ? '<input class="input" placeholder="搜索学生 / 院校，回车" data-act="global-search">' : ""}${t ? "" : `<label class="demo-switch" title="阶段一演示：切换身份查看不同角色的界面"><span>演示身份</span><select data-act="switch-user">${["supervisor", "advisor", "writer", "student"].map(t => `<optgroup label="${A[t].label}">${st.where("users", e => e.role === t && e.active).map(t => `<option value="${t.id}" ${t.id === ae().id ? "selected" : ""}>${a(t.name)}</option>`).join("")}</optgroup>`).join("")}</select></label>`}</div></header>\n      <div class="content">${d}</div>\n    </main></div>`, document.body.classList.remove("nav-open");
+    }(i)}</div></div>\n        <div class="top-actions">${re() ? '<input class="input" placeholder="搜索学生 / 院校，回车" data-act="global-search">' : ""}${t ? "" : `<label class="demo-switch" title="阶段一演示：切换身份查看不同角色的界面"><span>演示身份</span><select data-act="switch-user">${["supervisor", "advisor", "writer", "student"].map(t => `<optgroup label="${A[t].label}">${st.where("users", e => e.role === t && e.active).map(t => `<option value="${t.id}" ${t.id === ae().id ? "selected" : ""}>${a(t.name)}</option>`).join("")}</optgroup>`).join("")}</select></label>`}</div></header>\n      <div class="content">${d}</div>\n    </main>${isStudentShell ? `<nav class="student-bottom-nav" aria-label="底部导航">${o.map(([k, ic, lb, bg]) => `<button type="button" class="${r === k ? "active" : ""}" data-act="go" data-href="#/${k}">${I(ic)}<span>${a(lb)}</span>${bg ? `<span class="sbn-badge ${bg.hot ? "hot" : ""}">${bg.n}</span>` : ""}</button>`).join("")}<button type="button" data-act="toggle-nav">${I("more")}<span>账号</span></button></nav>` : ""}</div>`, document.body.classList.remove("nav-open");
   }
   function Us() {
     return `<div class="login"><div class="login-card">\n    <div class="brand"><img src="${e}" alt="Fantasme"><div><div class="brand-title">枫琴申请工作站</div><div class="brand-en">Admissions Workspace</div></div></div>\n    <form id="loginForm" class="stack tight">\n      ${Le("username", "登录名", "", "text", {
@@ -5137,9 +5228,13 @@
       }))(e)), Bs(Vs);
     },
     "intake-rec-del"(t) {
+      const rec = st.get("recommenders", t.dataset.id);
       if (Es(t.dataset.sid, {
         quiet: !0
-      }), st.where("refRequests", e => e.recommenderId === t.dataset.id).length) return Ae("该推荐人已有推荐信请求，请联系顾问处理", {
+      }), rec?._locked || st.where("refRequests", e => e.recommenderId === t.dataset.id).length) return Ae("该推荐人已有推荐信请求，请联系顾问处理", {
+        error: !0
+      });
+      if (le() && rec && rec.fromIntake !== !0) return Ae("该推荐人由顾问录入，如需删除请联系顾问", {
         error: !0
       });
       st.remove("recommenders", t.dataset.id), Bs(Vs);
@@ -5247,7 +5342,8 @@
     "login-as": t => {
       se.login(t.dataset.id), location.hash = "#/home", Vs();
     },
-    "toggle-nav": () => document.body.classList.toggle("nav-open")
+    "toggle-nav": () => document.body.classList.toggle("nav-open"),
+    "close-nav": () => document.body.classList.remove("nav-open")
   };
   document.addEventListener("click", t => {
     document.querySelectorAll("details.menu-wrap[open]").forEach(e => {
@@ -6651,7 +6747,12 @@
     if ("diy-task-done" === a || "diy-task-status" === a) {
       const t = i && ea.d.tasks.find(t => t.id === s.dataset.id && t.acct === i.id);
       if (!t) return;
-      t.status = "diy-task-done" === a ? s.checked ? "done" : "todo" : s.value, ea.put("tasks", t), Vs();
+      t.status = "diy-task-done" === a ? s.checked ? "done" : "todo" : s.value, ea.put("tasks", t);
+      if ("done" === t.status && t.appId && /正式提交|提交申请/.test(t.title || "")) {
+        const app = ea.d.apps.find(x => x.id === t.appId && x.acct === i.id);
+        if (app && (app.stage || 0) < 2) { app.stage = 2; ea.put("apps", app); }
+      }
+      Vs();
     }
     if ("diy-qr-file" === a) {
       const e = s.files && s.files[0];
