@@ -394,7 +394,12 @@
     if ("diy-task-done" === a || "diy-task-status" === a) {
       const t = i && ea.d.tasks.find(t => t.id === s.dataset.id && t.acct === i.id);
       if (!t) return;
-      t.status = "diy-task-done" === a ? s.checked ? "done" : "todo" : s.value, ea.put("tasks", t), Vs();
+      t.status = "diy-task-done" === a ? s.checked ? "done" : "todo" : s.value, ea.put("tasks", t);
+      if ("done" === t.status && t.appId && /正式提交|提交申请/.test(t.title || "")) {
+        const app = ea.d.apps.find(x => x.id === t.appId && x.acct === i.id);
+        if (app && (app.stage || 0) < 2) { app.stage = 2; ea.put("apps", app); }
+      }
+      Vs();
     }
     if ("diy-qr-file" === a) {
       const e = s.files && s.files[0];

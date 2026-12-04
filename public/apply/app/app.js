@@ -94,7 +94,8 @@
       message: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
       close: '<path d="M18 6 6 18M6 6l12 12"/>',
       award: '<circle cx="12" cy="8" r="6"/><path d="M15.48 12.89 17 22l-5-3-5 3 1.52-9.11"/>',
-      shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>'
+      shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+      copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'
     },
     I = t => `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${k[t] || k.file}</svg>`;
   function w(t) {
@@ -1494,12 +1495,16 @@
     return bt.appsOfSub(t).flatMap(e => (e.parts || []).filter(e => e.submissionId === t && e.deadline?.date).map(t => t.deadline.date)).sort()[0] || "";
   }
   function Dt(t) {
+    const a = bt.roundsOf(t.id).filter(t => "cancelled" !== t.status),
+      reached = Ot(t) ? (a.some(r => N(r) || ["passed", "not_passed", "done"].includes(r.status)) || !a.length ? 4 : 3) : qt(t).done > 0 ? 2 : t.reqConfirmed ? 1 : 0;
     if (t.withdrawn) return {
-      idx: 6,
+      idx: 0,
       label: "已撤回",
       key: "withdrawn",
       closed: !0,
-      bad: !0
+      bad: !0,
+      stopAt: 0,
+      doneUntil: 0
     };
     const e = t.decision?.type || "pending",
       s = t.outcome?.type || "pending";
@@ -1507,21 +1512,30 @@
       idx: 6,
       label: "accepted" === e ? "已接受 Offer" : "已放弃",
       key: "closed",
-      closed: !0
+      closed: !0,
+      declined: "declined" === e,
+      stopAt: 5,
+      doneUntil: "accepted" === e ? 6 : 5
     };
     if ("rejected" === s) return {
-      idx: 6,
+      idx: 4,
       label: "未录取",
       key: "closed",
       closed: !0,
-      bad: !0
+      bad: !0,
+      stopAt: 4,
+      doneUntil: Math.min(reached, 4)
+    };
+    if ("waitlist" === s) return {
+      idx: 4,
+      label: "候补名单（Waitlist），等待补录通知",
+      key: "waitlist"
     };
     if ("pending" !== s) return {
       idx: 5,
       label: X(B, s) + "，待学生决定",
       key: "result"
     };
-    const a = bt.roundsOf(t.id).filter(t => "cancelled" !== t.status);
     if (a.some(t => "not_passed" === t.status)) return {
       idx: 4,
       label: "考试未通过，等待最终结果",
@@ -1560,12 +1574,27 @@
     };
   }
   function _t(t) {
-    const e = Dt(t);
-    return `<div class="stepper">${R.map((t, s) => `<div class="step ${e.closed ? 5 === s && e.bad ? "cur bad" : "done" : s < e.idx ? "done" : s === e.idx ? "cur" + (e.bad ? " bad" : "") : ""}">${t}${s !== e.idx || e.closed ? e.closed && 5 === s ? `<small>${a(e.label)}</small>` : "" : `<small>${a(e.label)}</small>`}</div>`).join("")}</div>`;
+    const e = Dt(t),
+      stop = e.stopAt ?? 5,
+      until = e.doneUntil ?? 6;
+    return `<div class="stepper">${R.map((t, s) => {
+      const cls = e.closed
+        ? (s === stop ? (e.bad ? "cur bad" : e.declined ? "cur muted-step" : "done") : s < until ? "done" : "")
+        : (s < e.idx ? "done" : s === e.idx ? "cur" + (e.bad ? " bad" : "") : "");
+      const showLbl = e.closed ? s === stop : s === e.idx;
+      return `<div class="step ${cls}">${t}${showLbl ? `<small>${a(e.label)}</small>` : ""}</div>`;
+    }).join("")}</div>`;
   }
   function Lt(t) {
-    const e = Dt(t);
-    return `<span class="mini-steps" title="${a(e.label)}">${R.map((t, s) => `<i class="${e.closed ? e.bad && 5 === s ? "bad" : "done" : s < e.idx ? "done" : s === e.idx ? e.bad ? "bad" : "cur" : ""}"></i>`).join("")}</span>`;
+    const e = Dt(t),
+      stop = e.stopAt ?? 5,
+      until = e.doneUntil ?? 6;
+    return `<span class="mini-steps" title="${a(e.label)}">${R.map((t, s) => {
+      const cls = e.closed
+        ? (s === stop ? (e.bad ? "bad" : e.declined ? "" : "done") : s < until ? "done" : "")
+        : (s < e.idx ? "done" : s === e.idx ? (e.bad ? "bad" : "cur") : "");
+      return `<i class="${cls}"></i>`;
+    }).join("")}</span>`;
   }
   function Et(t, {
     includeInternal: e = !1
@@ -1708,9 +1737,7 @@
   }
   function zt(t) {
     if ("final" !== t.status) return !1;
-    if (t.submissionId) return xt(bt.sub(t.submissionId));
-    const e = Vt(t);
-    return e.length > 0 && e.every(Ot);
+    return !!t.submissionId && xt(bt.sub(t.submissionId));
   }
   function Ht(t) {
     return zt(t) ? '<span class="pill ok">已定稿 · 已随申请提交</span>' : Q(U, t.status);
@@ -2068,7 +2095,20 @@
     const e = t.profile || {};
     return ve.map(s => {
       let a = !1;
-      return s.fields && (a = s.fields.some(t => String(e[t.key] || "").trim())), s.table && (a = a || (e[s.table.key] || []).some(t => Object.values(t).some(e => String(e || "").trim() && e !== t.stage))), s.recommenders && (a = bt.recsOf(t.id).length > 0), s.checklist && (a = Object.values(e[s.checklist.key] || {}).some(t => t.status)), s.confirm && (a = !!e.confirmed), {
+      if (s.fields) {
+        const req = s.fields.filter(f => f.required);
+        a = req.length ? req.every(f => String(e[f.key] || "").trim()) : s.fields.some(f => String(e[f.key] || "").trim());
+      }
+      if (s.table) {
+        const rows = e[s.table.key] || [];
+        if ("guardians" === s.table.key) a = rows.some(r => String(r.name || "").trim() && String(r.phone || "").trim());
+        else if ("education" === s.table.key) a = rows.some(r => String(r.schoolZh || "").trim() && ("not_started" !== (t.intake?.status || "not_started") || String(r.period || "").trim() || String(r.type || "").trim() || String(r.schoolEn || "").trim() || String(r.address || "").trim()));
+        else a = a || rows.some(r => Object.values(r).some(v => String(v || "").trim() && v !== r.stage));
+      }
+      s.recommenders && (a = bt.recsOf(t.id).some(r => String(r.name || "").trim()));
+      s.checklist && (a = Object.values(e[s.checklist.key] || {}).some(r => r.status && "pending" !== r.status));
+      s.confirm && (a = !!e.confirmed);
+      return {
         id: s.id,
         no: s.no,
         title: s.title,
@@ -2480,7 +2520,7 @@
     return t.length ? `<div class="table-wrap"><table><thead><tr><th>作曲家</th><th>作品</th><th>时长</th><th>用于</th><th>状态</th><th></th></tr></thead><tbody>${t.map(t => `<tr><td class="td-main">${a(t.composer)}</td><td>${a(t.title)}${t.note ? `<div class="td-sub">${a(t.note)}</div>` : ""}</td><td>${a(t.duration || "—")}</td><td class="small">${(t.applicationIds || []).map(t => a(ft(bt.app(t)))).join("、")}${t.round ? ` · ${a(t.round)}` : ""}</td><td>${Q(J, t.status)}</td><td class="actions">${e ? `<button class="btn sm" data-act="rep-edit" data-id="${t.id}">编辑</button>` : ""}</td></tr>`).join("")}</tbody></table></div>` : Me("还没有曲目");
   }
   function Qe(t) {
-    return `<section class="panel">${Me("无法打开", t)}<div class="row" style="justify-content:center;padding-bottom:20px"><button class="btn" data-act="go" data-href="#/home">返回工作台</button></div></section>`;
+    return `<section class="panel">${Me("无法打开", t)}<div class="row" style="justify-content:center;padding-bottom:20px"><button class="btn" data-act="go" data-href="#/home">${le() ? "返回我的申请" : "返回工作台"}</button></div></section>`;
   }
   const ts = {
     mine: !1,
@@ -2543,7 +2583,21 @@
       setup: "系统初始化",
       "reqdb-export": "导出院校库",
       "reqdb-import": "导入院校库",
-      "student-purge": "彻底删除学生"
+      "student-purge": "彻底删除学生",
+      "file-upload": "上传文书文件",
+      "file-download": "下载文书文件",
+      "file-orphan-cleanup": "清理孤儿文件",
+      "fee-create": "新建费用单",
+      "fee-edit": "修改费用单",
+      "fee-send": "发送费用单",
+      "fee-cancel": "取消费用单",
+      "fee-claim": "学生确认已付款",
+      "fee-confirm": "确认收到款项",
+      "fee-unconfirm": "撤销收款确认",
+      "fee-reject": "退回付款核实",
+      "fee-disburse": "登记已代缴",
+      "fee-file-upload": "上传费用凭证",
+      "fee-collect-settings": "更新收款码"
     },
     ns = {
       students: "学生",
@@ -2556,11 +2610,14 @@
       reviews: "文书审核",
       materials: "文件",
       repertoire: "曲目",
+      files: "存储文件",
       recommenders: "推荐人",
       refRequests: "推荐信",
       activity: "动态",
       templates: "模板",
-      users: "账号"
+      users: "账号",
+      feeBills: "费用单",
+      meta: "系统配置"
     };
   function os(t) {
     return zt(t) ? ["已提交", "ok"] : {
@@ -2577,42 +2634,49 @@
       s = bt.student(e);
     if (!s) return Qe("账号尚未关联学生档案，请联系你的顾问。");
     const i = !!t,
-      d = bt.activeAppsOf(e),
+      allApps = bt.appsOf(e),
+      d = allApps.filter(t => !t.withdrawn),
+      withdrawnApps = allApps.filter(t => t.withdrawn),
       n = bt.docsOf(e),
-      o = n.filter(t => "student_review" === t.status),
+      o = n.filter(t => "student_review" === t.status && (Vt(t).length > 0 || (!t.submissionId && !(t.applicationIds || []).length))),
+      sentBills = st.where("feeBills", b => b.studentId === e && b.status === "sent"),
       l = d.flatMap(t => Et(t).filter(t => "deadline" !== t.kind || t.verified).map(e => Object.assign({
         app: t
-      }, e))).filter(t => u(t.date) >= 0).sort((t, e) => $(t.date, e.date)),
-      r = d.filter(t => ["conditional", "unconditional"].includes(t.outcome?.type)),
+      }, e))).filter(t => u(t.date) >= -30).sort((t, e) => $(t.date, e.date)),
+      r = d.filter(t => ["conditional", "unconditional", "waitlist"].includes(t.outcome?.type)),
       c = st.where("activity", t => t.studentId === e && t.studentVisible).sort((t, e) => String(e.at).localeCompare(String(t.at))).slice(0, 8),
-      m = bt.user(s.advisorId);
-    return `${i ? `<div class="notice info" style="margin-bottom:14px">${I("user")}<div><strong>学生视角预览：${a(s.name)} 登录后看到的就是这个页面</strong>不显示内部目标日期、任务、备注和未核实的截止日期。预览中按钮不可用。<button class="linkbtn" data-act="go" data-href="#/student/${e}" style="margin-left:8px">返回学生工作区</button></div></div>` : ""}\n  <div class="portal">\n    <div class="page-head"><div><h2>${i ? a(s.name) : "你好，" + a(s.name)}<em>${a(s.englishName || "")}</em></h2><p>${a(s.season)} · ${"PG" === s.level ? "研究生" : "本科"} · ${a(ot(s.majorId))} · 共 ${d.length} 所院校</p></div>\n      <div class="card" style="min-width:220px"><div class="tiny muted2">你的申请顾问</div><div class="card-title">${a(m?.name || "—")}</div><div class="tiny muted2">有任何问题请直接联系顾问</div></div></div>\n\n    ${(() => {
-      const t = s.intake?.status || "not_started",
-        e = fe(s),
-        d = e.filter(t => t.filled).length,
-        n = {
+      m = bt.user(s.advisorId),
+      intakeStatus = s.intake?.status || "not_started",
+      intakePending = ["not_started", "draft"].includes(intakeStatus),
+      allClear = !intakePending && !o.length && !sentBills.length;
+    return `${i ? `<div class="notice info" style="margin-bottom:14px">${I("user")}<div><strong>学生视角预览：${a(s.name)} 登录后看到的就是这个页面</strong>不显示内部目标日期、任务、备注和未核实的截止日期。预览中按钮不可用。<button class="linkbtn" data-act="go" data-href="#/student/${e}" style="margin-left:8px">返回学生工作区</button></div></div>` : ""}\n  <div class="portal">\n    <div class="page-head"><div><h2>${i ? a(s.name) : "你好，" + a(s.name)}<em>${a(s.englishName || "")}</em></h2><p>${a(s.season)} · ${"PG" === s.level ? "研究生" : "本科"} · ${a(ot(s.majorId))} · 共 ${d.length} 所院校</p></div>\n      <div class="card" style="min-width:220px"><div class="tiny muted2">你的申请顾问</div><div class="card-title">${a(m?.name || "—")}</div><div class="tiny muted2">有任何问题请直接联系顾问</div></div></div>\n\n    ${allClear ? `<div class="notice ok" style="margin-bottom:14px">${I("check")}<div><strong>当前无需你操作，老师正在按计划推进</strong>基础信息、文书确认与费用单均无待办项；有新进展我们会在这里通知你。</div></div>` : ""}\n    ${sentBills.length ? `<section class="panel" style="margin-bottom:14px;border-color:#E9C995"><div class="panel-head"><div><h3>${I("folder")} 待付款费用单</h3><p>有 ${sentBills.length} 张费用单等待你付款并上传凭证，请尽快核对处理。</p></div><span class="count hot">${sentBills.length}</span></div>\n      <div class="list">${sentBills.map(b => `<div class="item"><div class="mark warn">${I("folder")}</div><div class="main"><div class="title">${a(b.title)}</div><div class="meta">应付 ¥${fqFeeMoney(b.totalFen)} · 识别码 ${a(b.refCode || "")}</div></div><div class="side"><button class="btn primary sm" data-act="go" data-href="#/fees" ${i ? "disabled" : ""}>去查看并付款</button></div></div>`).join("")}</div></section>` : ""}\n    ${o.length ? `<section class="panel" style="margin-bottom:14px;border-color:#E9C995"><div class="panel-head"><div><h3>${I("file")} 需要你确认的文书</h3><p>请打开文件仔细阅读，确认无误后点击“确认定稿”；如需修改，请写下你的意见。</p></div><span class="count hot">${o.length}</span></div>\n      <div class="list">${o.map(t => `<div class="item"><div class="mark warn">${I("file")}</div><div class="main"><div class="title">${a(t.title)}</div><div class="meta">用于 ${a(Ut(t))}</div></div><div class="side"><button class="btn primary sm" data-act="go" data-href="#/doc/${t.id}" ${i ? "disabled" : ""}>查看并确认</button></div></div>`).join("")}</div></section>` : ""}\n    ${(() => {
+      const t = intakeStatus,
+        sec = fe(s),
+        filled = sec.filter(t => t.filled).length,
+        desc = {
           not_started: "申请开始前，请在线填写你的基础信息、经历与文书素材。顾问会核对，并用于填写申请表和撰写文书。",
-          draft: `已填写 ${d} / ${e.length} 个部分，内容会自动保存。填好后请提交给顾问。`,
-          submitted: "已提交，顾问正在核对。如需更正可以直接修改。",
+          draft: `已填写 ${filled} / ${sec.length} 个部分，内容会自动保存。填好后请提交给顾问。`,
+          submitted: "已提交，顾问正在核对。如需更正可直接修改。",
           updated: "你修改了已提交的内容，顾问会重新核对。",
-          verified: "顾问已核对。如有信息变化（如新的考试成绩、获奖），请随时更新。"
+          verified: "顾问已核对，如有新成绩或获奖可随时更新。"
         }[t];
-      return `<section class="panel" style="margin-bottom:14px;${["not_started", "draft"].includes(t) ? "border-color:#E9C995" : ""}"><div class="panel-head"><div><h3>${I("user")} 基础信息采集表</h3><p>${a(n)}</p></div><div class="row">${Q(pe, t)}<button class="btn ${["not_started", "draft"].includes(t) ? "primary" : ""} sm" data-act="go" data-href="#/intake" ${i ? "disabled" : ""}>${"not_started" === t ? "开始填写" : "draft" === t ? "继续填写" : "查看 / 修改"}</button></div></div>\n        ${["not_started", "draft"].includes(t) ? `<div class="panel-body"><div class="progress"><span style="width:${Math.round(d / e.length * 100)}%"></span></div></div>` : ""}</section>`;
-    })()}\n    ${o.length ? `<section class="panel" style="margin-bottom:14px;border-color:#E9C995"><div class="panel-head"><div><h3>${I("file")} 需要你确认的文书</h3><p>请打开文件仔细阅读，确认无误后点击“确认定稿”；如需修改，请写下你的意见。</p></div><span class="count hot">${o.length}</span></div>\n      <div class="list">${o.map(t => `<div class="item"><div class="mark warn">${I("file")}</div><div class="main"><div class="title">${a(t.title)}</div><div class="meta">用于 ${a(Ut(t))}</div></div><div class="side"><button class="btn primary sm" data-act="go" data-href="#/doc/${t.id}" ${i ? "disabled" : ""}>查看并确认</button></div></div>`).join("")}</div></section>` : ""}\n\n    ${r.length ? `<section class="panel" style="margin-bottom:14px"><div class="panel-head"><div><h3>${I("award")} 录取结果</h3></div></div><div class="list">${r.map(t => `<div class="item"><div class="mark ok">${I("award")}</div><div class="main"><div class="title">${a(gt(t))} · ${a(t.program || "")}</div><div class="meta">${a(X(B, t.outcome.type))} · ${p(t.outcome.date)}${t.outcome.conditions ? " · 条件：" + a(t.outcome.conditions) : ""}</div></div><div class="side">${Q(P, t.decision?.type || "pending")}</div></div>`).join("")}</div></section>` : ""}\n\n    <div class="grid cols-main"><div>\n      <div style="margin-bottom:8px"><b style="color:var(--accent)">各院校进度</b></div>\n      ${d.map(t => {
+      return `<section class="panel" style="margin-bottom:14px;${intakePending ? "border-color:#E9C995" : ""}"><div class="panel-head" style="${intakePending ? "" : "border-bottom:0"}"><div><h3>${I("user")} 基础信息采集表</h3><p>${a(desc)}</p></div><div class="row">${Q(pe, t)}<button class="btn ${intakePending ? "primary" : ""} sm" data-act="go" data-href="#/intake" ${i ? "disabled" : ""}>${"not_started" === t ? "开始填写" : "draft" === t ? "继续填写" : "查看 / 修改"}</button></div></div>\n        ${intakePending ? `<div class="panel-body"><div class="progress"><span style="width:${Math.round(filled / sec.length * 100)}%"></span></div></div>` : ""}</section>`;
+    })()}\n\n    ${r.length ? `<section class="panel" style="margin-bottom:14px"><div class="panel-head"><div><h3>${I("award")} 录取结果</h3></div></div><div class="list">${r.map(t => `<div class="item"><div class="mark ${"waitlist" === t.outcome.type ? "warn" : "ok"}">${I("award")}</div><div class="main"><div class="title">${a(gt(t))} · ${a(t.program || "")}</div><div class="meta">${a(X(B, t.outcome.type))} · ${p(t.outcome.date)}${t.outcome.conditions ? " · 条件：" + a(t.outcome.conditions) : ""}</div></div><div class="side">${"waitlist" === t.outcome.type ? '<span class="pill warn">等待补录通知</span>' : Q(P, t.decision?.type || "pending")}</div></div>`).join("")}</div></section>` : ""}\n\n    <div class="grid cols-main"><div>\n      <div style="margin-bottom:8px"><b style="color:var(--accent)">各院校进度</b></div>\n      ${d.map(t => {
       const e = t.outcome?.type || "pending",
         s = St(t).filter(jt),
-        i = Et(t).filter(t => ("deadline" !== t.kind || t.verified) && u(t.date) >= 0)[0];
+        nextDt = Et(t).filter(t => ("deadline" !== t.kind || t.verified) && u(t.date) >= -30)[0],
+        lang = Mt(t);
       return `<div class="app-card"><div class="row between"><div><div class="card-title">${a(gt(t))} <span class="muted2" style="font-weight:500">${a(ft(t))}</span></div><div class="card-meta">${a(t.program || "")} · ${a(ot(t.majorId))}</div></div>${"pending" !== e ? Q(B, e) : ""}</div>\n      <div class="mt12">${_t(t)}</div>\n      <div class="row mt12" style="gap:14px">\n        <span class="small"><span class="muted2">现在：</span><b>${a(function (t) {
         const e = Dt(t);
         return {
           planning: "老师正在核对院校要求",
           preparing: "正在准备申请材料"
         }[e.key] || e.label;
-      }(t))}</b></span>\n        ${s.map(t => `<span class="small"><span class="muted2">${a(It(t.sub))}已于</span> ${p(t.sub.submittedAt)} <span class="muted2">提交</span></span>`).join("")}\n        ${i ? `<span class="small"><span class="muted2">下一个日期：</span><b class="${h(i.date)}">${p(i.date)}</b> ${a(i.label)}</span>` : ""}\n      </div>\n      ${t.outcome?.conditions ? `<div class="notice info mt12" style="margin-bottom:0">${I("award")}<div><strong>录取条件</strong>${a(t.outcome.conditions)}</div></div>` : ""}\n    </div>`;
-    }).join("") || `<div class="app-card">${Me("顾问还在为你规划院校")}</div>`}\n    </div><div class="stack">\n      <section class="panel"><div class="panel-head"><div><h3>${I("calendar")} 接下来的日期</h3><p>考试安排与已核实的截止日期</p></div></div><div class="list">${l.slice(0, 8).map(t => `<div class="item"><div class="mark ${u(t.date) <= 7 ? "warn" : ""}">${I("exam" === t.kind ? "music" : "clock")}</div><div class="main"><div class="title">${a(ft(t.app))} · ${a(t.label)}</div><div class="meta">${v(t.date)}</div></div><div class="side"><b class="small">${p(t.date)}</b></div></div>`).join("") || Me("近期没有安排")}</div></section>\n      <section class="panel"><div class="panel-head"><div><h3>${I("file")} 我的文书</h3></div></div><div class="list">${n.map(t => {
+      }(t))}</b></span>\n        ${s.map(t => `<span class="small"><span class="muted2">${a(It(t.sub))}已于</span> ${p(t.sub.submittedAt)} <span class="muted2">提交</span>${t.sub.receivedAt ? ` <span class="muted2">· 学校已于 ${p(t.sub.receivedAt)} 确认收到</span>` : ""}${t.sub.ref ? ` <span class="muted2">· 编号 ${a(t.sub.ref)}</span>` : ""}</span>`).join("")}\n        ${nextDt ? `<span class="small"><span class="muted2">${u(nextDt.date) < 0 ? "已逾期：" : "下一个日期："}</span><b class="${h(nextDt.date)}">${p(nextDt.date)}</b> ${a(nextDt.label)}${u(nextDt.date) < 0 ? ` <span class="date-red">（已逾期 ${Math.abs(u(nextDt.date))} 天，请联系顾问确认）</span>` : ""}</span>` : ""}\n        ${lang && "na" !== lang.status ? `<span class="small"><span class="muted2">语言：</span><span class="pill ${"ok" === lang.status ? "ok" : "gap" === lang.status ? "err" : "warn"}">${a(lang.text)}</span></span>` : ""}\n      </div>\n      ${t.outcome?.conditions ? `<div class="notice info mt12" style="margin-bottom:0">${I("award")}<div><strong>录取条件</strong>${a(t.outcome.conditions)}</div></div>` : ""}\n    </div>`;
+    }).join("") || `<div class="app-card">${Me("顾问还在为你规划院校")}</div>`}\n      ${withdrawnApps.length ? `<details class="card mt12"><summary class="small muted" style="cursor:pointer;font-weight:700">已撤回院校（${withdrawnApps.length} 所）</summary><div class="stack tight mt8">${withdrawnApps.map(w => `<div class="row between small muted"><span>${a(gt(w))} · ${a(w.program || "")}</span><span class="pill">已撤回</span></div>`).join("")}</div></details>` : ""}\n    </div><div class="stack">\n      <section class="panel"><div class="panel-head"><div><h3>${I("calendar")} 接下来的日期</h3><p>考试安排与已核实的截止日期</p></div></div><div class="list">${l.slice(0, 8).map(t => `<div class="item"><div class="mark ${u(t.date) < 0 ? "err" : u(t.date) <= 7 ? "warn" : ""}">${I("exam" === t.kind ? "music" : "clock")}</div><div class="main"><div class="title">${a(ft(t.app))} · ${a(t.label)}</div><div class="meta ${u(t.date) < 0 ? "date-red" : ""}">${u(t.date) < 0 ? `已逾期 ${Math.abs(u(t.date))} 天，请联系顾问确认` : v(t.date)}</div></div><div class="side"><b class="small ${h(t.date)}">${p(t.date)}</b></div></div>`).join("") || Me("近期没有安排")}</div></section>\n      <section class="panel"><div class="panel-head"><div><h3>${I("file")} 我的文书</h3></div></div><div class="list">${n.map(t => {
       const e = os(t),
         s = ce.seeDoc(t) || i;
-      return `<div class="item ${s && !i ? "click" : ""}" ${s && !i ? `data-act="go" data-href="#/doc/${t.id}"` : ""}><div class="main"><div class="title">${a(t.title)}</div><div class="meta">${a(Ut(t))}</div></div><div class="side"><span class="pill ${e[1]}">${e[0]}</span></div></div>`;
+      return `<div class="item ${s && !i ? "click" : ""}" ${s && !i ? `data-act="go" data-href="#/doc/${t.id}"` : ""}><div class="main"><div class="title">${a(t.title)}</div><div class="meta">${a(Ut(t))}${!s ? ' · <span class="muted2">待老师提交后开放阅读确认</span>' : ""}</div></div><div class="side"><span class="pill ${e[1]}">${e[0]}</span></div></div>`;
     }).join("") || Me("暂无文书")}</div></section>\n      <section class="panel"><div class="panel-head"><div><h3>${I("clock")} 最近动态</h3></div></div><div class="panel-body"><div class="timeline">${c.map(t => `<div class="tl"><i class="info"></i><div><div class="t">${a(t.text)}</div><div class="m">${p(t.at)}</div></div></div>`).join("") || '<span class="small muted2">暂无</span>'}</div></div></section>\n    </div></div>\n  </div>`;
   }
   function rs(t, e = "你没有权限执行这个操作。") {
@@ -3316,7 +3380,14 @@
         onSubmit: async values => {
           await st.flush();
           await ge.call('POST',`/documents/${encodeURIComponent(e.id)}/review`,{base:e.updatedAt,versionId:n?.id || null,stage:s,decision:a,comment:values.comment});
-          await st.load(); Vs(); Ae('已提交审核');
+          await st.load();
+          if ("student" === s && "changes" === a) {
+            Rs("#/home");
+            Ae("修改意见已发送给顾问与文书老师");
+          } else {
+            Vs();
+            Ae("student" === s ? "已确认定稿" : "已提交审核");
+          }
         }
       });
     },
@@ -3679,8 +3750,10 @@
     "data-import"() {
       Ls(".json", e => {
         const s = JSON.parse(e);
-        if (t) return De("用备份替换服务器上的全部数据？账号密码不在备份中：备份里存在、服务器上没有的账号会以临时密码重新开设。", () => ge.call("POST", "/admin/import", s).then(t => (t.created?.length && setTimeout(() => Se(t.created, "已重新开设的账号"), 50), st.load())).then(() => {
-          Ae("已恢复"), Vs();
+        if (t) return De("用备份替换服务器上的全部数据？账号密码不在备份中：备份里存在、服务器上没有的账号会以临时密码重新开设。", () => ge.call("POST", "/admin/import", s).then(res => (res.created?.length && setTimeout(() => Se(res.created, "已重新开设的账号"), 50), st.load().then(() => res))).then(res => {
+          res?.warnings?.length ? Ae(`已恢复，但有 ${res.warningsTotal || res.warnings.length} 个文书上传文件在当前存储中缺失或无法核验`, {
+            error: !0
+          }) : Ae("已恢复"), Vs();
         }).catch(t => Ae(t.message, {
           error: !0
         })), {
@@ -4590,11 +4663,17 @@
     i.profile = Object.assign(i.profile || {}, o, l, {
       files: c
     });
-    for (const t of r) {
-      const e = st.get("recommenders", t.id);
-      e && st.put("recommenders", Object.assign(e, t, {
-        fromIntake: !0
-      }));
+    const isStu = le();
+    for (const rec of r) {
+      const e = st.get("recommenders", rec.id);
+      if (!e) continue;
+      if (isStu && (e.fromIntake !== !0 || e._locked)) continue;
+      const changed = Object.keys(rec).some(k => "id" !== k && String(e[k] ?? "").trim() !== String(rec[k] ?? "").trim());
+      if (!changed) continue;
+      const updated = Object.assign({}, e, rec);
+      isStu && (updated.fromIntake = !0);
+      delete updated._locked;
+      st.put("recommenders", updated);
     }
     const u = be(i),
       p = Object.keys(u).filter(t => u[t] !== n[t]),
@@ -4603,13 +4682,19 @@
         changes: []
       },
       h = d(),
-      b = le();
+      b = isStu;
     if (e) {
-      const t = $e(i);
-      if (t.length) return st.put("students", i), Ae("还需要填写：" + t.slice(0, 6).join("、") + (t.length > 6 ? " 等" : ""), {
-        error: !0,
-        ms: 8e3
-      }), !1;
+      const missing = $e(i);
+      if (missing.length) {
+        if (b && "not_started" === v.status && p.length) v.status = "draft";
+        v.savedAt = h, st.put("students", i);
+        const firstSec = missing.some(m => !["至少一位监护人的姓名与电话", "当前就读学校"].includes(m)) ? "s1" : missing.includes("至少一位监护人的姓名与电话") ? "s2" : "s3";
+        document.getElementById("sec-" + firstSec)?.scrollIntoView({behavior: "smooth", block: "start"});
+        return Ae("还需要填写：" + missing.slice(0, 6).join("、") + (missing.length > 6 ? " 等" : ""), {
+          error: !0,
+          ms: 8e3
+        }), !1;
+      }
     }
     if (p.length) {
       if (b && ["submitted", "verified", "updated"].includes(v.status)) {
@@ -4623,7 +4708,15 @@
       }
       b && "not_started" === v.status && (v.status = "draft");
     }
-    e && ["not_started", "draft"].includes(v.status) ? (v.status = "submitted", v.submittedAt = h, Jt(t, null, "学生提交了基础信息采集表", !0)) : e && "updated" === v.status && Jt(t, null, "学生更新了基础信息采集表：" + p.slice(0, 4).join("、"), !1), !b && p.length && Jt(t, null, `${ae().name} 修改了采集表：${p.slice(0, 4).join("、")}${p.length > 4 ? " 等" : ""}`, !1), v.savedAt = h, st.put("students", i);
+    const notifyFields = p.length ? p : ((v.changes || []).slice(-1)[0]?.fields || []);
+    if (e && ["not_started", "draft"].includes(v.status)) {
+      v.status = "submitted", v.submittedAt = h, Jt(t, null, "学生提交了基础信息采集表", !0);
+    } else if (e && ["submitted", "verified", "updated"].includes(v.status) && notifyFields.length) {
+      if ("verified" === v.status) v.status = "updated";
+      const summary = "：" + notifyFields.slice(0, 4).join("、") + (notifyFields.length > 4 ? " 等" : "");
+      Jt(t, null, "学生更新了基础信息采集表" + summary, !0);
+    }
+    !b && p.length && Jt(t, null, `${ae().name} 修改了采集表：${p.slice(0, 4).join("、")}${p.length > 4 ? " 等" : ""}`, !1), v.savedAt = h, st.put("students", i);
     const $ = document.getElementById("intakeSaved");
     return $ && ($.textContent = "已保存 " + m(h)), s || Ae(e ? "已提交给顾问，之后仍可修改" : "已保存"), !0;
   }
@@ -4667,7 +4760,7 @@
       s = st.where("tasks", e => e.assigneeId === t.id && Kt(e)),
       a = Bt(s).length,
       i = s.filter(t => t.dueDate && u(t.dueDate) <= 7).length,
-      d = st.where("documents", s => !s.archived && (e.has(s.studentId) || s.writerId === t.id) && ue(s)).length,
+      d = st.where("documents", s => !s.archived && (e.has(s.studentId) || s.writerId === t.id) && ue(s) && (!le() || Vt(s).length > 0 || (!s.submissionId && !(s.applicationIds || []).length))).length,
       n = i + fqReminderCount() ? {
         n: i + fqReminderCount(),
         hot: a > 0
@@ -4677,17 +4770,20 @@
         hot: !0
       } : null;
     if ("student" === t.role) {
-      const e = bt.student(t.studentId)?.intake?.status || "not_started";
-      return [["home", "home", "我的申请"], ["intake", "user", "基础信息", ["not_started", "draft"].includes(e) ? {
-        n: "!",
-        hot: !0
-      } : null], ["fees", "folder", "付款", {n: st.all("feeBills").filter(b=>b.status==="sent").length}]];
+      const intakeSt = bt.student(t.studentId)?.intake?.status || "not_started",
+        sentFeeCnt = st.where("feeBills", b => b.studentId === t.studentId && b.status === "sent").length;
+      return [
+        ["home", "home", "我的申请", o],
+        ["intake", "user", "基础信息", ["not_started", "draft"].includes(intakeSt) ? {n: "!", hot: !0} : null],
+        ["fees", "folder", "付款", sentFeeCnt ? {n: sentFeeCnt, hot: !0} : null]
+      ];
     }
     if ("writer" === t.role) return [["home", "home", "工作台"], ["docs", "file", "我的文书", o], ["tasks", "checksq", "我的任务", n], ["students", "users", "相关学生"]];
     const l = [["home", "home", "工作台"], ["students", "users", "supervisor" === t.role ? "学生" : "我的学生", {
       n: ce.students().filter(t => "active" === t.status).length
     }], ["tasks", "checksq", "supervisor" === t.role ? "任务" : "我的任务", n], ["docs", "file", "文书协作", o], ["files", "folder", "文件库"]];
-    l.push(["fees","folder","收款",{n:st.all("feeBills").filter(b=>b.status==="claimed").length,hot:true}]);
+    const claimedCnt = st.all("feeBills").filter(b => b.status === "claimed").length;
+    l.push(["fees", "folder", "收款", claimedCnt ? {n: claimedCnt, hot: !0} : null]);
     return "supervisor" === t.role && l.push(["settings", "settings", "系统设置"]), l;
   }
   function Vs() {
@@ -5170,25 +5266,34 @@
               },
               c = (t, e, s) => `<div class="field ${t.full ? "full" : ""}"><label>${a(t.label)}${t.required ? ' <span style="color:var(--err)">*</span>' : ""}</label>${t.hint ? `<div class="hint">${a(t.hint)}</div>` : ""}${r(e, t, s)}</div>`,
               u = (s.intake?.changes || []).slice(-1)[0];
-            return `<div class="portal" style="max-width:1100px">\n    <div class="page-head"><div><h2>基础信息采集表<em>Applicant Profile</em></h2><p>${n ? "请尽量提供具体经历和真实事例；暂时没有的信息可以留空，后续由顾问补充。内容会自动保存，填好后点击“提交给顾问”。" : `正在编辑 ${a(s.name)} 的采集表。顾问修改会保留记录，不改变学生提交状态。`}</p></div>\n      <div class="page-actions">${Q(pe, d)}${n ? "" : `<button class="btn" data-act="go" data-href="#/student/${e}/profile">${I("back")} 返回学生档案</button>`}</div></div>\n    <div class="notice info" style="margin-bottom:14px">${I("shield")}<div><strong>请勿在本表填写任何平台密码</strong>护照、成绩单等敏感文件请通过机构指定的安全渠道提供，不要使用公开分享链接。</div></div>\n    ${n && "verified" === d ? `<div class="notice" style="margin-bottom:14px">${I("alert")}<div><strong>你的采集表顾问已核对</strong>如需更正，可以直接修改，顾问会收到“有更新”的提示。</div></div>` : ""}\n    ${!n && u && ["updated", "submitted"].includes(d) ? `<div class="notice" style="margin-bottom:14px">${I("clock")}<div><strong>学生最近修改（${m(u.at)}）</strong>${a(u.fields.join("、"))}</div></div>` : ""}\n    <div class="row" style="margin-bottom:14px;gap:6px">${o.map(t => `<button type="button" class="pill ${t.filled ? "ok" : ""}" data-act="intake-jump" data-sec="${t.id}" style="border:0;cursor:pointer">${t.no} ${a(t.title.replace(/^个人陈述素材 · /, ""))}</button>`).join("")}</div>\n    <form id="intakeForm" data-sid="${e}" autocomplete="off">${ve.map(t => {
+            return `<div class="portal" style="max-width:1100px">\n    <div class="page-head"><div><h2>基础信息采集表<em>Applicant Profile</em></h2><p>${n ? "请尽量提供具体经历和真实事例；暂时没有的信息可以留空，后续由顾问补充。内容会自动保存，填好后点击“提交给顾问”。" : `正在编辑 ${a(s.name)} 的采集表。顾问修改会保留记录，不改变学生提交状态。`}</p></div>\n      <div class="page-actions">${Q(pe, d)}${n ? `<button class="btn" data-act="go" data-href="#/home">${I("back")} 返回我的申请</button>` : `<button class="btn" data-act="go" data-href="#/student/${e}/profile">${I("back")} 返回学生档案</button>`}</div></div>\n    <div class="notice info" style="margin-bottom:14px">${I("shield")}<div><strong>请勿在本表填写任何平台密码</strong>护照、成绩单等敏感文件请通过机构指定的安全渠道提供，不要使用公开分享链接。</div></div>\n    ${n && "verified" === d ? `<div class="notice" style="margin-bottom:14px">${I("alert")}<div><strong>你的采集表顾问已核对</strong>如需更正，可以直接修改，顾问会收到“有更新”的提示。</div></div>` : ""}\n    ${!n && u && ["updated", "submitted"].includes(d) ? `<div class="notice" style="margin-bottom:14px">${I("clock")}<div><strong>学生最近修改（${m(u.at)}）</strong>${a(u.fields.join("、"))}</div></div>` : ""}\n    <div class="row" style="margin-bottom:14px;gap:6px">${o.map(t => `<button type="button" class="pill ${t.filled ? "ok" : ""}" data-act="intake-jump" data-sec="${t.id}" style="border:0;cursor:pointer">${t.no} ${a(t.title.replace(/^个人陈述素材 · /, ""))}</button>`).join("")}</div>\n    <form id="intakeForm" data-sid="${e}" autocomplete="off">${ve.map(t => {
               let s = "";
               const d = t.fields ? `<div class="form-grid ${t.table ? "mt12" : ""}">${t.fields.map(t => c(t, "p." + t.key, i[t.key])).join("")}</div>` : "";
               if (t.table || (s += d), t.table) {
-                const n = t.table;
+                const n = t.table,
+                  reqCols = "guardians" === n.key ? ["name", "phone"] : "education" === n.key ? ["schoolZh"] : [];
                 let o = (i[n.key] || []).slice();
                 for (!o.length && n.defaults && (o = n.defaults.map(t => Object.assign({}, t))); o.length < (n.min || 1);) o.push({});
-                s += `<div class="table-wrap" style="border:1px solid var(--line);border-radius:10px"><table class="intake-table"><thead><tr>${n.cols.map(t => `<th>${a(t.label)}</th>`).join("")}<th></th></tr></thead><tbody>\n        ${o.map((t, s) => `<tr>${n.cols.map(e => `<td style="${e.wide ? "min-width:200px" : "min-width:110px"}">${r(`t.${n.key}.${s}.${e.key}`, e, t[e.key])}</td>`).join("")}<td class="actions">${o.length > (n.min || 1) ? `<button type="button" class="btn sm ghost" data-act="intake-row-del" data-sid="${e}" data-table="${n.key}" data-i="${s}" title="删除这一行">${I("close")}</button>` : ""}</td></tr>`).join("")}\n      </tbody></table></div><button type="button" class="btn sm mt8" data-act="intake-row-add" data-sid="${e}" data-table="${n.key}">${I("plus")} ${a(n.add || "添加一行")}</button>${d}`;
+                s += `<div class="table-wrap" style="border:1px solid var(--line);border-radius:10px"><table class="intake-table"><thead><tr>${n.cols.map(col => `<th>${a(col.label)}${reqCols.includes(col.key) ? ' <span style="color:var(--err)">*</span>' : ""}</th>`).join("")}<th></th></tr></thead><tbody>\n        ${o.map((row, idx) => `<tr>${n.cols.map(col => `<td data-label="${a(col.label)}${reqCols.includes(col.key) ? " *" : ""}" style="${col.wide ? "min-width:200px" : "min-width:110px"}">${r(`t.${n.key}.${idx}.${col.key}`, col, row[col.key])}</td>`).join("")}<td class="actions">${o.length > (n.min || 1) ? `<button type="button" class="btn sm ghost" data-act="intake-row-del" data-sid="${e}" data-table="${n.key}" data-i="${idx}" title="删除这一行">${I("close")}</button>` : ""}</td></tr>`).join("")}\n      </tbody></table></div><button type="button" class="btn sm mt8" data-act="intake-row-add" data-sid="${e}" data-table="${n.key}">${I("plus")} ${a(n.add || "添加一行")}</button>${d}`;
               }
               if (t.recommenders) {
-                const a = bt.recsOf(e);
-                s += (a.length ? a : []).map((s, a) => `<div class="card mt8"><div class="row between"><b class="small" style="color:var(--accent)">推荐人 ${a + 1}</b>${st.where("refRequests", t => t.recommenderId === s.id).length ? '<span class="tiny muted2">已建立推荐信请求，如需删除请联系顾问</span>' : `<button type="button" class="btn sm ghost" data-act="intake-rec-del" data-sid="${e}" data-id="${s.id}">删除</button>`}</div>\n        <input type="hidden" name="r.${a}.id" value="${s.id}"><div class="form-grid mt8">${t.recFields.map(t => c(t, `r.${a}.${t.key}`, s[t.key])).join("")}</div></div>`).join("") || '<div class="small muted2">还没有填写推荐人。</div>', s += `<button type="button" class="btn sm mt8" data-act="intake-rec-add" data-sid="${e}">${I("plus")} 添加推荐人</button>`;
+                const recs = bt.recsOf(e);
+                s += (recs.length ? recs : []).map((rec, idx) => {
+                  const hasReq = !!rec._locked || st.where("refRequests", q => q.recommenderId === rec.id).length > 0;
+                  const readOnly = n && (hasReq || rec.fromIntake !== !0);
+                  if (readOnly) {
+                    const reason = hasReq ? "已建立推荐信请求，由顾问维护（如需修改请联系顾问）" : "由顾问录入，如需修改请联系顾问";
+                    return `<div class="card mt8"><div class="row between"><b class="small" style="color:var(--accent)">推荐人 ${idx + 1}</b><span class="pill">${a(reason)}</span></div><div class="kv-grid mt8">${t.recFields.filter(f => String(rec[f.key] || "").trim()).map(f => `<div class="kv"><div class="k">${a(f.label)}</div><div class="v">${a(rec[f.key])}</div></div>`).join("") || '<span class="small muted2">顾问已建档</span>'}</div></div>`;
+                  }
+                  return `<div class="card mt8"><div class="row between"><b class="small" style="color:var(--accent)">推荐人 ${idx + 1}</b>${hasReq ? '<span class="tiny muted2">已建立推荐信请求，如需删除请联系顾问</span>' : `<button type="button" class="btn sm ghost" data-act="intake-rec-del" data-sid="${e}" data-id="${rec.id}">删除</button>`}</div>\n        <input type="hidden" name="r.${idx}.id" value="${rec.id}"><div class="form-grid mt8">${t.recFields.map(f => c(f, `r.${idx}.${f.key}`, rec[f.key])).join("")}</div></div>`;
+                }).join("") || '<div class="small muted2">还没有填写推荐人。</div>', s += `<button type="button" class="btn sm mt8" data-act="intake-rec-add" data-sid="${e}">${I("plus")} 添加推荐人</button>`;
               }
               if (t.checklist) {
                 const e = t.checklist,
                   d = i[e.key] || {};
-                s += `<div class="table-wrap" style="border:1px solid var(--line);border-radius:10px"><table><thead><tr><th>材料类别</th><th>状态</th>${e.cols.map(t => `<th>${a(t.label)}</th>`).join("")}</tr></thead><tbody>${e.rows.map((t, s) => {
+                s += `<div class="table-wrap" style="border:1px solid var(--line);border-radius:10px"><table class="intake-table"><thead><tr><th>材料类别</th><th>状态</th>${e.cols.map(t => `<th>${a(t.label)}</th>`).join("")}</tr></thead><tbody>${e.rows.map((t, s) => {
                   const i = d[s] || {};
-                  return `<tr><td class="td-main" style="min-width:140px">${a(t)}</td><td style="min-width:210px"><div class="checks">${e.status.map(([t, e]) => `<label><input type="radio" name="c.${s}.status" value="${t}" ${i.status === t ? "checked" : ""}> ${e}</label>`).join("")}</div></td>${e.cols.map(t => `<td style="min-width:130px">${r(`c.${s}.${t.key}`, t, i[t.key])}</td>`).join("")}</tr>`;
+                  return `<tr><td class="td-main" data-label="材料类别" style="min-width:140px">${a(t)}</td><td data-label="状态" style="min-width:210px"><div class="checks">${e.status.map(([t, e]) => `<label><input type="radio" name="c.${s}.status" value="${t}" ${i.status === t ? "checked" : ""}> ${e}</label>`).join("")}</div></td>${e.cols.map(t => `<td data-label="${a(t.label)}" style="min-width:130px">${r(`c.${s}.${t.key}`, t, i[t.key])}</td>`).join("")}</tr>`;
                 }).join("")}</tbody></table></div>`;
               }
               return t.confirm && (s += `<div class="form-grid"><div class="field full"><label class="row small" style="gap:7px;font-weight:600;color:var(--fg)"><input type="checkbox" name="p.confirmed" ${i.confirmed ? "checked" : ""}> 本人确认已尽可能如实填写以上信息，并理解申请材料仍需按各院校要求进行核对。</label></div>${c({
@@ -5226,11 +5331,16 @@
     }
     const n = ae(),
       o = Fs(),
-      r = ["student", "app", "report", "preview"].includes(i.name) || "intake" === i.name && !le() ? "students" : "doc" === i.name ? "docs" : i.name;
-    s.innerHTML = `<div class="shell">\n    <aside class="sidebar">\n      <div class="brand"><img src="${e}" alt="Fantasme"><div><div class="brand-title">枫琴申请工作站</div><div class="brand-en">Admissions Workspace</div></div></div>\n      <nav class="nav">${o.map(([t, e, s, i]) => `<button class="nav-btn ${r === t ? "active" : ""}" data-act="go" data-href="#/${t}">${I(e)}${a(s)}${i ? `<span class="nav-count ${i.hot ? "hot" : ""}">${i.n}</span>` : ""}</button>`).join("")}</nav>\n      <div class="side-bottom">\n        <div class="me">${Ve(n.name)}<div><b>${a(n.name)}</b><span>${A[n.role].label}</span></div><span class="spacer"></span><button class="btn icon ghost" data-act="logout" title="退出登录">${I("logout")}</button></div>\n        ${t ? `<button class="btn sm" data-act="pw-change">${I("shield")} 修改密码</button><div class="tiny muted2"><span id="syncState">已保存到服务器</span> · ${j}${le() ? "" : ' · <a href="/__portal" style="color:inherit">枫琴官网</a>'}</div>` : `<div class="tiny muted2">${j} · 数据暂存本浏览器</div>`}\n      </div>\n    </aside>\n    <main class="main">\n      <header class="topbar"><div class="row" style="gap:10px;min-width:0"><button class="btn icon mobile-toggle" data-act="toggle-nav" aria-label="菜单">☰</button><div class="crumbs">${function (t) {
+      r = ["student", "app", "report", "preview"].includes(i.name) || "intake" === i.name && !le() ? "students" : "doc" === i.name ? (le() ? "home" : "docs") : i.name,
+      isStudentShell = le();
+    s.innerHTML = `<div class="shell${isStudentShell ? " has-student-nav" : ""}">\n    <div class="sidebar-backdrop" data-act="close-nav"></div>\n    <aside class="sidebar">\n      <div class="brand"><img src="${e}" alt="Fantasme"><div><div class="brand-title">枫琴申请工作站</div><div class="brand-en">Admissions Workspace</div></div></div>\n      <nav class="nav">${o.map(([t, e, s, i]) => `<button class="nav-btn ${r === t ? "active" : ""}" data-act="go" data-href="#/${t}">${I(e)}${a(s)}${i ? `<span class="nav-count ${i.hot ? "hot" : ""}">${i.n}</span>` : ""}</button>`).join("")}</nav>\n      <div class="side-bottom">\n        <div class="me">${Ve(n.name)}<div><b>${a(n.name)}</b><span>${A[n.role].label}</span></div><span class="spacer"></span><button class="btn icon ghost" data-act="logout" title="退出登录">${I("logout")}</button></div>\n        ${t ? `<button class="btn sm" data-act="pw-change">${I("shield")} 修改密码</button><div class="tiny muted2"><span id="syncState">已保存到服务器</span> · ${j}${le() ? "" : ' · <a href="/__portal" style="color:inherit">枫琴官网</a>'}</div>` : `<div class="tiny muted2">${j} · 数据暂存本浏览器</div>`}\n      </div>\n    </aside>\n    <main class="main">\n      <header class="topbar"><div class="row" style="gap:10px;min-width:0"><button class="btn icon mobile-toggle" data-act="toggle-nav" aria-label="菜单">☰</button><div class="crumbs">${function (t) {
       const e = [],
         s = (t, e) => `<button data-act="go" data-href="${t}">${a(e)}</button>`,
         i = I("arrow").replace("ui-icon", 'ui-icon" style="width:11px;height:11px;opacity:.5');
+      if (le() && !["home", "intake", "fees", "doc"].includes(t.name)) {
+        e.push('<span class="cur">我的申请</span>');
+        return e.join(i);
+      }
       if ("student" === t.name) {
         const i = bt.student(t.a);
         e.push(s("#/students", de() ? "学生" : "我的学生"), `<span class="cur">${a(i?.name || "")}</span>`);
@@ -5256,7 +5366,7 @@
         e.push(`<span class="cur">${a(s ? s[2] : "")}</span>`);
       }
       return e.join(i);
-    }(i)}</div></div>\n        <div class="top-actions">${re() ? '<input class="input" placeholder="搜索学生 / 院校，回车" data-act="global-search">' : ""}${t ? "" : `<label class="demo-switch" title="阶段一演示：切换身份查看不同角色的界面"><span>演示身份</span><select data-act="switch-user">${["supervisor", "advisor", "writer", "student"].map(t => `<optgroup label="${A[t].label}">${st.where("users", e => e.role === t && e.active).map(t => `<option value="${t.id}" ${t.id === ae().id ? "selected" : ""}>${a(t.name)}</option>`).join("")}</optgroup>`).join("")}</select></label>`}</div></header>\n      <div class="content">${d}</div>\n    </main></div>`, document.body.classList.remove("nav-open");
+    }(i)}</div></div>\n        <div class="top-actions">${re() ? '<input class="input" placeholder="搜索学生 / 院校，回车" data-act="global-search">' : ""}${t ? "" : `<label class="demo-switch" title="阶段一演示：切换身份查看不同角色的界面"><span>演示身份</span><select data-act="switch-user">${["supervisor", "advisor", "writer", "student"].map(t => `<optgroup label="${A[t].label}">${st.where("users", e => e.role === t && e.active).map(t => `<option value="${t.id}" ${t.id === ae().id ? "selected" : ""}>${a(t.name)}</option>`).join("")}</optgroup>`).join("")}</select></label>`}</div></header>\n      <div class="content">${d}</div>\n    </main>${isStudentShell ? `<nav class="student-bottom-nav" aria-label="底部导航">${o.map(([k, ic, lb, bg]) => `<button type="button" class="${r === k ? "active" : ""}" data-act="go" data-href="#/${k}">${I(ic)}<span>${a(lb)}</span>${bg ? `<span class="sbn-badge ${bg.hot ? "hot" : ""}">${bg.n}</span>` : ""}</button>`).join("")}<button type="button" data-act="toggle-nav">${I("more")}<span>账号</span></button></nav>` : ""}</div>`, document.body.classList.remove("nav-open");
   }
   function Us() {
     return `<div class="login"><div class="login-card">\n    <div class="brand"><img src="${e}" alt="Fantasme"><div><div class="brand-title">枫琴申请工作站</div><div class="brand-en">Admissions Workspace</div></div></div>\n    <form id="loginForm" class="stack tight">\n      ${Le("username", "登录名", "", "text", {
@@ -5317,9 +5427,13 @@
       }))(e)), Bs(Vs);
     },
     "intake-rec-del"(t) {
+      const rec = st.get("recommenders", t.dataset.id);
       if (Es(t.dataset.sid, {
         quiet: !0
-      }), st.where("refRequests", e => e.recommenderId === t.dataset.id).length) return Ae("该推荐人已有推荐信请求，请联系顾问处理", {
+      }), rec?._locked || st.where("refRequests", e => e.recommenderId === t.dataset.id).length) return Ae("该推荐人已有推荐信请求，请联系顾问处理", {
+        error: !0
+      });
+      if (le() && rec && rec.fromIntake !== !0) return Ae("该推荐人由顾问录入，如需删除请联系顾问", {
         error: !0
       });
       st.remove("recommenders", t.dataset.id), Bs(Vs);
@@ -5427,7 +5541,8 @@
     "login-as": t => {
       se.login(t.dataset.id), location.hash = "#/home", Vs();
     },
-    "toggle-nav": () => document.body.classList.toggle("nav-open")
+    "toggle-nav": () => document.body.classList.toggle("nav-open"),
+    "close-nav": () => document.body.classList.remove("nav-open")
   };
   document.addEventListener("click", t => {
     document.querySelectorAll("details.menu-wrap[open]").forEach(e => {
@@ -5570,7 +5685,7 @@
       }(e);
     }, 220));
   }), document.addEventListener("keydown", t => {
-    "Escape" === t.key && document.getElementById("modal").innerHTML && Ce(), "Enter" === t.key && "global-search" === t.target.dataset?.act && (Ke.q = t.target.value.trim(), Ke.status = "all", Rs("#/students"));
+    "Escape" === t.key && (document.getElementById("lightbox")?.innerHTML ? "function" == typeof fqFeeCloseLightbox && fqFeeCloseLightbox() : document.getElementById("modal").innerHTML && Ce()), "Enter" === t.key && "global-search" === t.target.dataset?.act && (Ke.q = t.target.value.trim(), Ke.status = "all", Rs("#/students"));
   }), document.addEventListener("submit", t => {
     if ("intakeForm" !== t.target.id) {
       if ("pwForm" === t.target.id) return t.preventDefault(), void je(t.target, () => location.reload());
@@ -5588,7 +5703,7 @@
     const e = document.getElementById("intakeForm");
     e && (clearTimeout(Ns), Es(e.dataset.sid, {
       quiet: !0
-    })), Ce(), Vs(), window.scrollTo(0, 0), t && Date.now() - st.lastLoad > 2e4 && st.refresh();
+    })), "function" == typeof fqFeeCloseLightbox && fqFeeCloseLightbox(), Ce(), Vs(), window.scrollTo(0, 0), t && Date.now() - st.lastLoad > 2e4 && st.refresh();
   }), async function () {
     if (!t) return st.load(), se.restore(), void Vs();
     document.getElementById("app").innerHTML = '<div class="login"><div class="small muted">正在加载…</div></div>';
@@ -6214,50 +6329,112 @@
 @media(max-width:700px){.rm-card{grid-template-columns:4px minmax(0,1fr);gap:0 10px;padding-right:12px}.rm-bar{grid-row:1/3}.rm-acts{grid-column:2;margin-top:12px;max-width:none}.rm-tabs .tab{padding:12px 8px;font-size:12px}.rm-tabs{flex-wrap:wrap}.rm-filter>span{margin-left:0;width:100%}.rm-filter select{flex:1;min-width:0}.rm-acts .menu{right:0;left:auto}}
 `;document.head.append(style);
   }
-  const fqPay={tab:'claimed',collect:null,collectError:null,loading:false,loadedAt:0,channel:'wechat',editor:null};
+  const fqPay={tab:'claimed',q:'',collect:null,collectError:null,loading:false,loadedAt:0,channel:'wechat',editor:null};
   const fqFeeLabels={draft:'草稿',sent:'待付款',claimed:'待确认收款',confirmed:'待代缴',disbursed:'已完成',cancelled:'已取消'};
+  const fqFeeStatusLabel=(status,student=false)=>student&&status==='confirmed'?'已确认收款 · 老师代缴中':fqFeeLabels[status]||status;
   const fqFeeMoney=fen=>(Number(fen)/100).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const fqFeePlainAmount=fen=>(Number(fen)/100).toFixed(2);
   const fqFeeUrl=key=>'/api/files/'+encodeURIComponent(key);
   const fqFeeStudent=()=>ae()?.role==='student';
   const fqFeeStaff=()=>['supervisor','advisor'].includes(ae()?.role)&&!le();
-  function fqFeeButton(bill,action,label,primary=false){return `<button class="btn sm ${primary?'primary':''}" data-act="fee-${action}" data-id="${a(bill.id)}">${label}</button>`;}
-  function fqFeeGallery(rows=[]){return `<div class="fb-gal">${rows.map(file=>`<button type="button" class="fb-th" data-act="fee-preview" data-key="${a(file.key)}" data-type="${a(file.type)}" data-name="${a(file.name)}">${file.type.startsWith('image/')?`<img src="${fqFeeUrl(file.key)}" alt="${a(file.name)}" loading="lazy">`:'<div class="fb-file">PDF · 点击下载</div>'}<span class="fb-cap">${a(file.note||file.name)}</span></button>`).join('')}</div>`;}
-  function fqFeeLoadCollect(){
-    if(fqPay.loading || (fqPay.collect&&Date.now()-fqPay.loadedAt<30000) || fqPay.collectError)return;
-    fqPay.loading=true;
-    ge.call('GET','/fees/collect').then(result=>{fqPay.collect=result.collect;fqPay.loadedAt=Date.now();}).catch(error=>fqPay.collectError=error.message).finally(()=>{fqPay.loading=false;if(location.hash.startsWith('#/fees')||location.hash==='#/settings/collect')Vs();});
+  const fqFeeRejectPresets=['暂未查到到账，请核对转账记录','转账金额与费用单不一致，请核实','请补传清晰完整的转账截图（含金额与时间）'];
+  function fqFeeButton(bill,action,label,primary=false){return `<button type="button" class="btn sm ${primary?'primary':''}" data-act="fee-${action}" data-id="${a(bill.id)}">${label}</button>`;}
+  function fqFeeGallery(rows=[]){return `<div class="fb-gal">${rows.map(file=>`<button type="button" class="fb-th" data-act="fee-preview" data-key="${a(file.key)}" data-type="${a(file.type)}" data-name="${a(file.name)}" data-note="${a(file.note||'')}">${file.type.startsWith('image/')?`<img src="${fqFeeUrl(file.key)}" alt="${a(file.name)}" loading="lazy">`:'<div class="fb-file">PDF · 点击下载</div>'}<span class="fb-cap">${a(file.note||file.name)}</span></button>`).join('')}</div>`;}
+  function fqFeeCloseLightbox(){const box=document.getElementById('lightbox');if(box){box.innerHTML='';box.hidden=true;}}
+  function fqFeeOpenLightbox({key,type,name,note}){
+    let box=document.getElementById('lightbox');
+    if(!box){box=document.createElement('div');box.id='lightbox';box.className='fb-lb';box.hidden=true;document.body.appendChild(box);}
+    const url=fqFeeUrl(key),isImg=String(type||'').startsWith('image/');
+    box.innerHTML=`<div class="fb-lb-bg" data-act="fee-lb-close"></div><div class="fb-lb-box" role="dialog" aria-modal="true" aria-label="${a(name||'查看文件')}"><div class="fb-lb-head"><b>${a(name||'查看文件')}</b><button type="button" class="btn sm" data-act="fee-lb-close" aria-label="关闭预览">关闭</button></div><div class="fb-lb-body">${isImg?`<img class="fb-preview" src="${url}" alt="${a(name||'预览')}">`:'<p class="small muted">PDF 文件请下载后查看。</p>'}${note?`<div class="fb-lb-note">备注：${a(note)}</div>`:''}</div><div class="fb-lb-foot"><a class="btn sm" href="${url}" download="${a(name||'download')}">${I('download')} 下载文件</a><button type="button" class="btn sm primary" data-act="fee-lb-close">完成</button></div></div>`;
+    box.hidden=false;
+  }
+  function fqFeeLoadCollect(force=false){
+    if(fqPay.loading || (!force&&((fqPay.collect&&Date.now()-fqPay.loadedAt<30000) || fqPay.collectError)))return;
+    fqPay.loading=true;if(force)fqPay.collectError=null;
+    ge.call('GET','/fees/collect').then(result=>{fqPay.collect=result.collect;fqPay.loadedAt=Date.now();fqPay.collectError=null;}).catch(error=>fqPay.collectError=error.message).finally(()=>{fqPay.loading=false;if(location.hash.startsWith('#/fees')||location.hash==='#/settings/collect')Vs();});
   }
   function fqFeeQR(){
     fqFeeLoadCollect();const config=fqPay.collect;
-    if(!config)return `<div class="notice">${a(fqPay.collectError||'正在加载收款码…')}</div>`;
-    const channel=config[fqPay.channel]?fqPay.channel:config.wechat?'wechat':'alipay',file=config[channel];
-    return `<div class="fb-qr"><div class="fb-seg">${[['wechat','微信'],['alipay','支付宝']].map(([key,label])=>`<button class="btn sm ${key===channel?'primary':''}" data-act="fee-channel" data-channel="${key}" ${!config[key]?'disabled':''}>${label}</button>`).join('')}</div>${file?`${file.type.startsWith('image/')?`<img class="fb-qr-image" src="${fqFeeUrl(file.key)}" alt="${channel==='wechat'?'微信':'支付宝'}经营收款码">`:'<span>收款码为 PDF，请保存后查看</span>'}<b>收款人：${a(config.payeeName)}</b><span class="tiny muted2">手机上：点「保存收款码」，再在微信或支付宝里「扫一扫 → 相册」识别</span><a class="btn sm" href="${fqFeeUrl(file.key)}" download="${a(file.name)}">${I('download')} 保存收款码</a>`:'<span>收款码尚未配置，请联系顾问。</span>'}</div>`;
+    if(!config)return `<div class="notice">${a(fqPay.collectError||'正在加载收款码…')}${fqPay.collectError?' <button type="button" class="btn sm" data-act="fee-collect-retry">重新加载</button>':''}</div>`;
+    const channel=config[fqPay.channel]?fqPay.channel:config.wechat?'wechat':'alipay',file=config[channel],chName=channel==='wechat'?'微信':'支付宝';
+    return `<div class="fb-qr"><div class="fb-seg">${[['wechat','微信'],['alipay','支付宝']].map(([key,label])=>`<button type="button" class="btn sm ${key===channel?'primary':''}" data-act="fee-channel" data-channel="${key}" ${!config[key]?'disabled':''}>${label}</button>`).join('')}</div>${file?`<span class="fb-ch-badge fb-ch-${channel}">${chName}经营收款码</span>${file.type.startsWith('image/')?`<img class="fb-qr-image" src="${fqFeeUrl(file.key)}" alt="${chName}经营收款码" data-act="fee-preview" data-key="${a(file.key)}" data-type="${a(file.type)}" data-name="${a(chName+'收款码.'+(file.name.split('.').pop()||'png'))}" data-note="${a('收款人：'+config.payeeName)}">`:'<span>收款码为 PDF，请保存后查看</span>'}<b>收款人：${a(config.payeeName)}</b><span class="tiny muted2">手机上：长按上方二维码保存至相册（微信内可直接长按识别），或点下方按钮保存后在「扫一扫 → 相册」识别</span><a class="btn sm" href="${fqFeeUrl(file.key)}" download="${a(file.name)}">${I('download')} 保存收款码</a>`:'<span>收款码尚未配置，请联系顾问。</span>'}</div>`;
+  }
+  function fqFeeStaffActions(bill){
+    return `${['draft','sent'].includes(bill.status)?fqFeeButton(bill,'edit','编辑')+fqFeeButton(bill,'cancel','取消费用单'):''}${bill.status==='draft'?fqFeeButton(bill,'send','发送给学生',true):''}${bill.status==='sent'&&de()?fqFeeButton(bill,'confirm','标记已付款',true):''}${bill.status==='claimed'?fqFeeButton(bill,'reject','退回核实')+fqFeeButton(bill,'confirm','确认收到',true):''}${bill.status==='confirmed'?(de()?fqFeeButton(bill,'unconfirm','撤销确认'):'')+fqFeeButton(bill,'disburse','已代缴，上传凭证',true):''}${bill.status==='disbursed'?fqFeeButton(bill,'disburse','补充/更换代缴凭证'):''}`;
   }
   function fqFeeDetails(bill,student=false){
-    return `<section class="panel fb-detail"><div class="panel-body stack"><div class="row between"><b>${a(bill.title)}</b><span class="pill ${bill.status==='sent'?'warn':bill.status==='disbursed'?'ok':''}">${fqFeeLabels[bill.status]}</span></div><div class="fb-amount"><small>¥</small>${fqFeeMoney(bill.totalFen)}</div><table class="fb-items"><tbody>${bill.items.map(item=>`<tr><td>${a(item.label)}</td><td>¥${fqFeeMoney(item.amountFen)}</td></tr>`).join('')}</tbody></table>${bill.studentNote?`<div class="small muted">顾问备注：${a(bill.studentNote)}</div>`:''}${bill.lastReject?`<div class="fb-note">顾问未确认收到：${a(bill.lastReject.reason)}</div>`:''}${bill.attachments.length?`<div class="small muted">缴费截图（${bill.attachments.length} 张，点击查看大图）</div>${fqFeeGallery(bill.attachments)}`:''}<div class="small muted">付款截止 ${a(bill.dueDate||'未设置')} · 顾问 ${a($t(bt.student(bill.studentId)?.advisorId))}</div>${student&&bill.status==='sent'?`${fqFeeQR()}<div><div class="small muted">付款时请在备注里填写：</div><button class="fb-ref" data-act="fee-copy" data-code="${a(bill.refCode)}">${a(bill.refCode)} ${I('copy')}</button></div>${fqFeeButton(bill,'claim','我已付款',true)}<div class="tiny muted2">付款截图选填。顾问核实到账后会确认，请勿重复付款。</div>`:`<div class="small">备注码 <b>${a(bill.refCode)}</b> · ${fqFeeLabels[bill.status]}</div>`}${bill.paymentProof?`<div class="small muted">付款截图</div>${fqFeeGallery([bill.paymentProof])}`:''}${bill.disburseProof?`<div class="small muted">代缴凭证</div>${fqFeeGallery([bill.disburseProof])}`:''}${!student?`<details><summary>操作历史（${bill.history.length}）</summary>${bill.history.map(event=>`<div class="tiny muted2">${a(m(event.at))} · ${a($t(event.by))} · ${a(({create:'创建',edit:'修改',send:'发送',cancel:'取消',claim:'学生已付款',confirm:'确认收到',reject:'未收到',disburse:'已代缴'})[event.action]||event.action)} ${a(event.note)}</div>`).join('')}</details>`:''}</div></section>`;
+    const histMap={create:'创建',edit:'修改',send:'发送',cancel:'取消',claim:'学生已付款',confirm:'确认收到',unconfirm:'撤销收款确认',reject:'退回核实',disburse:'已代缴'};
+    return `<section class="panel fb-detail"><div class="panel-body stack"><div class="row between"><b>${a(bill.title)}</b><span class="pill ${bill.status==='sent'?'warn':bill.status==='disbursed'||bill.status==='confirmed'?'ok':''}">${fqFeeStatusLabel(bill.status,student)}</span></div><div class="fb-amt-row"><div class="fb-amount"><small>¥</small>${fqFeeMoney(bill.totalFen)}</div><button type="button" class="btn sm fb-copy-amt" data-act="fee-copy-amount" data-amount="${fqFeePlainAmount(bill.totalFen)}">${I('copy')} 复制金额</button></div><table class="fb-items"><tbody>${bill.items.map(item=>`<tr><td>${a(item.label)}</td><td>¥${fqFeeMoney(item.amountFen)}</td></tr>`).join('')}</tbody></table>${bill.studentNote?`<div class="small muted">顾问备注：${a(bill.studentNote)}</div>`:''}${bill.status==='sent'&&bill.lastReject?`<div class="fb-note">${student?`需重新核实付款：${a(bill.lastReject.reason)}（请核对金额或补传清晰截图后再点「我已付款」）`:`已退回核实：${a(bill.lastReject.reason)}`}</div>`:''}${bill.attachments.length?`<div class="small muted">缴费截图（${bill.attachments.length} 张，点击查看大图）</div>${fqFeeGallery(bill.attachments)}`:''}<div class="small muted">付款截止 ${a(bill.dueDate||'未设置')} · 顾问 ${a($t(bt.student(bill.studentId)?.advisorId))}</div>${student&&bill.status==='sent'?`${fqFeeQR()}<div><div class="small muted">付款时请在备注里填写：</div><button type="button" class="fb-ref" data-act="fee-copy" data-code="${a(bill.refCode)}">${a(bill.refCode)} ${I('copy')}</button></div>${fqFeeButton(bill,'claim','我已付款',true)}<div class="tiny muted2">付款截图选填。顾问核实到账后会确认，请勿重复付款。</div>`:`<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><span class="small">备注码</span><button type="button" class="fb-ref sm" data-act="fee-copy" data-code="${a(bill.refCode)}">${a(bill.refCode)} ${I('copy')}</button><span class="small muted">· ${fqFeeStatusLabel(bill.status,student)}</span></div>`}${student&&bill.status==='claimed'?`<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">${fqFeeButton(bill,'claim',bill.paymentProof?'更换付款截图':'补充付款截图')}<span class="tiny muted2">顾问正在核对到账情况，请勿重复付款。</span></div>`:''}${bill.paymentProof?`<div class="small muted">付款截图</div>${fqFeeGallery([bill.paymentProof])}`:''}${bill.disburseProof?`<div class="small muted">代缴凭证</div>${fqFeeGallery([bill.disburseProof])}`:''}${!student?`<div class="fb-detail-acts">${fqFeeStaffActions(bill)}</div><details><summary>操作历史（${(bill.history||[]).length}）</summary>${(bill.history||[]).map(event=>`<div class="tiny muted2">${a(m(event.at))} · ${a($t(event.by))} · ${a(histMap[event.action]||event.action)} ${a(event.note)}</div>`).join('')}</details>`:''}</div></section>`;
   }
   function fqFeePage(){
     if(document.body.dataset.diy==='1'||!['supervisor','advisor','student'].includes(ae()?.role))return Qe('没有费用单访问权限。');
     const rows=st.all('feeBills').slice().sort((x,y)=>$(y.updatedAt,x.updatedAt));
     const head=`<div class="page-head"><div><h2>${fqFeeStudent()?'付款':'收款'}<em>Payments</em></h2><p>${fqFeeStudent()?'需要你先付款、我们再代为缴纳的费用':'费用单：发给学生付款，确认到账后再代缴'}</p></div>${fqFeeStaff()?`<button class="btn primary" data-act="fee-new">${I('plus')} 新建费用单</button>`:''}</div>`;
-    if(fqFeeStudent()){const visible=rows.filter(bill=>!['draft','cancelled'].includes(bill.status));return head+visible.map(bill=>fqFeeDetails(bill,true)).join('')+(visible.length?'':Me('暂无费用单','顾问发送费用单后会在这里显示。'));}
+    if(fqFeeStudent()){const visible=rows.filter(bill=>!['draft','cancelled'].includes(bill.status));const order={sent:0,claimed:1,confirmed:2,disbursed:3};visible.sort((x,y)=>(order[x.status]??9)-(order[y.status]??9)||$(y.updatedAt,x.updatedAt));return head+visible.map(bill=>fqFeeDetails(bill,true)).join('')+(visible.length?'':Me('暂无费用单','顾问发送费用单后会在这里显示。'));}
     const tabs=['claimed','sent','confirmed','disbursed','cancelled','draft'];
-    return head+`<div class="tabs fb-tabs">${tabs.map(status=>`<button class="tab ${status===fqPay.tab?'active':''}" data-act="fee-tab" data-status="${status}">${fqFeeLabels[status]}<span class="count ${status==='claimed'?'hot':''}">${rows.filter(bill=>bill.status===status).length}</span></button>`).join('')}</div><div class="fb-grp">${fqFeeLabels[fqPay.tab]}<span class="n">${rows.filter(bill=>bill.status===fqPay.tab).length}</span></div>`+rows.filter(bill=>bill.status===fqPay.tab).map(bill=>`<article class="fb-row" data-fee="${a(bill.id)}"><div class="fb-main"><div class="fb-title">${a(bt.student(bill.studentId)?.name||'学生')} · ${a(bill.title)}</div><div class="fb-meta"><span>备注码 <b>${a(bill.refCode)}</b></span><span>${a(bill.dueDate||'未设截止')}</span>${bill.claimedAt?`<span>${a(m(bill.claimedAt))} 学生标记已付</span>`:''}<span>顾问 ${a($t(bt.student(bill.studentId)?.advisorId))}</span></div>${bill.lastReject?`<div class="fb-note">上次被标记「未收到」：${a(bill.lastReject.reason)}</div>`:''}</div><div class="fb-money">¥${fqFeeMoney(bill.totalFen)}</div><div class="fb-actions">${fqFeeButton(bill,'view','详情')}${['draft','sent'].includes(bill.status)?fqFeeButton(bill,'edit','编辑')+fqFeeButton(bill,'cancel','取消费用单'):''}${bill.status==='draft'?fqFeeButton(bill,'send','发送给学生',true):''}${bill.status==='sent'&&de()?fqFeeButton(bill,'confirm','标记已付款',true):''}${bill.status==='claimed'?fqFeeButton(bill,'reject','未收到')+fqFeeButton(bill,'confirm','确认收到',true):''}${bill.status==='confirmed'?fqFeeButton(bill,'disburse','已代缴，上传凭证'):''}</div></article>`).join('')+(rows.some(bill=>bill.status===fqPay.tab)?'':Me('暂无费用单'));
+    const q=(fqPay.q||'').trim().toLowerCase();
+    const match=bill=>!q||[bill.refCode,bill.title,bt.student(bill.studentId)?.name||''].some(v=>String(v||'').toLowerCase().includes(q));
+    const tabRows=rows.filter(bill=>bill.status===fqPay.tab&&match(bill));
+    const tabSumFen=tabRows.reduce((sum,bill)=>sum+Number(bill.totalFen||0),0);
+    return head+`<div class="fb-bar"><div class="tabs fb-tabs">${tabs.map(status=>`<button class="tab ${status===fqPay.tab?'active':''}" data-act="fee-tab" data-status="${status}">${fqFeeLabels[status]}<span class="count ${status==='claimed'?'hot':''}">${rows.filter(bill=>bill.status===status).length}</span></button>`).join('')}</div><input class="input fb-search" type="search" data-act="fee-search" placeholder="搜索备注码 / 学生 / 标题…" value="${a(fqPay.q||'')}"></div><div class="fb-grp"><span>${fqFeeLabels[fqPay.tab]}</span><span class="n">${tabRows.length} 单</span><span class="fb-sub">合计 ¥${fqFeeMoney(tabSumFen)}</span></div>`+tabRows.map(bill=>`<article class="fb-row" data-fee="${a(bill.id)}"><div class="fb-main"><div class="fb-title">${a(bt.student(bill.studentId)?.name||'学生')} · ${a(bill.title)}</div><div class="fb-meta"><button type="button" class="fb-ref-inline" data-act="fee-copy" data-code="${a(bill.refCode)}" title="点击复制备注码">备注码 <b>${a(bill.refCode)}</b></button><span>${a(bill.dueDate||'未设截止')}</span>${bill.claimedAt?`<span>${a(m(bill.claimedAt))} 学生标记已付</span>`:''}<span>顾问 ${a($t(bt.student(bill.studentId)?.advisorId))}</span>${bill.attachments?.length?`<span class="fb-badge">缴费图 ${bill.attachments.length}</span>`:''}${bill.paymentProof?'<span class="fb-badge ok">含付款凭证</span>':''}${bill.disburseProof?'<span class="fb-badge ok">含代缴凭证</span>':''}</div>${bill.status==='sent'&&bill.lastReject?`<div class="fb-note">已退回核实：${a(bill.lastReject.reason)}</div>`:''}</div><div class="fb-money">¥${fqFeeMoney(bill.totalFen)}</div><div class="fb-actions">${fqFeeButton(bill,'view','详情')}${['draft','sent'].includes(bill.status)?fqFeeButton(bill,'edit','编辑')+fqFeeButton(bill,'cancel','取消费用单'):''}${bill.status==='draft'?fqFeeButton(bill,'send','发送给学生',true):''}${bill.status==='sent'&&de()?fqFeeButton(bill,'confirm','标记已付款',true):''}${bill.status==='claimed'?fqFeeButton(bill,'reject','退回核实')+fqFeeButton(bill,'confirm','确认收到',true):''}${bill.status==='confirmed'?(de()?fqFeeButton(bill,'unconfirm','撤销确认'):'')+fqFeeButton(bill,'disburse','已代缴，上传凭证'):''}${bill.status==='disbursed'?fqFeeButton(bill,'disburse','补充/更换代缴凭证'):''}</div></article>`).join('')+(tabRows.length?'':Me(q?'未找到匹配的费用单':'暂无费用单'));
   }
   async function fqFeeAction(id,action,body={}){
     try{await ge.call('POST',`/fees/${encodeURIComponent(id)}/${action}`,{...body,_base:st.get('feeBills',id)?.updatedAt});await st.load();fqPay.collect=null;fqPay.collectError=null;Vs();Ae('费用单已更新');}
-    catch(error){if(error.status===409){await st.load();Vs();}throw error;}
+    catch(error){if([403,404,409].includes(error.status)){await st.load();Vs();}throw error;}
   }
-  async function fqFeeCompress(file){
-    if(!['image/jpeg','image/png','image/webp','application/pdf'].includes(file.type))throw Error('仅支持 JPG/PNG/WEBP/PDF');
-    if(file.type.startsWith('image/')){
-      const bitmap=await createImageBitmap(file);
-      try{if(Math.max(bitmap.width,bitmap.height)>2400){
-        const ratio=2400/Math.max(bitmap.width,bitmap.height),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*ratio));canvas.height=Math.max(1,Math.round(bitmap.height*ratio));const context=canvas.getContext('2d');context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);context.drawImage(bitmap,0,0,canvas.width,canvas.height);
-        const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.85));if(!blob)throw Error('图片压缩失败');file=new File([blob],file.name.replace(/\.[^.]*$/,'')+'.jpg',{type:'image/jpeg'});
-      }}finally{bitmap.close();}
+  async function fqFeeCompress(file,purpose='attachment'){
+    const rawName=String(file.name||'upload').trim(),rawExt=rawName.includes('.')?rawName.split('.').pop().toLowerCase():'';
+    const rawType=String(file.type||'').split(';')[0].trim().toLowerCase();
+    const isPdf=rawType==='application/pdf'||rawExt==='pdf';
+    const isHeic=['image/heic','image/heif'].includes(rawType)||['heic','heif'].includes(rawExt);
+    const isImage=rawType.startsWith('image/')||['jpg','jpeg','jfif','png','webp','heic','heif'].includes(rawExt);
+    if(purpose==='collect'&&isPdf)throw Error('收款码仅支持 JPG/PNG/WEBP 图片');
+    if(!isPdf&&!isImage)throw Error('仅支持 JPG/PNG/WEBP/PDF');
+    if(isPdf){
+      const outName=rawExt==='pdf'?rawName:rawName.replace(/\.[^.]*$/,'')+'.pdf';
+      if(file.name!==outName||file.type!=='application/pdf')file=new File([file],outName,{type:'application/pdf'});
+      if(!file.size||file.size>10*1024*1024)throw Error('文件须为非空且不超过10 MB');return file;
     }
+    const baseName=rawName.replace(/\.[^.]*$/,'')||'image';
+    let bitmap;
+    try{bitmap=await createImageBitmap(file);}catch{
+      if(isHeic)throw Error('当前浏览器暂不支持直接上传 HEIC 格式，请在手机相册转为 JPG/PNG 或截图后上传');
+      throw Error('图片读取失败，请确认文件未损坏或更换为 JPG/PNG');
+    }
+    try{
+      const maxDim=Math.max(bitmap.width,bitmap.height),overDim=maxDim>2400;
+      const keepCollectPng=purpose==='collect'&&rawType==='image/png'&&!overDim&&file.size<=10*1024*1024;
+      const needsReencode=isHeic||rawExt==='jfif'||!['image/jpeg','image/png','image/webp'].includes(rawType)||overDim||file.size>(purpose==='collect'?10*1024*1024:2*1024*1024);
+      if(!keepCollectPng&&needsReencode){
+        const ratio=overDim?2400/maxDim:1,canvas=document.createElement('canvas');
+        canvas.width=Math.max(1,Math.round(bitmap.width*ratio));canvas.height=Math.max(1,Math.round(bitmap.height*ratio));
+        const context=canvas.getContext('2d');context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);context.drawImage(bitmap,0,0,canvas.width,canvas.height);
+        let blob=null;
+        if(purpose==='collect'&&(rawType==='image/png'||rawExt==='png')){
+          blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+          if(blob&&blob.size<=10*1024*1024)file=new File([blob],baseName+'.png',{type:'image/png'});else blob=null;
+        }
+        if(!blob){
+          for(const q of [.85,.72,.6]){
+            blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',q));
+            if(blob&&blob.size<=10*1024*1024)break;
+          }
+          if(!blob)throw Error('图片压缩失败');
+          file=new File([blob],baseName+'.jpg',{type:'image/jpeg'});
+        }
+      }else{
+        const extMap={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
+        const ext=extMap[rawType]||'jpg',validExts={'image/jpeg':['jpg','jpeg'],'image/png':['png'],'image/webp':['webp']}[rawType]||['jpg'];
+        if(!validExts.includes(rawExt))file=new File([file],baseName+'.'+ext,{type:rawType||'image/jpeg'});
+      }
+    }finally{bitmap.close();}
     if(!file.size||file.size>10*1024*1024)throw Error('文件须为非空且不超过10 MB');return file;
+  }
+  function fqFeeReadPreview(file){
+    return new Promise(resolve=>{
+      if(!file||!String(file.type||'').startsWith('image/'))return resolve(null);
+      const reader=new FileReader();reader.onload=()=>resolve(typeof reader.result==='string'?reader.result:null);reader.onerror=()=>resolve(null);reader.readAsDataURL(file);
+    });
   }
   function fqFeeUpload(file,billId,purpose,progress=()=>{},control={}){
     return new Promise((resolve,reject)=>{
@@ -6275,26 +6452,38 @@
     });
     return {studentId:values.studentId,title:values.title,items,dueDate:values.dueDate||null,studentNote:values.studentNote||''};
   }
+  function fqFeeCanDraft(form){
+    if(!form)return false;
+    try{const v=fqFeeEditorValues(form);return !!(v.title&&v.title.trim()&&v.items.length&&v.items.every(x=>x.label&&x.amountFen>0));}catch{return false;}
+  }
   async function fqFeeEnsureDraft(editor){
     if(editor.bill)return editor.bill;
     if(editor.creating)return editor.creating;
     const form=document.getElementById('modalForm');if(!form)throw Error('编辑窗口已关闭');
     editor.creating=ge.call('POST','/fees',fqFeeEditorValues(form)).then(result=>{
-      editor.bill=result.record;form.querySelector('[name=studentId]').disabled=true;return editor.bill;
+      editor.bill=result.record;const sel=form.querySelector('[name=studentId]');if(sel)sel.disabled=true;return editor.bill;
     }).finally(()=>editor.creating=null);return editor.creating;
   }
   function fqFeeUploadList(editor){
     if(fqPay.editor!==editor||!document.getElementById('fbUploads'))return;
     document.getElementById('fbUploadedCount').textContent=`已上传 ${editor.uploads.filter(file=>file.status==='done').length} / 30`;
-    document.getElementById('fbUploads').innerHTML=editor.uploads.map(file=>`<div class="fb-upc"><div class="fb-up-img">${file.preview?`<img src="${a(file.preview)}" alt="${a(file.name)}">`:a(file.name)}<button type="button" class="btn sm" data-act="fee-remove-upload" data-uid="${file.id}" aria-label="删除上传">×</button></div><div class="fb-progress"><i style="width:${file.progress||0}%"></i></div><span class="tiny">${a(file.error||({done:'上传完成',uploading:'正在上传',queued:'等待上传'}[file.status]||''))}</span>${file.status==='error'?`<button type="button" class="btn sm" data-act="fee-retry-upload" data-uid="${file.id}">重试</button>`:''}<input class="input" aria-label="截图备注" placeholder="这张是什么（选填）" maxlength="100" data-fee-note="${file.id}" value="${a(file.note)}"></div>`).join('');
+    document.getElementById('fbUploads').innerHTML=editor.uploads.map(file=>`<div class="fb-upc"><div class="fb-up-img">${file.preview?`<img src="${a(file.preview)}" alt="${a(file.name)}">`:a(file.name)}<button type="button" class="btn sm" data-act="fee-remove-upload" data-uid="${file.id}" aria-label="删除上传">×</button></div><div class="fb-progress"><i style="width:${file.progress||0}%"></i></div><span class="tiny">${a(file.error||({done:'上传完成',uploading:'正在上传',queued:'等待上传',pending:'填完标题与金额后自动上传'}[file.status]||''))}</span>${file.status==='error'?`<button type="button" class="btn sm" data-act="fee-retry-upload" data-uid="${file.id}">重试</button>`:''}<input class="input" aria-label="截图备注" placeholder="这张是什么（选填）" maxlength="100" data-fee-note="${file.id}" value="${a(file.note)}"></div>`).join('');
   }
   function fqFeePump(editor){
     if(editor.closed)return;
+    const form=document.getElementById('modalForm');
+    if(!editor.bill&&!fqFeeCanDraft(form)){
+      let changed=false;
+      for(const row of editor.uploads)if(row.status==='queued'){row.status='pending';changed=true;}
+      if(changed)fqFeeUploadList(editor);
+      return;
+    }
+    for(const row of editor.uploads)if(row.status==='pending')row.status='queued';
     while(editor.active<3){
       const file=editor.uploads.find(row=>row.status==='queued');if(!file)break;
       editor.active++;file.status='uploading';file.error='';fqFeeUploadList(editor);
       (async()=>{
-        const blob=await fqFeeCompress(file.file);const bill=await fqFeeEnsureDraft(editor);if(file.removed||editor.closed)return;
+        const blob=await fqFeeCompress(file.file,'attachment');const bill=await fqFeeEnsureDraft(editor);if(file.removed||editor.closed)return;
         file.upload=await fqFeeUpload(blob,bill.id,'attachment',percent=>{file.progress=percent;const index=editor.uploads.indexOf(file),bar=document.querySelectorAll('#fbUploads .fb-progress i')[index];if(bar)bar.style.width=percent+'%';},file);
         file.status='done';file.progress=100;file.preview=file.upload.type.startsWith('image/')?fqFeeUrl(file.upload.key):null;
       })().catch(error=>{file.status='error';file.error=error.message;}).finally(()=>{editor.active--;fqFeeUploadList(editor);fqFeePump(editor);});
@@ -6302,58 +6491,81 @@
   }
   function fqFeeEditModal(bill=null){
     const students=ce.students().filter(student=>ce.manage(student.id));if(!students.length)return Ae('请先建立并分配学生档案',{error:true});
+    const isSent=bill?.status==='sent';
     const editor={bill,active:0,closed:false,uploads:(bill?.attachments||[]).map(file=>({id:i('up'),name:file.name,note:file.note,upload:file,status:'done',progress:100,preview:file.type.startsWith('image/')?fqFeeUrl(file.key):null}))};fqPay.editor=editor;
-    Oe({title:bill?'编辑费用单':'新建费用单',sub:'发送后学生可在「付款」里看到并扫码付款',wide:true,submitLabel:'发送给学生',footExtra:'<button type="button" class="btn" data-act="fee-save-draft">保存草稿</button>',body:`<div id="fbEditor" class="stack"><div class="form-grid">${Le('studentId','学生',bill?.studentId||students[0].id,'select',{required:true,options:students.map(student=>[student.id,student.name]),attrs:bill?'disabled':''})}${Le('title','标题',bill?.title||'','text',{required:true})}</div><div><div class="label">费用明细（人民币）*</div><div id="fbItems">${(bill?.items||[{}]).map(fqFeeItemLine).join('')}</div><button type="button" class="btn sm" data-act="fee-add-line">${I('plus')} 添加一行</button><div class="fb-total">合计 <b id="fbTotal">¥${fqFeeMoney(bill?.totalFen||0)}</b></div></div><div class="form-grid">${Le('dueDate','付款截止',bill?.dueDate||'','date')}</div>${Le('studentNote','给学生的备注',bill?.studentNote||'','textarea',{full:true})}<div class="row between"><span>学校缴费截图（最多30张，每张可写备注）</span><span id="fbUploadedCount" class="tiny muted2"></span></div><div id="fbUploads" class="fb-up"></div><label class="btn">选择图片（可多选）<input type="file" data-act="fee-files" multiple accept="image/jpeg,image/png,image/webp,application/pdf" hidden></label><div class="tiny muted2">并发上传3张，单张≤10 MB；长边超过2400px的图片将自动压缩。上传时先保存草稿，关闭窗口后可在「草稿」中继续。</div></div>`,onSubmit:async(values,form)=>{
-      const intent=editor.intent||'send';editor.intent=null;
+    Oe({title:bill?'编辑费用单':'新建费用单',sub:isSent?'费用单已发送给学生，保存后立即生效':'发送后学生可在「付款」里看到并扫码付款',wide:true,submitLabel:isSent?'保存修改':'发送给学生',footExtra:isSent?'':'<button type="button" class="btn" data-act="fee-save-draft">保存草稿</button>',body:`<div id="fbEditor" class="stack"><div class="form-grid">${Le('studentId','学生',bill?.studentId||students[0].id,'select',{required:true,options:students.map(student=>[student.id,student.name]),attrs:bill?'disabled':''})}${Le('title','标题',bill?.title||'','text',{required:true})}</div><div><div class="label">费用明细（人民币）*</div><div id="fbItems">${(bill?.items||[{}]).map(fqFeeItemLine).join('')}</div><button type="button" class="btn sm" data-act="fee-add-line">${I('plus')} 添加一行</button><div class="fb-total">合计 <b id="fbTotal">¥${fqFeeMoney(bill?.totalFen||0)}</b></div></div><div class="form-grid">${Le('dueDate','付款截止',bill?.dueDate||'','date')}</div>${Le('studentNote','给学生的备注',bill?.studentNote||'','textarea',{full:true})}<div class="row between"><span>学校缴费截图（最多30张，每张可写备注）</span><span id="fbUploadedCount" class="tiny muted2"></span></div><div id="fbUploads" class="fb-up"></div><label class="btn">选择图片（可多选）<input type="file" data-act="fee-files" multiple accept="image/jpeg,image/png,image/webp,application/pdf,.heic,.heif,.jfif" hidden></label><div class="tiny muted2">并发上传3张，单张≤10 MB；超过2 MB或2400px的图片将自动压缩。可先选图，填完标题和金额后自动上传。</div></div>`,onSubmit:async(values,form)=>{
+      const intent=editor.intent||(isSent?'edit':'send');editor.intent=null;
+      if(editor.uploads.some(file=>file.status==='pending')){fqFeePump(editor);Ae('正在上传待传图片，请稍候完成后再提交',{error:true});return false;}
       if(editor.active||editor.uploads.some(file=>file.status!=='done')){Ae('请等待上传完成；失败的文件请重试或删除',{error:true});return false;}
       const bill=await fqFeeEnsureDraft(editor),body=fqFeeEditorValues(form);body.studentId=bill.studentId;
       const result=await ge.call('PATCH','/fees/'+bill.id,{...body,_base:bill.updatedAt,attachments:editor.uploads.map(file=>({...file.upload,note:file.note}))});editor.bill=result.record;
       if(intent==='send'&&editor.bill.status==='draft')await ge.call('POST','/fees/'+bill.id+'/send',{_base:editor.bill.updatedAt});
-      await st.load();fqPay.tab=intent==='send'?'sent':'draft';fqPay.collect=null;fqPay.collectError=null;Vs();Ae(intent==='send'?'费用单已发送':'草稿已保存');
+      await st.load();fqPay.tab=intent==='send'||isSent?'sent':'draft';fqPay.collect=null;fqPay.collectError=null;Vs();Ae(isSent?'费用单修改已保存':intent==='send'?'费用单已发送':'草稿已保存');
     }});
     fqFeeUploadList(editor);
-    const observer=new MutationObserver(()=>{if(!document.getElementById('fbEditor')){editor.closed=true;for(const file of editor.uploads){file.xhr?.abort();if(file.preview?.startsWith('blob:'))URL.revokeObjectURL(file.preview);}observer.disconnect();if(editor.bill)st.refresh();}});observer.observe(document.getElementById('modal'),{childList:true,subtree:true});
+    const observer=new MutationObserver(()=>{if(!document.getElementById('fbEditor')){editor.closed=true;for(const file of editor.uploads){file.xhr?.abort();}observer.disconnect();if(editor.bill)st.refresh();}});observer.observe(document.getElementById('modal'),{childList:true,subtree:true});
   }
   function fqFeeCollectPanel(){
     fqFeeLoadCollect();const config=fqPay.collect;
-    if(!config)return `<div class="panel-body">${a(fqPay.collectError||'正在加载收款码…')}</div>`;
-    return `<form id="fbCollectForm" class="panel-body stack"><div class="notice info">统一使用主管经营收款码。请核对收款人名称；仅主管可修改。</div>${Le('payeeName','收款人名称',config.payeeName,'text',{required:true})}<div class="form-grid">${[['wechat','微信'],['alipay','支付宝']].map(([channel,label])=>`<div class="stack"><b>${label}经营收款码</b>${config[channel]?fqFeeGallery([config[channel]]):'<span class="small muted">未配置</span>'}<input class="input" type="file" name="${channel}" accept="image/jpeg,image/png,image/webp"><label class="small"><input type="checkbox" name="remove-${channel}">移除此收款码</label></div>`).join('')}</div><div class="tiny muted2" id="fbCollectProgress"></div><button class="btn primary" type="submit">保存收款码</button></form>`;
+    if(!config)return `<div class="panel-body">${a(fqPay.collectError||'正在加载收款码…')}${fqPay.collectError?' <button type="button" class="btn sm" data-act="fee-collect-retry">重新加载</button>':''}</div>`;
+    return `<form id="fbCollectForm" class="panel-body stack"><div class="notice info">统一使用主管经营收款码。请核对收款人名称；仅主管可修改，收款码仅支持 JPG/PNG/WEBP 图片。</div>${Le('payeeName','收款人名称',config.payeeName,'text',{required:true})}<div class="form-grid">${[['wechat','微信'],['alipay','支付宝']].map(([channel,label])=>`<div class="stack"><b>${label}经营收款码</b>${config[channel]?fqFeeGallery([config[channel]]):'<span class="small muted">未配置</span>'}<input class="input" type="file" name="${channel}" accept="image/jpeg,image/png,image/webp,.heic,.heif,.jfif"><label class="small"><input type="checkbox" name="remove-${channel}">移除此收款码</label></div>`).join('')}</div><div class="tiny muted2" id="fbCollectProgress"></div><button class="btn primary" type="submit">保存收款码</button></form>`;
   }
   ms['fee-new']=()=>fqFeeEditModal();
   ms['fee-edit']=button=>fqFeeEditModal(st.get('feeBills',button.dataset.id));
   ms['fee-tab']=button=>{fqPay.tab=button.dataset.status;Vs();};
   ms['fee-channel']=button=>{fqPay.channel=button.dataset.channel;Vs();};
+  ms['fee-collect-retry']=()=>{fqPay.collectError=null;fqFeeLoadCollect(true);Vs();};
   ms['fee-view']=button=>{const bill=st.get('feeBills',button.dataset.id);if(bill)Oe({title:'费用单详情',sub:bill.refCode,wide:true,body:fqFeeDetails(bill)});};
-  ms['fee-preview']=button=>{
-    const url=fqFeeUrl(button.dataset.key);
-    Oe({title:button.dataset.name||'查看文件',wide:true,body:`${button.dataset.type?.startsWith('image/')?`<img class="fb-preview" src="${url}" alt="${a(button.dataset.name)}">`:'<p>PDF 请下载后查看。</p>'}<a class="btn" href="${url}" download>下载文件</a>`});
-  };
-  ms['fee-copy']=button=>{navigator.clipboard.writeText(button.dataset.code).then(()=>Ae('备注码已复制')).catch(()=>Ae('请长按备注码复制：'+button.dataset.code));};
+  ms['fee-preview']=button=>fqFeeOpenLightbox({key:button.dataset.key,type:button.dataset.type,name:button.dataset.name,note:button.dataset.note||''});
+  ms['fee-lb-close']=()=>fqFeeCloseLightbox();
+  ms['fee-copy']=button=>{(navigator.clipboard?.writeText(button.dataset.code)||Promise.reject()).then(()=>Ae('备注码已复制：'+button.dataset.code)).catch(()=>Ae('请长按备注码复制：'+button.dataset.code));};
+  ms['fee-copy-amount']=button=>{const amt=button.dataset.amount||'';(navigator.clipboard?.writeText(amt)||Promise.reject()).then(()=>Ae('金额已复制：¥'+amt)).catch(()=>Ae('请手动输入金额：¥'+amt));};
   for(const action of ['send','cancel','confirm'])ms['fee-'+action]=button=>{
     const bill=st.get('feeBills',button.dataset.id);if(!bill)return;
     const directConfirm=action==='confirm'&&bill.status==='sent';
     Oe({title:directConfirm?'标记已付款':{send:'发送费用单',cancel:'取消费用单',confirm:'确认收到款项'}[action],sub:bill.title,body:`<p>金额 ¥${fqFeeMoney(bill.totalFen)} · 备注码 ${a(bill.refCode)}</p><p>${directConfirm?'学生未在系统点「我已付款」时，由主管直接确认已收款；确认后将直接进入「待代缴」。请核对经营收款账户已实际到账。':action==='confirm'?'请核对经营收款账户已实际到账。系统不会自动验证转账。':action==='cancel'?'取消后不能恢复，请确认学生尚未付款。':'发送后学生可查看明细与收款码。'}</p>`,submitLabel:'确认',danger:action==='cancel',onSubmit:()=>fqFeeAction(bill.id,action)});
   };
-  ms['fee-reject']=button=>{const bill=st.get('feeBills',button.dataset.id);if(!bill)return;Oe({title:'未收到款项',sub:bill.title,body:Le('reason','请说明原因','','textarea',{required:true,full:true}),submitLabel:'退回待付款',onSubmit:values=>fqFeeAction(bill.id,'reject',{reason:values.reason})});};
+  ms['fee-unconfirm']=button=>{
+    const bill=st.get('feeBills',button.dataset.id);if(!bill)return;
+    const targetLabel=bill.claimedAt?'待确认收款':'待付款';
+    Oe({title:'撤销收款确认',sub:bill.title,body:`<p>金额 ¥${fqFeeMoney(bill.totalFen)} · 备注码 ${a(bill.refCode)}</p><p class="small muted">撤销后费用单将退回「${targetLabel}」状态，此操作会写入审计日志。</p>${Le('reason','撤销原因（必填）','','textarea',{required:true,full:true})}`,submitLabel:'确认撤销',danger:true,onSubmit:values=>fqFeeAction(bill.id,'unconfirm',{reason:values.reason})});
+  };
+  ms['fee-reject']=button=>{
+    const bill=st.get('feeBills',button.dataset.id);if(!bill)return;
+    const chips=fqFeeRejectPresets.map(text=>`<button type="button" class="btn sm fb-chip" data-act="fee-reject-preset" data-text="${a(text)}">${a(text)}</button>`).join('');
+    Oe({title:'退回核实 / 补传凭证',sub:bill.title,body:`<div class="stack"><div class="small muted">常用说明（点击填入）：</div><div class="fb-chips">${chips}</div>${Le('reason','请向学生说明需核实的内容','','textarea',{required:true,full:true})}</div>`,submitLabel:'退回待付款',onSubmit:values=>fqFeeAction(bill.id,'reject',{reason:values.reason})});
+  };
+  ms['fee-reject-preset']=button=>{const box=document.querySelector('#modalForm [name=reason]');if(box){box.value=button.dataset.text||'';box.focus();}};
   for(const action of ['claim','disburse'])ms['fee-'+action]=button=>{
     const bill=st.get('feeBills',button.dataset.id);if(!bill)return;
-    Oe({title:action==='claim'?'我已付款':'登记已代缴',sub:bill.title,body:`<p>金额 ¥${fqFeeMoney(bill.totalFen)} · ${a(bill.refCode)}</p><label class="field full"><span class="label">${action==='claim'?'付款截图':'代缴凭证'}（选填）</span><input class="input" type="file" name="proof" accept="image/jpeg,image/png,image/webp,application/pdf"></label><div id="fbProofProgress" class="tiny muted2"></div>`,submitLabel:'确认提交',onSubmit:async(values,form)=>{
+    const updating=(action==='claim'&&bill.status==='claimed')||(action==='disburse'&&bill.status==='disbursed');
+    const title=action==='claim'?(updating?'补充 / 更换付款凭证':'我已付款'):(updating?'补充 / 更换代缴凭证':'登记已代缴');
+    const proofLabel=action==='claim'?(updating?'新付款截图（必填，将替换当前凭证）':'付款截图（选填）'):(updating?'新代缴凭证（必填，将替换当前凭证）':'代缴凭证（选填）');
+    Oe({title,sub:bill.title,body:`<p>金额 ¥${fqFeeMoney(bill.totalFen)} · ${a(bill.refCode)}</p><label class="field full"><span class="label">${proofLabel}</span><input class="input" type="file" name="proof" ${updating?'required':''} accept="image/jpeg,image/png,image/webp,application/pdf,.heic,.heif,.jfif"></label><div id="fbProofProgress" class="tiny muted2"></div>`,submitLabel:'确认提交',onSubmit:async(values,form)=>{
       const file=form.querySelector('[name=proof]').files[0],payload={};
-      if(file){const blob=await fqFeeCompress(file),upload=await fqFeeUpload(blob,bill.id,action==='claim'?'payment':'disburse',percent=>{const target=document.getElementById('fbProofProgress');if(target)target.textContent='上传 '+percent+'%';});payload[action==='claim'?'paymentProof':'disburseProof']=upload;}
+      if(updating&&!file){Ae('请选择需要上传的凭证文件',{error:true});return false;}
+      if(file){const purpose=action==='claim'?'payment':'disburse',blob=await fqFeeCompress(file,purpose),upload=await fqFeeUpload(blob,bill.id,purpose,percent=>{const target=document.getElementById('fbProofProgress');if(target)target.textContent='上传 '+percent+'%';});payload[action==='claim'?'paymentProof':'disburseProof']=upload;}
       await fqFeeAction(bill.id,action,payload);
     }});
   };
   ms['fee-add-line']=()=>{const target=document.getElementById('fbItems');if(target.children.length>=50)return Ae('最多50行',{error:true});target.insertAdjacentHTML('beforeend',fqFeeItemLine());};
-  ms['fee-remove-line']=button=>{if(document.querySelectorAll('#fbItems .fb-line').length<=1)return Ae('请至少保留一行',{error:true});button.closest('.fb-line').remove();fqFeeUpdateTotal();};
+  ms['fee-remove-line']=button=>{if(document.querySelectorAll('#fbItems .fb-line').length<=1)return Ae('请至少保留一行',{error:true});button.closest('.fb-line').remove();fqFeeUpdateTotal();if(fqPay.editor&&!fqPay.editor.bill&&fqPay.editor.uploads.some(f=>f.status==='pending')&&fqFeeCanDraft(document.getElementById('modalForm')))fqFeePump(fqPay.editor);};
   ms['fee-save-draft']=()=>{if(fqPay.editor)fqPay.editor.intent='draft';document.getElementById('modalForm')?.requestSubmit();};
   ms['fee-remove-upload']=button=>{
     const editor=fqPay.editor,file=editor?.uploads.find(file=>file.id===button.dataset.uid);if(!file)return;
-    file.removed=true;file.xhr?.abort();if(file.preview?.startsWith('blob:'))URL.revokeObjectURL(file.preview);editor.uploads=editor.uploads.filter(row=>row!==file);fqFeeUploadList(editor);
+    file.removed=true;file.xhr?.abort();editor.uploads=editor.uploads.filter(row=>row!==file);fqFeeUploadList(editor);
   };
   ms['fee-retry-upload']=button=>{const editor=fqPay.editor,file=editor?.uploads.find(file=>file.id===button.dataset.uid);if(!file)return;file.status='queued';file.progress=0;fqFeePump(editor);};
   function fqFeeUpdateTotal(){const form=document.getElementById('modalForm'),total=document.getElementById('fbTotal');if(!total||!form)return;try{total.textContent='¥'+fqFeeMoney(fqFeeEditorValues(form).items.reduce((sum,item)=>sum+item.amountFen,0));}catch{total.textContent='请检查金额';}}
+  let fqFeeSearchTimer=null;
   document.addEventListener('input',event=>{
+    if(event.target.dataset.act==='fee-search'){
+      fqPay.q=event.target.value;clearTimeout(fqFeeSearchTimer);
+      fqFeeSearchTimer=setTimeout(()=>{if(!document.getElementById('modal')?.innerHTML&&location.hash.startsWith('#/fees')){Vs();const el=document.querySelector('[data-act="fee-search"]');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length);}}},180);
+      return;
+    }
     if(event.target.closest('#fbItems'))fqFeeUpdateTotal();
+    if(event.target.closest('#fbEditor')&&fqPay.editor&&!fqPay.editor.bill&&fqPay.editor.uploads.some(f=>f.status==='pending')&&fqFeeCanDraft(document.getElementById('modalForm')))fqFeePump(fqPay.editor);
     if(event.target.dataset.feeNote){const file=fqPay.editor?.uploads.find(file=>file.id===event.target.dataset.feeNote);if(file)file.note=event.target.value;}
   });
   document.addEventListener('change',event=>{
@@ -6361,7 +6573,11 @@
     const editor=fqPay.editor;if(!editor)return;
     const files=[...event.target.files];event.target.value='';
     if(files.length+editor.uploads.length>30)return Ae('每单最多30张，请减少选择数量',{error:true});
-    for(const file of files)editor.uploads.push({id:i('up'),name:file.name,note:'',file,status:'queued',progress:0,preview:null});
+    for(const file of files){
+      const entry={id:i('up'),name:file.name,note:'',file,status:'queued',progress:0,preview:null};
+      editor.uploads.push(entry);
+      fqFeeReadPreview(file).then(url=>{if(url&&!entry.preview&&!entry.removed&&!editor.closed){entry.preview=url;fqFeeUploadList(editor);}});
+    }
     fqFeePump(editor);fqFeeUploadList(editor);
   });
   document.addEventListener('submit',async event=>{
@@ -6371,20 +6587,23 @@
       const body={payeeName:form.elements.payeeName.value.trim(),wechat:fqPay.collect?.wechat||null,alipay:fqPay.collect?.alipay||null};
       for(const channel of ['wechat','alipay']){
         if(form.elements['remove-'+channel].checked)body[channel]=null;
-        const file=form.elements[channel].files[0];if(file)body[channel]=await fqFeeUpload(await fqFeeCompress(file),null,'collect',percent=>{document.getElementById('fbCollectProgress').textContent='上传 '+percent+'%';});
+        const file=form.elements[channel].files[0];if(file)body[channel]=await fqFeeUpload(await fqFeeCompress(file,'collect'),null,'collect',percent=>{document.getElementById('fbCollectProgress').textContent='上传 '+percent+'%';});
       }
       const result=await ge.call('PUT','/fees/collect',body);fqPay.collect=result.collect;fqPay.loadedAt=Date.now();fqPay.collectError=null;Vs();Ae('收款码已保存');
     }catch(error){Ae(error.message,{error:true});}finally{button.disabled=false;}
   });
   {
     const style=document.createElement('style');style.id='fq-payments-style';style.textContent=`
-.fb-amount{font-size:30px;font-weight:750;color:var(--accent)}.fb-amount small{font-size:15px;margin-right:2px}.fb-items{width:100%;border-collapse:collapse;font-size:13px}.fb-items td{padding:9px 0;border-bottom:1px dashed var(--line);overflow-wrap:anywhere}.fb-items td:last-child{text-align:right;white-space:nowrap;font-weight:600;padding-left:8px}
-.fb-ref{display:inline-flex;align-items:center;gap:8px;background:#FFF4E8;color:#8A3B12;border:0;border-radius:8px;padding:6px 10px;font-weight:700;font-size:15px;letter-spacing:.06em}.fb-qr{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px;background:var(--panel2);border-radius:12px;text-align:center}.fb-qr-image{width:170px;max-width:100%;height:170px;object-fit:contain;background:#fff}.fb-seg{display:flex;gap:6px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:3px}
-.fb-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}.fb-title{font-weight:650;font-size:14px}.fb-main{min-width:0;overflow-wrap:anywhere}.fb-meta{font-size:12px;color:var(--muted2);margin-top:4px;display:flex;gap:10px;flex-wrap:wrap}.fb-money{font-weight:700;font-size:15px;white-space:nowrap}.fb-actions{display:flex;gap:8px;flex-wrap:wrap;max-width:300px}.fb-note{font-size:12.5px;color:#8A3B12;background:#FFF4E8;border-radius:8px;padding:6px 9px;margin-top:6px;overflow-wrap:anywhere}.fb-grp{margin:16px 0 8px;font-size:12px;font-weight:700;color:var(--muted);display:flex;gap:8px}.fb-detail{margin-bottom:16px;overflow-wrap:anywhere}.fb-detail .btn.primary{justify-content:center;padding:12px}
+.fb-amt-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.fb-amount{font-size:30px;font-weight:750;color:var(--accent)}.fb-amount small{font-size:15px;margin-right:2px}.fb-items{width:100%;border-collapse:collapse;font-size:13px}.fb-items td{padding:9px 0;border-bottom:1px dashed var(--line);overflow-wrap:anywhere}.fb-items td:last-child{text-align:right;white-space:nowrap;font-weight:600;padding-left:8px}
+.fb-ref{display:inline-flex;align-items:center;gap:8px;background:#FFF4E8;color:#8A3B12;border:0;border-radius:8px;padding:6px 10px;font-weight:700;font-size:15px;letter-spacing:.06em;cursor:pointer}.fb-ref.sm{font-size:13px;padding:4px 8px}.fb-ref-inline{background:transparent;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-decoration:underline dotted}.fb-qr{display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px;background:var(--panel2);border-radius:12px;text-align:center}.fb-qr-image{width:min(240px,72vw);max-width:100%;max-height:300px;height:auto;object-fit:contain;background:#fff;padding:8px;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.06);cursor:zoom-in}.fb-seg{display:flex;gap:6px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:3px}.fb-ch-badge{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px}.fb-ch-wechat{background:#E8F8EE;color:#0A7E3B}.fb-ch-alipay{background:#E8F3FF;color:#1468D4}
+.fb-bar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:4px}.fb-search{width:220px;max-width:100%}.fb-sub{margin-left:auto;color:var(--accent);font-weight:700}.fb-badge{background:var(--panel2);color:var(--muted);padding:1px 7px;border-radius:99px;font-size:11px}.fb-badge.ok{background:#E8F8EE;color:#0A7E3B}
+.fb-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}.fb-title{font-weight:650;font-size:14px}.fb-main{min-width:0;overflow-wrap:anywhere}.fb-meta{font-size:12px;color:var(--muted2);margin-top:4px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}.fb-money{font-weight:700;font-size:15px;white-space:nowrap}.fb-actions{display:flex;gap:8px;flex-wrap:wrap;max-width:320px}.fb-detail-acts{display:flex;gap:8px;flex-wrap:wrap;padding-top:4px}.fb-note{font-size:12.5px;color:#8A3B12;background:#FFF4E8;border-radius:8px;padding:7px 10px;margin-top:6px;overflow-wrap:anywhere}.fb-grp{margin:16px 0 8px;font-size:12px;font-weight:700;color:var(--muted);display:flex;gap:8px;align-items:center}.fb-detail{margin-bottom:16px;overflow-wrap:anywhere}.fb-detail .btn.primary{justify-content:center;padding:12px}
+.fb-chips{display:flex;flex-wrap:wrap;gap:6px}.fb-chip{font-size:12px;text-align:left;white-space:normal}
 .fb-line{display:grid;grid-template-columns:minmax(0,1fr) 130px 32px;gap:8px;align-items:center;margin-bottom:8px}.fb-line input{width:100%;min-width:0}.fb-total{text-align:right;margin-top:6px;color:var(--accent)}.fb-total b{font-size:20px}
-.fb-gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}.fb-th{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;padding:0;text-align:left;min-width:0}.fb-th img,.fb-file{width:100%;height:72px;object-fit:contain;background:var(--panel2)}.fb-file{display:flex;align-items:center;justify-content:center;font-size:11px}.fb-cap{display:block;font-size:11px;padding:5px 6px;color:var(--fg);overflow-wrap:anywhere}.fb-preview{max-width:100%;max-height:70vh;display:block;margin:auto}
+.fb-gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}.fb-th{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;padding:0;text-align:left;min-width:0;cursor:pointer}.fb-th img,.fb-file{width:100%;height:72px;object-fit:contain;background:var(--panel2)}.fb-file{display:flex;align-items:center;justify-content:center;font-size:11px}.fb-cap{display:block;font-size:11px;padding:5px 6px;color:var(--fg);overflow-wrap:anywhere}.fb-preview{max-width:100%;max-height:70vh;display:block;margin:auto}
+.fb-lb{position:fixed;inset:0;z-index:150;display:grid;place-items:center;padding:16px}.fb-lb[hidden]{display:none}.fb-lb-bg{position:absolute;inset:0;background:rgba(20,14,32,.66)}.fb-lb-box{position:relative;z-index:1;background:#fff;border-radius:14px;width:min(820px,96vw);max-height:92vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.35)}.fb-lb-head,.fb-lb-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}.fb-lb-foot{border-bottom:0;border-top:1px solid var(--line);justify-content:flex-end}.fb-lb-body{padding:14px;overflow:auto;text-align:center}.fb-lb-note{margin-top:10px;font-size:13px;color:var(--muted);background:var(--panel2);padding:8px 12px;border-radius:8px;text-align:left;overflow-wrap:anywhere}
 .fb-up{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.fb-upc{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;min-width:0}.fb-upc>input{border:0;border-top:1px solid var(--line);width:100%;min-width:0;padding:7px 8px;font-size:12px}.fb-up-img{height:74px;background:var(--panel2);position:relative;overflow:hidden}.fb-up-img img{width:100%;height:100%;object-fit:contain}.fb-up-img>button{position:absolute;right:4px;top:4px;background:#fff}.fb-upc>.tiny{display:block;padding:3px 6px;overflow-wrap:anywhere}.fb-progress{height:3px;background:#E7E2EC}.fb-progress i{display:block;height:3px;background:var(--accent)}
-@media(max-width:700px){.fb-row{grid-template-columns:minmax(0,1fr) auto;gap:10px}.fb-actions{grid-column:1/-1;max-width:none}.fb-tabs{flex-wrap:wrap}.fb-tabs .tab{padding:10px 8px;font-size:12px}.fb-line{grid-template-columns:minmax(0,1fr) 90px 28px}.fb-line .btn{padding:4px}#fbEditor .form-grid{grid-template-columns:1fr}.fb-detail .panel-body{padding:14px}.fb-up{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.fb-ref{max-width:100%;overflow-wrap:anywhere}}
+@media(max-width:700px){.fb-row{grid-template-columns:minmax(0,1fr) auto;gap:10px}.fb-actions{grid-column:1/-1;max-width:none}.fb-search{width:100%}.fb-tabs{flex-wrap:wrap}.fb-tabs .tab{padding:10px 8px;font-size:12px}.fb-line{grid-template-columns:minmax(0,1fr) 90px 28px}.fb-line .btn{padding:4px}#fbEditor .form-grid{grid-template-columns:1fr}.fb-detail .panel-body{padding:14px}.fb-up{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.fb-ref{max-width:100%;overflow-wrap:anywhere}}
 `;document.head.append(style);
   }
   // No model request runs from rendering; only the explicit check button spends quota.
@@ -6840,7 +7059,12 @@
     if ("diy-task-done" === a || "diy-task-status" === a) {
       const t = i && ea.d.tasks.find(t => t.id === s.dataset.id && t.acct === i.id);
       if (!t) return;
-      t.status = "diy-task-done" === a ? s.checked ? "done" : "todo" : s.value, ea.put("tasks", t), Vs();
+      t.status = "diy-task-done" === a ? s.checked ? "done" : "todo" : s.value, ea.put("tasks", t);
+      if ("done" === t.status && t.appId && /正式提交|提交申请/.test(t.title || "")) {
+        const app = ea.d.apps.find(x => x.id === t.appId && x.acct === i.id);
+        if (app && (app.stage || 0) < 2) { app.stage = 2; ea.put("apps", app); }
+      }
+      Vs();
     }
     if ("diy-qr-file" === a) {
       const e = s.files && s.files[0];

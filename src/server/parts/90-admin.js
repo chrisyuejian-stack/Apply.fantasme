@@ -134,10 +134,24 @@ async function ni(t, e, i, n, o) {
   if (n === "import" && o === "POST") {
     const r = await fqReadImportRequest(t);
     const s = await fqImportBackup(e, r);
-    return await N(e, i.id, "import"), D({
+    const tables = we.filter(table => !['boardTasks','feeBills'].includes(table) && Object.hasOwn(r, table));
+    const check = await fqCheckImportedUploadFiles(e, r, tables);
+    return await N(e, i.id, "import", "", "", check.warningsTotal ? `missingUploadFiles=${check.warningsTotal}` : ""), D({
       ok: !0,
-      created: s
+      created: s,
+      warnings: check.warnings,
+      ...(check.warningsTruncated ? {warningsTotal: check.warningsTotal, warningsTruncated: !0} : {})
     });
+  }
+  if (n === "files/cleanup" && o === "POST") {
+    const raw = new TextDecoder().decode(await fqReadLimitedBody(t, 4096));
+    let body = {};
+    if (raw.trim()) {
+      try { body = JSON.parse(raw); }
+      catch { throw new I(400, "请求内容不是有效的 JSON"); }
+      if (!body || typeof body !== "object" || Array.isArray(body)) throw new I(400, "请求参数格式无效");
+    }
+    return D(await fqCleanupOrphanDocFiles(e, i, body));
   }
   if (n === "demo" && o === "POST") {
     let r = await Jt(e, i.id);

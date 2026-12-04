@@ -6,18 +6,19 @@ function fqFeeKey(key) {
   if(parts.length===3&&parts[0]==='settings'&&parts[1]==='collect'&&uuid.test(parts[2])) return {collect:true};
   throw new I(400,'费用文件键无效');
 }
-function fqFeeFileType(name,contentType) {
+function fqFeeFileType(name,contentType,purpose=null) {
   const extension=name.split('.').pop().toLowerCase(),type=String(contentType||'').split(';')[0].trim().toLowerCase();
   const allowed={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',pdf:'application/pdf'};
   if(!Object.hasOwn(allowed,extension)||allowed[extension]!==type) throw new I(415,'费用文件仅支持JPG/PNG/WEBP/PDF');
+  if(purpose==='collect'&&extension==='pdf') throw new I(415,'收款码仅支持 JPG/PNG/WEBP 图片');
   return {type,extension};
 }
 function fqFeeFileInfo(object) {
   if(!object) throw new I(404,'文件不存在');
   const metadata=Object.fromEntries(Object.entries(object.customMetadata||{}).map(([key,value])=>[key.toLowerCase(),value]));
-  const name=fqFileName(metadata.filename),{type}=fqFeeFileType(name,object.httpMetadata?.contentType);
+  const name=fqFileName(metadata.filename),{type,extension}=fqFeeFileType(name,object.httpMetadata?.contentType);
   if(!Number.isSafeInteger(object.size)||object.size<1||object.size>fqFeeFileLimit||!/^[a-f0-9]{64}$/.test(metadata.sha256||'')) throw new I(409,'费用文件元数据无效');
-  return {key:object.key,name,size:object.size,type,sha256:metadata.sha256};
+  return {key:object.key,name,size:object.size,type,extension,sha256:metadata.sha256};
 }
 async function fqFeeReference(env,key,bill,purpose) {
   const parsed=fqFeeKey(key);
@@ -26,7 +27,9 @@ async function fqFeeReference(env,key,bill,purpose) {
   if(!object) throw new I(409,'上传文件不存在');
   const meta=Object.fromEntries(Object.entries(object.customMetadata||{}).map(([name,value])=>[name.toLowerCase(),value]));
   if(object.key!==key||meta.purpose!==purpose) throw new I(403,'文件用途不符');
-  return fqFeeFileInfo(object);
+  const info=fqFeeFileInfo(object);
+  if(purpose==='collect'&&info.extension==='pdf') throw new I(415,'收款码仅支持 JPG/PNG/WEBP 图片');
+  return {key:info.key,name:info.name,size:info.size,type:info.type,sha256:info.sha256};
 }
 function fqFeeUploadAccess(context,bill,purpose) {
   const manage=fqFeeManage(context,bill),user=context.user;
@@ -47,7 +50,7 @@ async function fqFeeFiles(request,env,user,url) {
     }
     const storage=fqFileStorage(env.FILES);let name;
     try{name=fqFileName(decodeURIComponent(request.headers.get('X-File-Name')||''));}catch{throw new I(400,'文件名无效');}
-    const {type,extension}=fqFeeFileType(name,request.headers.get('Content-Type'));
+    const {type,extension}=fqFeeFileType(name,request.headers.get('Content-Type'),purpose);
     const bytes=await fqReadLimitedBody(request,fqFeeFileLimit);
     if(!bytes.length) throw new I(400,'文件为空');
     if(extension==='webp') {
@@ -63,19 +66,31 @@ async function fqFeeFiles(request,env,user,url) {
   }
   if(url.pathname.startsWith('/api/files/')&&['GET','HEAD'].includes(request.method)) {
     let key;try{key=decodeURIComponent(url.pathname.slice('/api/files/'.length));}catch{throw new I(400,'文件键无效');}
-    const parsed=fqFeeKey(key);
+    const parsed=fqFeeKey(key),storage=fqFileStorage(env.FILES);
+    let object=null;
     if(parsed.collect) {
       if(!await fqFeeCollectAllowed(env,user)) throw new I(403,'没有收款码访问权限');
       const value=await env.DB.prepare("SELECT value FROM meta WHERE key='fee:collect'").first(),collect=value?JSON.parse(value.value):{};
       if(![collect.wechat?.key,collect.alipay?.key].includes(key)) throw new I(404,'收款码已更换或未配置');
     }else {
-      const bill=await ue(env,'feeBills',parsed.billId);
+      const context=await de(env,user),bill=await ue(env,'feeBills',parsed.billId);
       if(!bill||bill.studentId!==parsed.studentId) throw new I(404,'费用单不存在');
-      if(!fqFeeVisible(await de(env,user),bill)) throw new I(403,'没有这张费用单的文件访问权限');
+      if(!fqFeeVisible(context,bill)) throw new I(403,'没有这张费用单的文件访问权限');
+      const referenced=(bill.attachments||[]).some(item=>item?.key===key)||bill.paymentProof?.key===key||bill.disburseProof?.key===key;
+      if(!referenced) {
+        if(!(fqFeeManage(context,bill)&&['draft','sent'].includes(bill.status))) throw new I(404,'文件不存在或已从费用单移除');
+        const head=await fqFileObject(storage,key,'head');
+        if(!head) throw new I(404,'文件不存在或已从费用单移除');
+        const meta=Object.fromEntries(Object.entries(head.customMetadata||{}).map(([k,v])=>[k.toLowerCase(),v]));
+        if(meta.uploadedby!==user.id||meta.purpose!=='attachment') throw new I(404,'文件不存在或已从费用单移除');
+        if(request.method==='HEAD') object=head;
+      }
     }
-    const object=await fqFileObject(fqFileStorage(env.FILES),key,request.method==='HEAD'?'head':'get'),info=fqFeeFileInfo(object);
+    if(!object) object=await fqFileObject(storage,key,request.method==='HEAD'?'head':'get');
+    let info;
+    try{info=fqFeeFileInfo(object);}catch(err){object?.body?.cancel?.().catch?.(()=>{});throw err;}
     const name=encodeURIComponent(info.name).replace(/[!'()*]/g,v=>'%'+v.charCodeAt(0).toString(16).toUpperCase());
-    return Te(new Response(request.method==='HEAD'?null:object.body,{headers:{'Content-Type':info.type,'Content-Length':String(info.size),'Content-Disposition':`attachment; filename="download"; filename*=UTF-8''${name}`,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}}));
+    return Te(new Response(request.method==='HEAD'?null:object.body,{headers:{'Content-Type':info.type,'Content-Length':String(info.size),'Content-Disposition':`attachment; filename="download.${info.extension}"; filename*=UTF-8''${name}`,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}}));
   }
   throw new I(405,'不支持的文件操作');
 }

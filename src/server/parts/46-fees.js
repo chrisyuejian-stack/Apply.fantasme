@@ -76,7 +76,7 @@ async function fqFeeCollect(env,user,request) {
 async function fqFees(request,env,user,url) {
   const tail=url.pathname.slice('/api/fees'.length);
   if(tail==='/collect') return fqFeeCollect(env,user,request);
-  const match=tail.match(/^\/([A-Za-z0-9_-]{2,80})(?:\/(send|cancel|claim|confirm|reject|disburse))?$/);
+  const match=tail.match(/^\/([A-Za-z0-9_-]{2,80})(?:\/(send|cancel|claim|confirm|unconfirm|reject|disburse))?$/);
   if(tail!==''&&!match) throw new I(404,'费用单接口不存在');
   if((tail===''&&request.method!=='POST')||(match&&!((!match[2]&&request.method==='PATCH')||(match[2]&&request.method==='POST')))) throw new I(405,'不支持的操作');
   const input=await X(request);
@@ -101,25 +101,32 @@ async function fqFees(request,env,user,url) {
     if(!bill.title||!bill.items.length) throw new I(400,'请填写标题与费用明细');
   } else {
     if(action==='claim'?(user.role!=='student'||user.studentId!==bill.studentId):!fqFeeManage(context,bill)) throw new I(403,'没有执行此操作的权限');
-    const expected={send:'draft',cancel:['draft','sent'],claim:'sent',confirm:['sent','claimed'],reject:'claimed',disburse:'confirmed'}[action];
+    if(action==='unconfirm'&&user.role!=='supervisor') throw new I(403,'只有主管可以撤销收款确认');
+    const expected={send:'draft',cancel:['draft','sent'],claim:['sent','claimed'],confirm:['sent','claimed'],unconfirm:'confirmed',reject:'claimed',disburse:['confirmed','disbursed']}[action];
     if(!(Array.isArray(expected)?expected.includes(bill.status):bill.status===expected)) throw new I(409,'不允许的费用单状态变化');
     if(action==='claim') {
       if(user.role!=='student'||user.studentId!==bill.studentId) throw new I(403,'只有本人学生可以确认已付款');
+      if(bill.status==='claimed'&&input.paymentProof==null) throw new I(400,'补充或更换付款凭证时请上传截图');
       if(input.paymentProof!=null) bill.paymentProof=await fqFeeReference(env,input.paymentProof.key,bill,'payment');
-      else bill.paymentProof=null;
-      bill.status='claimed';bill.claimedAt=j();
+      bill.status='claimed';bill.claimedAt=bill.claimedAt||j();
     } else {
       if(!fqFeeManage(context,bill)) throw new I(403,'没有管理权限');
       if(action==='send') {bill.status='sent';bill.sentAt=j();}
       if(action==='cancel') {bill.status='cancelled';bill.cancelledAt=j();}
       if(action==='confirm') {
         if(bill.status==='sent'&&user.role!=='supervisor') throw new I(403,'只有主管可以直接将待付款费用单标记为已付款');
-        bill.status='confirmed';bill.confirmedAt=j();bill.confirmedBy=user.id;
+        bill.status='confirmed';bill.confirmedAt=j();bill.confirmedBy=user.id;bill.lastReject=null;
       }
-      if(action==='reject') {note=fqFeeText(input.reason,500,true);bill.status='sent';bill.lastReject={at:j(),by:user.id,reason:note};}
+      if(action==='unconfirm') {
+        if(input._base!==bill.updatedAt) throw new I(409,'费用单已更新，请刷新');
+        note=fqFeeText(input.reason,500,true);
+        bill.status=bill.claimedAt?'claimed':'sent';bill.confirmedAt=null;bill.confirmedBy=null;
+      }
+      if(action==='reject') {note=fqFeeText(input.reason,500,true);bill.status='sent';bill.claimedAt=null;bill.lastReject={at:j(),by:user.id,reason:note};}
       if(action==='disburse') {
-        bill.disburseProof=input.disburseProof==null?null:await fqFeeReference(env,input.disburseProof.key,bill,'disburse');
-        bill.status='disbursed';bill.disbursedAt=j();bill.disbursedBy=user.id;
+        if(bill.status==='disbursed'&&input.disburseProof==null) throw new I(400,'补充或更换代缴凭证时请上传凭证文件');
+        if(input.disburseProof!=null) bill.disburseProof=await fqFeeReference(env,input.disburseProof.key,bill,'disburse');
+        bill.status='disbursed';bill.disbursedAt=bill.disbursedAt||j();bill.disbursedBy=bill.disbursedBy||user.id;
       }
     }
   }
@@ -131,5 +138,5 @@ async function fqFees(request,env,user,url) {
       try{await fqFeeSave(env,null,bill,student.data);break;}catch(error){if(error instanceof I&&error.status===409&&attempt<15)continue;throw error;}
     }
   } else await fqFeeSave(env,original.data,bill,student.data);
-  return D({record:bill});
+  return D({record:Be(context,'feeBills',bill)});
 }

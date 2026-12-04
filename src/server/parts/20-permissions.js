@@ -32,7 +32,13 @@ var $e = (t, e) => t.visible.has(e),
 function Be(t, e, i, n = {}) {
   let o = t.user,
     r = o.role === "student";
-  if (e === "feeBills") return fqFeeVisible(t,i) ? i : null;
+  if (e === "feeBills") {
+    if (!fqFeeVisible(t, i)) return null;
+    if (!r) return i;
+    const redacted = Z(i, ["history", "createdBy", "confirmedBy", "disbursedBy"]);
+    if (redacted.lastReject && typeof redacted.lastReject === "object") redacted.lastReject = { at: redacted.lastReject.at, reason: redacted.lastReject.reason };
+    return redacted;
+  }
   if (e === "boardTasks") return fqBoardVisible(t,i) ? i : null;
   if (e === "templates") return ve(o) ? i : null;
   let s = e === "students" ? i.id : i.studentId;
@@ -62,7 +68,12 @@ function Be(t, e, i, n = {}) {
     case "reviews":
       return i.stage === "student" ? i : null;
     case "recommenders":
-      return Z(i, ["note"]);
+      {
+        let a = Z(i, ["note"]);
+        return n.lockedRecs?.has(i.id) ? Object.assign({}, a, {
+          _locked: !0
+        }) : a;
+      }
     case "activity":
       return i.studentVisible ? i : null;
     default:
@@ -82,7 +93,7 @@ function Nt(t, e) {
   if (ve(i)) return e.filter(s => s.role !== "student" || $e(t, s.studentId)).map(s => s.id === i.id ? s : n(s));
   let o = t.byId[i.studentId] || {},
     r = new Set([i.id, o.advisorId, ...(o.writerIds || [])]);
-  return e.filter(s => r.has(s.id)).map(s => s.id === i.id ? s : n(s));
+  return e.filter(s => r.has(s.id) || s.role === "supervisor").map(s => s.id === i.id ? s : n(s));
 }
 var zt = ["title", "type", "submissionId", "applicationIds", "writerId", "dueDate", "brief", "wordLimit", "needStudentConfirm", "archived", "workflowMode", "parentDocumentId"],
   xt = (t, e) => JSON.stringify(t ?? null) === JSON.stringify(e ?? null),
@@ -192,8 +203,9 @@ async function Qe(t, e, i, n, o, r, files) {
     case "recommenders": {
       if (!p && (!f || (n && n.fromIntake !== true))) return a('只能编辑自己通过采集表创建的推荐人');
       if (n && (i === 'delete' || f) && await r('refRequestsOf', n.id)) throw new I(409, '该推荐人已有推荐信请求，请先处理关联请求');
-      if (p) return {ok: true, record: o};
-      return {ok: true, record: i === 'delete' ? null : {...o, fromIntake: true, note: n?.note || ''}};
+      const clean = o ? Z(o, ['_locked']) : o;
+      if (p) return {ok: true, record: clean};
+      return {ok: true, record: i === 'delete' ? null : {...clean, fromIntake: true, note: n?.note || ''}};
     }
     case "activity":
       return i === "delete" || n ? a("\u52A8\u6001\u8BB0\u5F55\u4E0D\u80FD\u4FEE\u6539") : $e(t, d) ? {

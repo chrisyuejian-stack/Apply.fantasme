@@ -74,8 +74,16 @@ async function Vn(t, e, i) {
   if (!n) throw new I(404, "\u5B66\u751F\u4E0D\u5B58\u5728\u6216\u5DF2\u5220\u9664");
   let o = (await t.DB.prepare("SELECT tbl, COUNT(*) AS n FROM records WHERE student_id = ? AND tbl NOT GLOB '__imp:*' GROUP BY tbl").bind(i).all()).results,
     r = (await t.DB.prepare("SELECT id FROM users WHERE role = 'student' AND student_id = ?").bind(i).all()).results.map(s => s.id);
-  return await t.DB.batch([t.DB.prepare("DELETE FROM records WHERE student_id = ?").bind(i), t.DB.prepare("DELETE FROM records WHERE tbl = 'students' AND id = ?").bind(i), ...r.map(s => t.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(s)), t.DB.prepare("DELETE FROM users WHERE role = 'student' AND student_id = ?").bind(i)]), await N(t, e.id, "student-purge", "students", i, `${n.name || ""}\uFF1A` + o.map(s => `${s.tbl} ${s.n}`).join("\uFF0C") + (r.length ? `\uFF0C\u5B66\u751F\u8D26\u53F7 ${r.length}` : "")), D({
+  await t.DB.batch([t.DB.prepare("DELETE FROM records WHERE student_id = ?").bind(i), t.DB.prepare("DELETE FROM records WHERE tbl = 'students' AND id = ?").bind(i), ...r.map(s => t.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(s)), t.DB.prepare("DELETE FROM users WHERE role = 'student' AND student_id = ?").bind(i)]);
+  let f = await fqDeleteStudentDocFiles(t, i),
+    fDetail = f.skipped ? "" : (f.deleted || f.failed ? `\uFF0C\u6587\u4E66\u6587\u4EF6 ${f.deleted}` + (f.failed ? `\uFF08\u5931\u8D25 ${f.failed}\uFF09` : "") : "");
+  return await N(t, e.id, "student-purge", "students", i, `${n.name || ""}\uFF1A` + o.map(s => `${s.tbl} ${s.n}`).join("\uFF0C") + (r.length ? `\uFF0C\u5B66\u751F\u8D26\u53F7 ${r.length}` : "") + fDetail), D(f.skipped ? {
     ok: !0
+  } : {
+    ok: !0,
+    filesDeleted: f.deleted,
+    filesFailed: f.failed,
+    filesTruncated: f.truncated
   });
 }
 async function N(t, e, i, n = "", o = "", r = "") {
