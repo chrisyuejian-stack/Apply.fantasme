@@ -1,6 +1,6 @@
 async function fqDocumentAction(req, env, user, id, action) {
   const bodyText = await req.text();
-  if (bodyText.length > 40000) throw new I(413, '内容过大');
+  if (bodyText.length > 180000) throw new I(413, '内容过大');
   let b; try { b = JSON.parse(bodyText); } catch { throw new I(400, '请求格式不正确'); }
   if (!b || typeof b !== 'object') throw new I(400, '请求格式不正确');
   const row = await env.DB.prepare("SELECT data FROM records WHERE tbl='documents' AND id=?").bind(id).first();
@@ -15,7 +15,7 @@ async function fqDocumentAction(req, env, user, id, action) {
     if (user.role !== 'supervisor') throw new I(403, '只有申请主管可以在审核阶段修改正文');
     if (!['drafting','revising','advisor_review','supervisor_review','student_review'].includes(doc.status)) throw new I(409, '定稿文书须先重新打开修改');
     const value = String(b.text || '').trim(), words = Ln(value);
-    if (!value || words < 1 || value.length > 20000 || words > 1000) throw new I(400, '正文须为 1–1000 words，且不超过 20000 字符');
+    if (!value || words < 1 || value.length > 100000 || words > 5000) throw new I(400, '正文须为 1–5000 words，且不超过 100000 字符');
     const old = doc.currentVersionId ? await ue(env, 'versions', doc.currentVersionId) : null;
     if (old && old.text === value) throw new I(400, '正文与当前版本相同');
     const count = await env.DB.prepare("SELECT MAX(CAST(json_extract(data,'$.no') AS INTEGER)) AS n FROM records WHERE tbl='versions' AND json_extract(data,'$.documentId')=?").bind(id).first();
@@ -35,17 +35,25 @@ async function fqDocumentAction(req, env, user, id, action) {
       const check = await Qe(ctx, 'reviews', 'put', null, record, (tbl,key)=>ue(env,tbl,key));
       if (!check.ok) throw new I(403,check.error);
     }
-    next.status = record.decision === 'changes' ? 'revising' : record.stage === 'advisor' ? 'supervisor_review' : record.stage === 'supervisor' && doc.needStudentConfirm ? 'student_review' : 'final';
+    const isFast = doc.workflowMode === 'fast' && doc.type !== 'ps';
+    next.status = record.decision === 'changes' ? 'revising'
+      : record.stage === 'advisor' ? (isFast ? (doc.needStudentConfirm ? 'student_review' : 'final') : 'supervisor_review')
+      : record.stage === 'supervisor' && doc.needStudentConfirm ? 'student_review' : 'final';
   }
   // All writes use the identical old document snapshot. A competing write
   // makes every statement a no-op. D1 batch executes them in one transaction.
-  const activity={id:'act-'+crypto.randomUUID(),studentId:doc.studentId,applicationId:null,userId:user.id,text:doc.title+(action==='revise'?'：主管修改正文，已保存新版本':action==='proxy-confirm'?'：主管代学生确认定稿':record.decision==='changes'?'：审核退回修改':next.status==='student_review'?'：主管审核通过，请学生确认':next.status==='final'?'：已确认定稿':'：顾问审核通过'),at:now,createdAt:now,updatedAt:now,studentVisible:doc.status==='student_review'||['student_review','final'].includes(next.status)};
-  const result = await env.DB.batch([
+  const isFastAdvisorApprove = action !== 'revise' && action !== 'proxy-confirm' && record.stage === 'advisor' && record.decision === 'approve' && doc.workflowMode === 'fast' && doc.type !== 'ps';
+  const activity={id:'act-'+crypto.randomUUID(),studentId:doc.studentId,applicationId:null,userId:user.id,text:doc.title+(action==='revise'?'：主管修改正文，已保存新版本':action==='proxy-confirm'?'：主管代学生确认定稿':record.decision==='changes'?'：审核退回修改':isFastAdvisorApprove?(next.status==='student_review'?'：顾问快速定稿，请学生确认':'：顾问快速定稿'):next.status==='student_review'?'：主管审核通过，请学生确认':next.status==='final'?'：已确认定稿':'：顾问审核通过'),at:now,createdAt:now,updatedAt:now,studentVisible:doc.status==='student_review'||['student_review','final'].includes(next.status)};
+  const stmts = [
     env.DB.prepare("INSERT INTO records(tbl,id,student_id,data,updated_at) SELECT 'activity',?,?,?,? WHERE EXISTS(SELECT 1 FROM records WHERE tbl='documents' AND id=? AND data=?)").bind(activity.id,doc.studentId,JSON.stringify(activity),now,id,row.data),
-    env.DB.prepare("INSERT INTO records(tbl,id,student_id,data,updated_at) SELECT ?,?,?,?,? WHERE EXISTS(SELECT 1 FROM records WHERE tbl='documents' AND id=? AND data=?)").bind(table,record.id,doc.studentId,JSON.stringify(record),now,id,row.data),
-    env.DB.prepare("UPDATE records SET data=?,updated_at=? WHERE tbl='documents' AND id=? AND data=?").bind(JSON.stringify(next),now,id,row.data)
-  ]);
-  if (result[2].meta.changes !== 1) throw new I(409,'文书已被其他人更新，请刷新后重试');
+    env.DB.prepare("INSERT INTO records(tbl,id,student_id,data,updated_at) SELECT ?,?,?,?,? WHERE EXISTS(SELECT 1 FROM records WHERE tbl='documents' AND id=? AND data=?)").bind(table,record.id,doc.studentId,JSON.stringify(record),now,id,row.data)
+  ];
+  if (next.status === 'final' && doc.status !== 'final') {
+    stmts.push(env.DB.prepare("UPDATE records SET data = json_set(data, '$.status', 'done', '$.doneAt', ?, '$.updatedAt', ?), updated_at = ? WHERE tbl = 'tasks' AND student_id = ? AND json_extract(data, '$.documentId') = ? AND json_extract(data, '$.status') NOT IN ('done', 'na') AND EXISTS(SELECT 1 FROM records WHERE tbl = 'documents' AND id = ? AND data = ?)").bind(now, now, now, doc.studentId, id, id, row.data));
+  }
+  stmts.push(env.DB.prepare("UPDATE records SET data=?,updated_at=? WHERE tbl='documents' AND id=? AND data=?").bind(JSON.stringify(next),now,id,row.data));
+  const result = await env.DB.batch(stmts);
+  if (result[result.length - 1].meta.changes !== 1) throw new I(409,'文书已被其他人更新，请刷新后重试');
   await N(env,user.id,'document-'+action,'documents',id, `${record.id} / ${doc.currentVersionId || ''}`);
   return D({ok:true,document:next,record});
 }

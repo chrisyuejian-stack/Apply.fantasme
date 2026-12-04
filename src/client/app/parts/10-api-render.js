@@ -578,10 +578,11 @@
       options: us
     })}\n    ${Le("majorId", "专业方向", t.majorId || "piano", "select", {
       options: cs()
-    })}${Le("currentSchool", "当前学校", t.currentSchool)}\n    ${de() ? `<div class="form-section">分配</div>${Le("advisorId", "负责顾问", t.advisorId || "", "select", {
+    })}${Le("currentSchool", "当前学校", t.currentSchool)}\n    ${de() || ne() ? `<div class="form-section">分配</div>${de() ? Le("advisorId", "负责顾问", t.advisorId || "", "select", {
       options: Ee(["advisor", "supervisor"]),
       required: !0
-    })}${Le("writerIds", "文书老师", t.writerIds || [], "checks", {
+    }) : ""}${Le("writerIds", "文书老师", t.writerIds || [], "checks", {
+      full: !de(),
       options: st.where("users", t => "writer" === t.role && t.active).map(t => [t.id, t.name])
     })}` : ""}\n    ${e ? `<div class="form-section">学生账号</div>${Le("createAccount", "同时开设学生账号（学生只能看自己的进度并确认文书）", !0, "check", {
       full: !0

@@ -4,7 +4,24 @@ async function $n(t, e, i, n, o, r) {
   let s = await de(e, i),
     fqOriginal = await e.DB.prepare("SELECT data FROM records WHERE tbl=? AND id=?").bind(n,o).first(),
     a = fqOriginal ? JSON.parse(fqOriginal.data) : null,
-    d = async (l, v) => l === "boardAssignee" ? fqBoardAssignee(e,v) : l === "refRequestsOf" ? !!(await e.DB.prepare("SELECT 1 FROM records WHERE tbl = 'refRequests' AND json_extract(data, '$.recommenderId') = ?").bind(v).first()) : ue(e, l, v);
+    d = async (l, v) => {
+      if (l === "boardAssignee") return fqBoardAssignee(e, v);
+      if (l === "refRequestsOf") return !!(await e.DB.prepare("SELECT 1 FROM records WHERE tbl = 'refRequests' AND json_extract(data, '$.recommenderId') = ?").bind(v).first());
+      if (l === "lastDocRejectStage") {
+        const row = await e.DB.prepare("SELECT json_extract(data, '$.stage') AS stage, json_extract(data, '$.decision') AS decision FROM records WHERE tbl = 'reviews' AND json_extract(data, '$.documentId') = ? AND json_extract(data, '$.decision') IN ('changes', 'approve') ORDER BY json_extract(data, '$.createdAt') DESC, id DESC LIMIT 1").bind(v).first();
+        return row?.decision === "changes" ? row.stage : null;
+      }
+      if (l === "validWriterIds") {
+        if (!Array.isArray(v)) throw new I(400, "文书老师列表格式无效");
+        const ids = [...new Set(v)];
+        if (!ids.length) return [];
+        const rows = (await e.DB.prepare("SELECT id FROM users WHERE role = 'writer' AND active = 1").all()).results;
+        const allowed = new Set(rows.map(x => x.id));
+        if (ids.some(id => typeof id !== "string" || !allowed.has(id))) throw new I(400, "文书老师选择无效或已停用");
+        return ids;
+      }
+      return ue(e, l, v);
+    };
   if (r === "DELETE") {
     if (!a) return D({
       ok: !0
@@ -50,8 +67,16 @@ async function $n(t, e, i, n, o, r) {
   if (n === 'boardTasks') {
     await fqBoardSave(e, fqOriginal.data, h);
   } else if (a) {
-    const saved = await e.DB.prepare("UPDATE records SET data=?,updated_at=? WHERE tbl=? AND id=? AND data=?").bind(JSON.stringify(h),h.updatedAt,n,o,fqOriginal.data).run();
-    if (!saved.meta.changes) throw new I(409,'记录已被更新，请刷新后重试');
+    if (n === 'documents' && h.status === 'final' && a.status !== 'final') {
+      const results = await e.DB.batch([
+        e.DB.prepare("UPDATE records SET data = json_set(data, '$.status', 'done', '$.doneAt', ?, '$.updatedAt', ?), updated_at = ? WHERE tbl = 'tasks' AND student_id = ? AND json_extract(data, '$.documentId') = ? AND json_extract(data, '$.status') NOT IN ('done', 'na') AND EXISTS(SELECT 1 FROM records WHERE tbl = 'documents' AND id = ? AND data = ?)").bind(h.updatedAt, h.updatedAt, h.updatedAt, h.studentId, h.id, o, fqOriginal.data),
+        e.DB.prepare("UPDATE records SET data=?,updated_at=? WHERE tbl=? AND id=? AND data=?").bind(JSON.stringify(h), h.updatedAt, n, o, fqOriginal.data)
+      ]);
+      if (!results[1].meta.changes) throw new I(409, '记录已被更新，请刷新后重试');
+    } else {
+      const saved = await e.DB.prepare("UPDATE records SET data=?,updated_at=? WHERE tbl=? AND id=? AND data=?").bind(JSON.stringify(h),h.updatedAt,n,o,fqOriginal.data).run();
+      if (!saved.meta.changes) throw new I(409,'记录已被更新，请刷新后重试');
+    }
   } else {
     try {
       let saved;

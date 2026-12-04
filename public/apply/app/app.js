@@ -102,7 +102,7 @@
     const e = String(t || "");
     return (e.match(/[A-Za-z0-9À-ÖØ-öø-ÿ]+(?:['’-][A-Za-z0-9À-ÖØ-öø-ÿ]+)*/g) || []).length + (e.match(/[㐀-鿿豈-﫿぀-ヿ가-힯]/g) || []).length;
   }
-  const x = 1e3;
+  const x = 5e3;
   function S(t) {
     const e = String(t || "").trim();
     return /^https?:\/\//i.test(e) ? e : "";
@@ -1733,7 +1733,7 @@
       const e = bt.sub(t.submissionId);
       return kt(e) ? `${It(e)}（${wt(e)} 共用）` : `${wt(e)} · ${It(e)}`;
     }
-    return Vt(t).map(ft).join("、") || "未关联院校";
+    return Vt(t).map(ft).join("、") || (t.parentDocumentId ? "派生文书" : "通用主稿（覆盖在申院校）");
   }
   function zt(t) {
     if ("final" !== t.status) return !1;
@@ -2696,10 +2696,11 @@
       options: us
     })}\n    ${Le("majorId", "专业方向", t.majorId || "piano", "select", {
       options: cs()
-    })}${Le("currentSchool", "当前学校", t.currentSchool)}\n    ${de() ? `<div class="form-section">分配</div>${Le("advisorId", "负责顾问", t.advisorId || "", "select", {
+    })}${Le("currentSchool", "当前学校", t.currentSchool)}\n    ${de() || ne() ? `<div class="form-section">分配</div>${de() ? Le("advisorId", "负责顾问", t.advisorId || "", "select", {
       options: Ee(["advisor", "supervisor"]),
       required: !0
-    })}${Le("writerIds", "文书老师", t.writerIds || [], "checks", {
+    }) : ""}${Le("writerIds", "文书老师", t.writerIds || [], "checks", {
+      full: !de(),
       options: st.where("users", t => "writer" === t.role && t.active).map(t => [t.id, t.name])
     })}` : ""}\n    ${e ? `<div class="form-section">学生账号</div>${Le("createAccount", "同时开设学生账号（学生只能看自己的进度并确认文书）", !0, "check", {
       full: !0
@@ -2747,7 +2748,7 @@
               currentSchool: e.currentSchool,
               status: "active",
               advisorId: de() ? e.advisorId : ae().id,
-              writerIds: de() && e.writerIds || [],
+              writerIds: (de() || ne()) && e.writerIds || [],
               intake: {
                 status: "not_started",
                 changes: []
@@ -2808,7 +2809,7 @@
             level: t.level,
             majorId: t.majorId,
             currentSchool: t.currentSchool
-          }), de() && (e.advisorId = t.advisorId, e.writerIds = t.writerIds || []), st.put("students", e), Vs();
+          }), de() && (e.advisorId = t.advisorId), (de() || ne()) && (e.writerIds = t.writerIds || []), st.put("students", e), Vs();
         }
       });
     },
@@ -3245,7 +3246,7 @@
           required: "revising" === e.status,
           rows: 2,
           placeholder: "revising" === e.status ? "说明如何回应了退回意见" : ""
-        })}\n      ${Le("submit", "保存后直接送顾问审核", !0, "check", {
+        })}\n      ${Le("submit", "revising" === e.status && "supervisor" === s?.stage ? "保存后直返主管复核" : "保存后直接送顾问审核", !0, "check", {
           full: !0
         })}</div>`,
         submitLabel: "保存版本",
@@ -3354,9 +3355,10 @@
         d = "advisor" === s ? ce.docAdvisorReview(e) : "supervisor" === s ? ce.docSupervisorReview(e) : ce.docStudentReview(e);
       if (!rs(e && d)) return;
       const n = st.get("versions", e.currentVersionId),
+        fqFast = "fast" === e.workflowMode && "ps" !== e.type,
         o = {
           approve: {
-            advisor: "通过，送主管定稿",
+            advisor: fqFast ? (e.needStudentConfirm ? "快速定稿，发给学生确认" : "快速定稿") : "通过，送主管定稿",
             supervisor: e.needStudentConfirm ? "定稿，发给学生确认" : "定稿",
             student: "确认定稿"
           },
@@ -3421,6 +3423,91 @@
         versions: [],
         feedback: []
       });
+    },
+    "doc-derive"(t) {
+      const src = bt.doc(t.dataset.id);
+      if (!rs(src && ce.manage(src.studentId))) return;
+      const derivedType = "ps" === src.type ? "supplemental" : src.type;
+      js({
+        studentId: src.studentId,
+        type: derivedType,
+        title: src.title + "（单校变体）",
+        submissionId: null,
+        applicationIds: [],
+        writerId: src.writerId,
+        dueDate: src.dueDate || "",
+        wordLimit: src.wordLimit || "",
+        needStudentConfirm: !!src.needStudentConfirm,
+        workflowMode: "ps" === derivedType ? "standard" : (src.workflowMode || (["cv", "artist_statement", "other"].includes(derivedType) ? "fast" : "standard")),
+        parentDocumentId: src.id,
+        brief: src.brief ? `基于主稿《${src.title}》定制修改：\n` + src.brief : `基于主稿《${src.title}》定制修改`
+      }, !1);
+    },
+    "mat-import-intake"(t) {
+      const sid = t.dataset.sid, stu = bt.student(sid);
+      if (!rs(stu && ce.manage(sid))) return;
+      const s11 = ve.find(x => "s11" === x.id)?.checklist;
+      const rows = s11?.rows || [], files = stu.profile?.files || {};
+      const kindMap = ["passport", "transcript", "language", "cv", "repertoire_list", "video", "certificate", "other"];
+      const existing = bt.matsOf(sid);
+      let added = 0, skipped = 0;
+      rows.forEach((label, idx) => {
+        const entry = files[idx] || {};
+        if ("na" === entry.status) return;
+        const hasInfo = "provided" === entry.status || "pending" === entry.status || entry.fileName || entry.link || entry.note;
+        if (!hasInfo) return;
+        const kind = kindMap[idx] || "other";
+        const title = entry.fileName?.trim() || label;
+        const dup = existing.some(m => m.sourceIntakeIdx === idx || (m.kind === kind && m.title === title));
+        if (dup) { skipped++; return; }
+        const validLink = S(entry.link || "");
+        const rec = st.put("materials", {
+          id: i("m"),
+          studentId: sid,
+          title,
+          kind,
+          applicationIds: [],
+          roundIds: [],
+          status: validLink ? "review" : "collecting",
+          note: entry.note || ("provided" === entry.status && !validLink ? "采集表已勾选提供，待补链接" : ""),
+          sourceIntakeIdx: idx,
+          versions: validLink ? [{ no: 1, link: validLink, fileName: entry.fileName || label, note: "从采集表导入", by: ae().id, at: d() }] : [],
+          feedback: []
+        });
+        existing.push(rec);
+        added++;
+      });
+      if (added) Jt(sid, null, `从采集表导入 ${added} 项申请材料`, !1);
+      Ae(added ? `已导入 ${added} 项材料${skipped ? `（跳过 ${skipped} 项已有材料）` : ""}` : skipped ? `采集表材料均已导入（${skipped} 项）` : "采集表附件目录暂无可导入项");
+      Vs();
+    },
+    "ref-matrix-cell"(t) {
+      const rec = st.get("recommenders", t.dataset.rec), target = t.dataset.target;
+      if (!rs(rec && target && ce.manage(rec.studentId))) return;
+      const existing = st.where("refRequests", r => r.recommenderId === rec.id && r.target === target)[0];
+      const order = ["not_invited", "invited", "submitted"];
+      if (!existing) {
+        const subId = target.startsWith("sub:") ? target.slice(4) : "";
+        const appId = target.startsWith("app:") ? target.slice(4) : "";
+        const due = subId ? Ct(subId) : appId ? (St(bt.app(appId))[0]?.deadline?.date || "") : "";
+        st.put("refRequests", {
+          id: i("rq"),
+          recommenderId: rec.id,
+          studentId: rec.studentId,
+          target,
+          status: "not_invited",
+          invitedAt: "",
+          dueAt: due || ""
+        });
+        Ae(`已建立 ${rec.name} 的推荐信请求`);
+      } else {
+        const nextSt = order[(order.indexOf(existing.status) + 1) % order.length];
+        st.patch("refRequests", existing.id, {
+          status: nextSt,
+          invitedAt: existing.invitedAt || ("not_invited" !== nextSt ? l() : "")
+        });
+      }
+      Vs();
     },
     "mat-edit"(t) {
       const e = st.get("materials", t.dataset.id);
@@ -3824,10 +3911,11 @@
             e.submissionId = a;
             const d = bt.sub(a);
             e.needsAdd = kt(d) && xt(d), e.addedAt = "";
-            for (const e of st.where("tasks", e => e.submissionId === s && e.applicationId === t.id)) st.patch("tasks", e.id, {
-              submissionId: a,
-              scopeKey: "sub:" + a
-            });
+            for (const e of st.where("tasks", e => e.submissionId === s && e.applicationId === t.id)) {
+              const patch = { submissionId: a, scopeKey: "sub:" + a };
+              if (e.semanticKey) patch.semanticKey = e.semanticKey.replace(/^sub:[^:]+:/, "sub:" + a + ":");
+              st.patch("tasks", e.id, patch);
+            }
           } else kt(a) || i.subName === a.name || st.patch("submissions", a.id, {
             name: i.subName
           });
@@ -3843,7 +3931,42 @@
       }
     });
   }
+  function fqTaskSemanticKey(item, sid) {
+    if (item?.semanticKey) return String(item.semanticKey);
+    const byTpl = { "tpl-docs": "docs", "tpl-account": "account", "tpl-ref": "ref", "tpl-submit": "submit", "tpl-received": "received", "tpl-rep": "rep", "tpl-teacher": "teacher", "tpl-upload": "upload", "tpl-live": "live", "tpl-offer": "offer" };
+    let intent = item?.templateId && byTpl[item.templateId] || "";
+    if (!intent) {
+      const s = String(item?.title || "");
+      if (/邀请.*推荐人|跟进.*推荐信/.test(s)) intent = "ref";
+      else if (/注册.*申请平台账号|注册.*账号并核对/.test(s)) intent = "account";
+      else if (/复核申请表|正式提交申请/.test(s)) intent = "submit";
+      else if (/确认学校已收到/.test(s)) intent = "received";
+      else if (/收集护照|护照.*成绩单|语言成绩单/.test(s)) intent = "docs";
+      else if (/确定.*曲目.*录制|确定本校曲目/.test(s)) intent = "rep";
+      else if (/专业老师审核.*(?:录像|作品)/.test(s)) intent = "teacher";
+      else if (/上传.*(?:录像|作品集)/.test(s)) intent = "upload";
+      else if (/准备现场.*考试|线上考试.*行程/.test(s)) intent = "live";
+      else if (/跟进录取结果|Offer\s*条件/.test(s)) intent = "offer";
+    }
+    if (!intent) return "";
+    let scope = item?.scopeKey || "";
+    if (!scope) {
+      if ("docs" === intent) scope = "stu:" + sid;
+      else if (["rep", "teacher", "upload", "live", "offer"].includes(intent)) {
+        scope = item?.applicationId ? "app:" + item.applicationId : item?.submissionId ? "sub:" + item.submissionId : "stu:" + sid;
+      } else {
+        let subId = item?.submissionId || null;
+        if (!subId && item?.applicationId) {
+          const parts = bt.app(item.applicationId)?.parts || [];
+          if (1 === parts.length && parts[0]?.submissionId) subId = parts[0].submissionId;
+        }
+        scope = subId ? "sub:" + subId : item?.applicationId ? "app:" + item.applicationId : "stu:" + sid;
+      }
+    }
+    return `${scope}:${intent}`;
+  }
   function gs(t) {
+    const todayStr = l();
     const e = function (t) {
         const e = t.studentId,
           s = bt.roundsOf(t.id),
@@ -3865,6 +3988,7 @@
               verified: !1
             };
           }(t).date || t.internalDeadline || "",
+          allStuTasks = bt.tasksOf(e),
           l = [];
         for (const s of st.all("templates").filter(t => !1 !== t.active)) {
           if ("media" === s.cond && !d) continue;
@@ -3875,13 +3999,15 @@
             scopeKey: "stu:" + e,
             ref: te(e) || o,
             done: bt.activeAppsOf(e).every(Ot),
-            ctx: "学生通用"
+            ctx: "学生通用",
+            prefix: ""
           });else if ("submission" === s.scope) for (const e of a) e.sub && ("shared" !== s.cond || kt(e.sub)) && v.push({
             scopeKey: "sub:" + e.sub.id,
             sub: e.sub,
             ref: Ct(e.sub.id) || o,
             done: xt(e.sub),
-            ctx: kt(e.sub) ? `${It(e.sub)}（${wt(e.sub)} 共用）` : `${ft(t)} · ${It(e.sub)}`
+            ctx: kt(e.sub) ? `${It(e.sub)}（${wt(e.sub)} 共用）` : `${ft(t)} · ${It(e.sub)}`,
+            prefix: kt(e.sub) ? It(e.sub) : `${ft(t)} · ${It(e.sub)}`
           });else {
             if ("shared" === s.cond && !a.some(t => kt(t.sub))) continue;
             const e = "media" === s.cond ? d?.deadline || o : "live" === s.cond && n?.date || o;
@@ -3889,36 +4015,59 @@
               scopeKey: "app:" + t.id,
               ref: e,
               done: Ot(t),
-              ctx: ft(t)
+              ctx: ft(t),
+              prefix: ft(t)
             });
           }
-          for (const e of v) {
-            if ("submission:submitted" === s.effect && e.sub && xt(e.sub)) continue;
-            if ("submission:received" === s.effect && e.sub && "received" === e.sub.status) continue;
+          for (const item of v) {
+            if ("submission:submitted" === s.effect && item.sub && xt(item.sub)) continue;
+            if ("submission:received" === s.effect && item.sub && "received" === item.sub.status) continue;
             if ("media" === s.cond && !i) continue;
-            if (e.done && m < 0 && "media" !== s.cond) continue;
-            const d = st.where("tasks", t => t.templateId === s.id && t.scopeKey === e.scopeKey)[0] || null;
-            let o = e.ref ? c(e.ref, m) : "",
-              v = !1,
-              h = "";
-            o && u(o) < 0 && (h = o, o = "", v = !0), l.push({
-              key: s.id + "|" + e.scopeKey,
+            if (item.done && m < 0 && "media" !== s.cond) continue;
+            const appId = item.scopeKey.startsWith("app:") || item.sub && !kt(item.sub) ? t.id : null;
+            const subId = item.sub ? item.sub.id : s.effect.startsWith("submission") && a[0]?.submissionId || null;
+            const semKey = fqTaskSemanticKey({ templateId: s.id, scopeKey: item.scopeKey, title: s.title, submissionId: subId, applicationId: appId }, e);
+            const existing = allStuTasks.find(x => (x.templateId === s.id && x.scopeKey === item.scopeKey) || (semKey && fqTaskSemanticKey(x, e) === semKey)) || null;
+            let deferReason = "";
+            if ("tpl-received" === s.id && item.sub && !xt(item.sub)) deferReason = "待提交后再跟进";
+            else if ("tpl-live" === s.id && !n?.date && d && !["passed", "submitted"].includes(d.status)) deferReason = "待预审通过或排期后";
+            else if ("tpl-offer" === s.id && !Ot(t) && (!t.outcome?.type || "pending" === t.outcome.type)) deferReason = "待提交申请后再跟进";
+            let due = item.ref ? c(item.ref, m) : "",
+              needsDate = !1,
+              oldDate = "";
+            due && u(due) < 0 && (oldDate = due, due = "", needsDate = !0);
+            const displayTitle = item.prefix && !s.title.startsWith(item.prefix) ? `${item.prefix} · ${s.title}` : s.title;
+            l.push({
+              key: s.id + "|" + item.scopeKey,
               tpl: s,
-              scopeKey: e.scopeKey,
-              ctx: e.ctx,
-              title: s.title,
-              dueDate: o,
-              needsDate: v,
-              oldDate: h,
-              applicationId: e.scopeKey.startsWith("app:") || e.sub && !kt(e.sub) ? t.id : null,
-              submissionId: e.sub ? e.sub.id : s.effect.startsWith("submission") && a[0]?.submissionId || null,
+              scopeKey: item.scopeKey,
+              semanticKey: semKey,
+              ctx: item.ctx,
+              ref: item.ref,
+              offset: m,
+              title: displayTitle,
+              dueDate: due,
+              needsDate,
+              oldDate,
+              deferReason,
+              applicationId: appId,
+              submissionId: subId,
               roundId: "media" === s.cond ? i?.id || null : "live" === s.cond && n?.id || null,
-              existing: d,
-              skipped: !d && (r = e.scopeKey, p = s.id, (Xt(r)?.skipTpl || []).includes(p))
+              existing,
+              skipped: !existing && (r = item.scopeKey, p = s.id, (Xt(r)?.skipTpl || []).includes(p))
             });
           }
         }
         var r, p;
+        // Spread past-due fallback dates across +2d, +4d, +6d... instead of collapsing all onto +7d
+        let spreadIdx = 0;
+        for (const item of l.filter(x => !x.existing && (x.needsDate || !x.dueDate)).sort((x, y) => x.offset - y.offset)) {
+          const days = Math.min(14, 2 + (item.deferReason || item.skipped ? 5 : spreadIdx * 2));
+          let fallback = c(todayStr, days);
+          if (item.ref && u(item.ref) >= 0 && $(fallback, item.ref) > 0) fallback = item.ref;
+          item.fallbackDate = fallback;
+          if (!item.deferReason && !item.skipped) spreadIdx++;
+        }
         return l;
       }(t),
       s = e.filter(t => !t.existing),
@@ -3926,16 +4075,17 @@
     for (const t of e) (d[t.ctx] ||= []).push(t);
     const n = t => {
       const e = t.existing ? "disabled" : "",
-        s = t.existing || t.skipped ? "" : "checked",
-        i = t.existing ? `<span class="pill ok plain">已有：${a(X(q, t.existing.status))}</span>` : t.skipped ? '<span class="pill plain">之前已跳过</span>' : "",
-        d = t.existing ? "" : t.needsDate ? `<span class="pill warn plain">模板日期 ${p(t.oldDate)} 已过，将暂定为 ${p(c(l(), 7))}，生成后请确认</span>` : t.dueDate ? `<span class="small">${p(t.dueDate)}</span>` : `<span class="pill warn plain">无截止日期可参考，将暂定为 ${p(c(l(), 7))}</span>`,
+        s = t.existing || t.skipped || t.deferReason ? "" : "checked",
+        i = t.existing ? `<span class="pill ok plain">已有：${a(X(q, t.existing.status))}</span>` : t.deferReason ? `<span class="pill plain">${a(t.deferReason)}</span>` : t.skipped ? '<span class="pill plain">之前已跳过</span>' : "",
+        fb = t.fallbackDate || c(l(), 7),
+        d = t.existing ? "" : t.needsDate ? `<span class="pill warn plain">模板日期 ${p(t.oldDate)} 已过，将错峰暂定为 ${p(fb)}</span>` : t.dueDate ? `<span class="small">${p(t.dueDate)}</span>` : `<span class="pill warn plain">无截止日期可参考，将暂定为 ${p(fb)}</span>`,
         n = (t.tpl.after || []).map(t => st.get("templates", t)?.title).filter(Boolean);
       return `<label class="req ${t.existing ? "off" : ""}" style="display:flex;gap:10px;align-items:flex-start;padding:9px 12px;cursor:${t.existing ? "default" : "pointer"}"><input type="checkbox" name="keys" value="${a(t.key)}" ${s} ${e} style="margin-top:3px"><div style="flex:1"><div class="row"><b class="small">${a(t.title)}</b>${i}</div><div class="row tiny muted2 mt8" style="margin-top:3px">${d}${n.length ? " · 前置：" + a(n.join("、")) : ""}</div></div></label>`;
     };
     if (!e.length) return Ae("按当前模板，本校没有需要补充的任务"), void Vs();
     Oe({
       title: "按模板补充任务",
-      sub: `${yt(t)} · 已有的不会重复；没勾选的会记为“跳过”，以后不再默认勾选`,
+      sub: `${yt(t)} · 已有的（含模板/AI/手工同类任务）不会重复；后期阶段任务默认不勾选，可按需开启`,
       wide: !0,
       submitLabel: s.length ? "生成勾选的任务" : "关闭",
       cancelLabel: "稍后再说",
@@ -3949,9 +4099,10 @@
             for (const t of e) {
               if (t.existing) continue;
               if (!s.includes(t.key)) {
-                Qt(t.scopeKey, t.tpl.id);
+                if (!t.deferReason) Qt(t.scopeKey, t.tpl.id);
                 continue;
               }
+              const fb = t.fallbackDate || c(l(), 7);
               const e = st.put("tasks", {
                 id: i("t"),
                 studentId: a,
@@ -3961,14 +4112,15 @@
                 title: t.title,
                 category: t.tpl.category,
                 assigneeId: d?.advisorId || null,
-                dueDate: t.dueDate || c(l(), 7),
+                dueDate: t.dueDate || fb,
                 status: "todo",
                 blocked: !1,
                 blockedReason: "",
-                note: t.needsDate ? `模板日期 ${p(t.oldDate)} 已过，暂定为一周后，请确认` : t.dueDate ? "" : "没有可参考的截止日期，暂定为一周后，请确认",
+                note: t.needsDate ? `模板日期 ${p(t.oldDate)} 已过，已错峰暂定为 ${p(fb)}，请确认` : t.dueDate ? "" : `没有可参考的截止日期，暂定为 ${p(fb)}，请确认`,
                 effect: t.tpl.effect || "",
                 templateId: t.tpl.id,
                 scopeKey: t.scopeKey,
+                semanticKey: t.semanticKey || "",
                 dependsOn: [],
                 createdBy: se.user?.id
               });
@@ -3985,12 +4137,15 @@
             }
             return n;
           }(bt.app(t.id), e, a),
-          n = d.filter(t => /暂定为一周后/.test(t.note || "")).length;
-        Ae(d.length ? `已生成 ${d.length} 项任务${n ? `，其中 ${n} 项为暂定日期（一周后），请确认` : ""}` : "没有生成新任务"), location.hash.endsWith("/requirements") ? Rs("#/app/" + t.id) : Vs();
+          n = d.filter(t => /暂定为/.test(t.note || "")).length;
+        Ae(d.length ? `已生成 ${d.length} 项任务${n ? `，其中 ${n} 项为错峰暂定日期，请确认` : ""}` : "没有生成新任务"), location.hash.endsWith("/requirements") ? Rs("#/app/" + t.id) : Vs();
       }
     });
   }
   function ys(t) {
+    const directSup = "revising" === t.status && "supervisor" === Gt(t)?.stage;
+    const nextStatus = directSup ? "supervisor_review" : "advisor_review";
+    const label = directSup ? "直返主管复核" : "送顾问审核";
     st.put("reviews", {
       id: i("r"),
       documentId: t.id,
@@ -4001,8 +4156,8 @@
       decision: "submit",
       comment: ""
     }), st.patch("documents", t.id, {
-      status: "advisor_review"
-    }), Jt(t.studentId, null, `${t.title} V${st.get("versions", t.currentVersionId)?.no} 送顾问审核`, !1), Ae("已送顾问审核");
+      status: nextStatus
+    }), Jt(t.studentId, null, `${t.title} V${st.get("versions", t.currentVersionId)?.no} ${label}`, !1), Ae("已" + label);
   }
   function ks(t) {
     const e = !t.id;
@@ -4166,6 +4321,7 @@
     const s = !t.id,
       d = ce.students().filter(t => ce.manage(t.id) && "active" === t.status),
       n = t => st.where("submissions", e => e.studentId === t && bt.appsOfSub(e.id).length).sort((t, e) => kt(e) - kt(t)),
+      defMode = t.workflowMode || (["cv", "artist_statement", "other"].includes(t.type) ? "fast" : "standard"),
       o = s => `<div class="form-grid">\n    ${e ? Le("studentId", "学生", s, "select", {
         options: d.map(t => [t.id, t.name]),
         attrs: 'data-act="doc-student-change"'
@@ -4174,31 +4330,36 @@
         hint: '<span id="docTypeHint">' + a(F[t.type]?.hint || "") + "</span>"
       })}${Le("title", "标题", t.title, "text", {
         placeholder: "留空则使用类型名称"
-      })}\n    <div class="form-section">用于（二选一）</div>\n    ${Le("submissionId", "随某个平台提交（如 UCAS 的 PS、Jacobs 补充申请里的文书）", t.submissionId || "", "select", {
+      })}\n    <div class="form-section">用于（不选平台与院校 = 学生级通用主稿）</div>\n    ${Le("submissionId", "随某个平台提交（如 UCAS 的 PS、Jacobs 补充申请里的文书）", t.submissionId || "", "select", {
         full: !0,
-        options: [["", "不指定平台"]].concat(n(s).map(t => [t.id, `${It(t)}（${kt(t) ? "共用：" : ""}${wt(t)}）`]))
-      })}\n    ${Le("applicationIds", "或：指定院校（如现场考试携带的 CV、某校的 Programme Note）", t.applicationIds || [], "checks", {
+        options: [["", "不指定平台（留空可建通用主稿或指定院校）"]].concat(n(s).map(t => [t.id, `${It(t)}（${kt(t) ? "共用：" : ""}${wt(t)}）`]))
+      })}\n    ${Le("applicationIds", "或：指定院校（都不选则为通用主稿，可后续派生单校变体）", t.applicationIds || [], "checks", {
         full: !0,
         options: bt.activeAppsOf(s).map(t => [t.id, yt(t)])
-      })}\n    <div class="form-section">分工与要求</div>\n    ${Le("writerId", "文书老师", t.writerId || "", "select", {
+      })}\n    ${Le("parentDocumentId", "派生自通用主稿（可选）", t.parentDocumentId || "", "select", {
+        full: !0,
+        options: [["", "无（独立文书或主稿）"]].concat(bt.docsOf(s).filter(x => x.id !== t.id && !x.archived).map(x => [x.id, `${x.title}（${Ut(x)}）`]))
+      })}\n    <div class="form-section">分工、审核通道与要求</div>\n    ${Le("writerId", "文书老师", t.writerId || "", "select", {
         options: Ee(["writer"]),
         required: !0
-      })}${Le("dueDate", "内部截止", t.dueDate, "date")}\n    ${Le("wordLimit", "字数 / 篇幅", t.wordLimit, "text", {
+      })}${Le("dueDate", "内部截止", t.dueDate, "date")}\n    ${Le("workflowMode", "审核通道", defMode, "select", {
+        options: [["standard", "标准流程（顾问审 → 主管定稿）"], ["fast", "快速通道（顾问一键定稿，限非 PS 文书）"]],
+        hint: "简历 CV、作品说明等简易材料可用快速通道；Personal Statement 主文书固定走标准流程"
+      })}${Le("wordLimit", "字数 / 篇幅", t.wordLimit, "text", {
         placeholder: "如 4000 字符 / 500 词"
-      })}${Le("needStudentConfirm", "主管定稿后需要学生确认", t.needStudentConfirm, "check")}\n    ${Le("brief", "写作要求", t.brief, "textarea", {
+      })}\n    ${Le("needStudentConfirm", "定稿后需要学生确认", t.needStudentConfirm, "check", {
+        full: !0
+      })}\n    ${Le("brief", "写作要求", t.brief, "textarea", {
         full: !0
       })}</div>`;
     Oe({
       title: s ? "新建文书" : "编辑文书立项",
-      sub: s ? "通过 UCAS / Common App 申请的学校，Personal Statement 随平台只建一份；UCAS Conservatoires 与 UCAS Undergraduate 是两个系统，各需一份" : t.title,
+      sub: s ? "支持建「学生级通用主稿」（不选平台与院校），再派生单校变体；UCAS / Common App 的 PS 随平台只建一份" : t.title,
       wide: !0,
       body: `<div id="docFormBody">${o(t.studentId)}</div>`,
       submitLabel: s ? "创建" : "保存",
       onSubmit: e => {
         const a = e.studentId;
-        if (!e.submissionId && !(e.applicationIds || []).length) return Ae("请选择文书用于哪个平台或哪些院校", {
-          error: !0
-        }), !1;
         if (e.submissionId && (e.applicationIds || []).length) return Ae("“共用平台”与“指定院校”只能选一种", {
           error: !0
         }), !1;
@@ -4218,12 +4379,15 @@
           }), !1;
         }
         var d, n, o;
+        const wfMode = "ps" === e.type ? "standard" : (e.workflowMode === "fast" ? "fast" : "standard");
         Object.assign(t, {
           studentId: a,
           type: e.type,
           title: e.title || F[e.type].label,
           submissionId: e.submissionId || null,
           applicationIds: e.submissionId ? [] : e.applicationIds || [],
+          parentDocumentId: e.parentDocumentId || null,
+          workflowMode: wfMode,
           writerId: e.writerId,
           dueDate: e.dueDate,
           wordLimit: e.wordLimit,
@@ -4241,7 +4405,7 @@
     const e = !t.id;
     Oe({
       title: e ? "登记文件" : "编辑文件",
-      sub: bt.student(t.studentId)?.name + " · 文件放在网盘，这里登记链接",
+      sub: bt.student(t.studentId)?.name + " · 状态为「收集中」时可先建占位条目，稍后再补网盘链接",
       body: `<div class="form-grid">\n    ${Le("title", "名称", t.title, "text", {
         required: !0
       })}${Le("kind", "类型", t.kind, "select", {
@@ -4252,10 +4416,9 @@
       })}\n    ${Le("roundIds", "对应考试轮次", t.roundIds || [], "checks", {
         full: !0,
         options: st.where("rounds", e => e.studentId === t.studentId && L[e.kind]?.media).map(t => [t.id, ft(bt.app(t.applicationId)) + " · " + X(L, t.kind)])
-      })}\n    ${e ? Le("link", "网盘链接（V1）", "", "url", {
-        required: !0,
+      })}\n    ${e ? Le("link", "网盘链接（V1，收集中可留空）", "", "url", {
         full: !0,
-        placeholder: "https://"
+        placeholder: "https://（状态为“收集中”时可先留空）"
       }) + Le("fileName", "文件名", "") : ""}\n    ${Le("status", "状态", t.status, "select", {
         options: Te(G)
       })}${Le("note", "备注", t.note, "text", {
@@ -4263,6 +4426,10 @@
       })}</div>`,
       footExtra: e ? "" : `<button type="button" class="btn sm danger" data-act="mat-archive" data-id="${t.id}">归档</button>`,
       onSubmit: s => {
+        const cleanLink = S(s.link || "");
+        if (e && ((s.link && !cleanLink) || ("collecting" !== s.status && !cleanLink))) {
+          return Ae(s.link ? "请填写以 http:// 或 https:// 开头的有效网盘链接" : "非「收集中」状态请填写以 http:// 或 https:// 开头的网盘链接", { error: !0 }), !1;
+        }
         Object.assign(t, {
           title: s.title,
           kind: s.kind,
@@ -4270,14 +4437,14 @@
           roundIds: s.roundIds || [],
           status: s.status,
           note: s.note
-        }), e && (t.id = i("m"), t.versions = [{
+        }), e && (t.id = i("m"), t.versions = cleanLink ? [{
           no: 1,
-          link: s.link,
+          link: cleanLink,
           fileName: s.fileName,
           note: "",
           by: ae().id,
           at: d()
-        }], t.feedback = []), st.put("materials", t), e && Jt(t.studentId, t.applicationIds[0], `登记文件：${t.title}`, !1), Vs();
+        }] : [], t.feedback = []), st.put("materials", t), e && Jt(t.studentId, t.applicationIds[0], `登记文件：${t.title}`, !1), Vs();
       }
     });
   }
@@ -4767,16 +4934,17 @@
                 }).join(""),
                 r = o.map(t => {
                   const s = st.where("documents", e => e.submissionId === t.id && !e.archived),
-                    i = st.where("refRequests", e => e.target === "sub:" + t.id),
+                    subAppIds = new Set(bt.appsOfSub(t.id).map(x => "app:" + x.id)),
+                    i = st.where("refRequests", e => e.target === "sub:" + t.id || subAppIds.has(e.target)),
                     d = Ct(t.id);
                   return `<div class="card"><div class="row between"><div><div class="card-title">${a(It(t))}</div><div class="card-meta">${kt(t) ? "共用：" : ""}${a(wt(t))}${d && !xt(t) ? ` · 最早截止 <span class="${h(d, 14)}">${p(d)}</span>` : ""}</div></div>${Q(_, t.status)}</div>\n      <div class="card-meta mt8">${t.submittedAt ? "提交 " + p(t.submittedAt) : "尚未提交"}${t.receivedAt ? " · 学校确认 " + p(t.receivedAt) : ""}${t.ref ? " · 编号 " + a(t.ref) : ""}${t.note ? " · " + a(t.note) : ""}</div>\n      ${s.length || i.length ? `<div class="card-meta">${s.map(t => `文书：<button class="linkbtn" data-act="go" data-href="#/doc/${t.id}">${a(t.title)}</button> ${Ht(t)}`).join(" ")}${i.length ? ` · 推荐信 ${i.filter(t => "submitted" === t.status).length}/${i.length} 已提交` : ""}</div>` : ""}\n      ${e ? `<div class="row mt8"><button class="btn sm" data-act="sub-edit" data-id="${t.id}">更新提交状态</button></div>` : ""}</div>`;
                 }).join("");
               return `<div class="panel-body stack">\n    ${n.length ? `<div class="stack tight">${n.map(t => `<div class="notice ${"err" === t.level ? "err" : "info" === t.level ? "info" : ""}" style="cursor:pointer" data-act="go" data-href="#/app/${t.applicationId}">${I("err" === t.level ? "alert" : "clock")}<div><strong>${a(ft(bt.app(t.applicationId)))}：${a(t.text)}</strong></div></div>`).join("")}</div>` : ""}\n    ${i.length ? `<div class="table-wrap" style="border:1px solid var(--line);border-radius:12px"><table><thead><tr><th>院校 / 项目</th><th>申请主线</th><th>提交项</th><th>下一个关键日期</th><th>录取结果</th></tr></thead><tbody>${l}</tbody></table></div>` : Me("还没有院校申请", e ? "点击右上角“添加院校”。系统会按院校库自动带出申请平台、截止日期和考试轮次，之后都可以修改。" : "")}\n    ${r ? `<div><div class="row between" style="margin-bottom:8px"><b class="small" style="color:var(--accent)">申请平台与提交</b><span class="tiny muted2">共用平台（UCAS / Common App）只有一条记录，状态同步到所有覆盖的院校；录像在各校平台分别提交</span></div><div class="grid cols-2">${r}</div></div>` : ""}\n    ${d.length ? `<div class="small muted">已撤回：${d.map(t => `<button class="linkbtn" data-act="go" data-href="#/app/${t.id}">${a(yt(t))}</button>`).join("、")}</div>` : ""}\n  </div>`;
             }(s, i) : "docs" === e ? function (t, e) {
-              return `<div class="panel-head"><div><h3>文书</h3><p>流程：撰写 → 顾问审核 → 主管定稿 → 学生确认。共用平台（UCAS 等）的 Personal Statement 只建一份。</p></div>${e ? `<button class="btn primary sm" data-act="doc-new" data-sid="${t.id}">${I("plus")} 新建文书</button>` : ""}</div>${Ze(bt.docsOf(t.id))}`;
+              return `<div class="panel-head"><div><h3>文书</h3><p>主文书走标准四阶审核；简历 CV / 作品说明等简易材料支持顾问快速通道定稿，支持学生级通用主稿与单校变体派生。</p></div>${e ? `<button class="btn primary sm" data-act="doc-new" data-sid="${t.id}">${I("plus")} 新建文书</button>` : ""}</div>${Ze(bt.docsOf(t.id))}`;
             }(s, i) : "files" === e ? function (t, e) {
               const s = bt.docsOf(t.id).filter(t => t.currentVersionId);
-              return `<div class="panel-head"><div><h3>文件</h3><p>文件放在网盘，这里登记链接、版本和审核意见（专业老师意见由顾问登记）。</p></div>${e ? `<button class="btn primary sm" data-act="mat-new" data-sid="${t.id}">${I("plus")} 登记文件</button>` : ""}</div>\n    ${We(bt.matsOf(t.id), {
+              return `<div class="panel-head"><div><h3>文件</h3><p>文件放在网盘，这里登记链接、版本和审核意见；可一键从采集表导入材料目录。</p></div>${e ? `<div class="row" style="gap:8px"><button class="btn sm" data-act="mat-import-intake" data-sid="${t.id}">${I("download")} 从采集表导入材料</button><button class="btn primary sm" data-act="mat-new" data-sid="${t.id}">${I("plus")} 登记文件</button></div>` : ""}</div>\n    ${We(bt.matsOf(t.id), {
                 manage: () => e
               })}\n    ${s.length ? `<div class="panel-head" style="border-top:1px solid var(--line)"><div><h3>文书文件</h3><p>文书的版本在“文书”中管理，这里只列出当前版本方便查找</p></div></div><div class="list">${s.map(t => {
                 const e = st.get("versions", t.currentVersionId);
@@ -4794,7 +4962,16 @@
               })}</details>` : ""}`;
             }(s, i) : "refs" === e ? function (t, e) {
               const s = bt.recsOf(t.id);
-              return `<div class="panel-head"><div><h3>推荐人与推荐信</h3><p>推荐人资料可由学生在采集表中填写；每个申请平台 / 院校的推荐信请求单独跟进。</p></div>${e ? `<button class="btn primary sm" data-act="rec-new" data-sid="${t.id}">${I("plus")} 添加推荐人</button>` : ""}</div>\n  ${s.length ? `<div class="list">${s.map(t => {
+              const subTargets = st.where("submissions", x => x.studentId === t.id && bt.appsOfSub(x.id).length).map(x => ({ target: "sub:" + x.id, label: kt(x) ? It(x) : `${wt(x)} · ${It(x)}` }));
+              const legacyAppTargets = [...new Set(st.where("refRequests", r => r.studentId === t.id && String(r.target || "").startsWith("app:")).map(r => r.target))].map(tgt => ({ target: tgt, label: yt(bt.app(tgt.slice(4))) + "（单校）" }));
+              const cols = subTargets.concat(legacyAppTargets);
+              const matrix = s.length && cols.length ? `<div class="panel-body" style="padding-bottom:6px"><div class="row between" style="margin-bottom:8px"><b class="small" style="color:var(--accent)">推荐人 × 申请平台矩阵</b><span class="tiny muted2">${e ? "点击单元格即可新建请求并循环切换状态（未建 → 未邀请 → 已发邀请 → 已提交）" : ""}</span></div><div class="table-wrap" style="border:1px solid var(--line);border-radius:10px"><table><thead><tr><th>推荐人</th>${cols.map(c => `<th class="small">${a(c.label)}</th>`).join("")}</tr></thead><tbody>${s.map(rc => `<tr><td class="td-main">${a(rc.name)}</td>${cols.map(col => {
+                const req = st.where("refRequests", r => r.recommenderId === rc.id && r.target === col.target)[0];
+                const label = req ? Y[req.status]?.[0] || req.status : "+ 建立";
+                const cls = req ? (req.status === "submitted" ? "ok" : req.status === "invited" ? "info" : "warn") : "";
+                return `<td>${e ? `<button type="button" class="pill ${cls}" style="border:0;cursor:pointer" data-act="ref-matrix-cell" data-rec="${a(rc.id)}" data-target="${a(col.target)}">${a(label)}</button>` : req ? Q(Y, req.status) : '<span class="muted2">—</span>'}</td>`;
+              }).join("")}</tr>`).join("")}</tbody></table></div></div>` : "";
+              return `<div class="panel-head"><div><h3>推荐人与推荐信</h3><p>推荐人资料可由学生在采集表中填写；使用下方矩阵可一键建立并跟进各申请平台推荐信。</p></div>${e ? `<button class="btn primary sm" data-act="rec-new" data-sid="${t.id}">${I("plus")} 添加推荐人</button>` : ""}</div>${matrix}\n  ${s.length ? `<div class="list">${s.map(t => {
                 const s = st.where("refRequests", e => e.recommenderId === t.id);
                 return `<div class="item"><div class="mark">${I("user")}</div><div class="main"><div class="title">${a(t.name)} <span class="muted2" style="font-weight:500">· ${a(t.title || "")}</span></div><div class="meta">${a([t.relation, t.course ? "教授 " + t.course : "", t.duration, t.phone, t.email].filter(Boolean).join(" · "))}${t.fromIntake ? ' · <span class="tag">学生填写</span>' : ""}</div>${t.bio ? `<div class="meta">${a(t.bio)}</div>` : ""}\n      <div class="stack tight mt8">${s.map(t => `<div class="row" style="gap:10px"><span class="small">${a(function (t) {
                   const [e, s] = String(t.target || "").split(":");
@@ -4825,7 +5002,7 @@
                   const s = v[e] || {},
                     i = u.status.find(t => t[0] === s.status);
                   return `<tr><td class="small">${a(t)}</td><td>${i ? `<span class="pill ${"provided" === s.status ? "ok" : "pending" === s.status ? "warn" : ""}">${i[1]}</span>` : '<span class="muted2 small">—</span>'}</td><td class="small">${a(s.fileName || "")}</td><td class="small">${s.link ? `<a href="${a(S(s.link))}" target="_blank" rel="noopener">打开</a>` : ""}</td><td class="small">${a(s.note || "")}</td></tr>`;
-                }).join("")}</tbody></table></div><div class="tiny muted2 mt8">文件核对后请在“文件与曲目”中正式登记，用于各校申请。</div>`)}\n    ${l("12", "信息核对与确认", s.confirmed ? `<span class="pill ok">已确认</span> <span class="small">${a(s.confirmName || "")} · ${p(s.confirmDate)}</span>` : '<span class="small muted2">学生尚未勾选确认</span>')}\n    ${e ? l("内部", "申请平台账号（仅团队可见）", `<div class="small" style="white-space:pre-wrap">${(s.accounts || []).map(t => `${a(t.platform)}：${a(t.login)}${t.note ? "（" + a(t.note) + "）" : ""}`).join("\n") || '<span class="muted2">未登记</span>'}</div><div class="tiny muted2 mt8">只记录登录账号与密码保管位置，系统不保存密码。</div>`, `<button class="btn sm" data-act="accounts-edit" data-id="${t.id}">编辑</button>`) : ""}\n  </div>`;
+                }).join("")}</tbody></table></div><div class="tiny muted2 mt8">核对后可一键导入“文件与曲目”，已存在的材料会自动跳过不重复创建。</div>`, e ? `<button class="btn sm" data-act="mat-import-intake" data-sid="${t.id}">${I("download")} 一键导入材料</button>` : "")}\n    ${l("12", "信息核对与确认", s.confirmed ? `<span class="pill ok">已确认</span> <span class="small">${a(s.confirmName || "")} · ${p(s.confirmDate)}</span>` : '<span class="small muted2">学生尚未勾选确认</span>')}\n    ${e ? l("内部", "申请平台账号（仅团队可见）", `<div class="small" style="white-space:pre-wrap">${(s.accounts || []).map(t => `${a(t.platform)}：${a(t.login)}${t.note ? "（" + a(t.note) + "）" : ""}`).join("\n") || '<span class="muted2">未登记</span>'}</div><div class="tiny muted2 mt8">只记录登录账号与密码保管位置，系统不保存密码。</div>`, `<button class="btn sm" data-act="accounts-edit" data-id="${t.id}">编辑</button>`) : ""}\n  </div>`;
               }(t, {
                 manage: e,
                 staff: !0
@@ -4998,11 +5175,14 @@
               d = bt.reviewsOf(e.id),
               n = "revising" === e.status ? Gt(e) : null,
               o = (st.get("versions", e.currentVersionId), []);
+            const fqFast = "fast" === e.workflowMode && "ps" !== e.type;
+            const fqParent = e.parentDocumentId ? bt.doc(e.parentDocumentId) : null;
+            const fqMaster = !e.submissionId && !(e.applicationIds || []).length;
             if (de() && !e.archived && e.status !== 'final') o.push(`<button class="btn primary" data-act="doc-edit-body" data-id="${e.id}">修改正文</button>`);
             if (de() && !e.archived && e.status === 'student_review') o.push(`<button class="btn ok" data-act="doc-proxy-confirm" data-id="${e.id}">代学生确认</button>`);
-            ce.docUpload(e) && o.push(`<button class="btn" data-act="ver-new" data-id="${e.id}">${I("upload")} 上传新版本</button>`), ce.docSubmit(e) && o.push(`<button class="btn primary" data-act="doc-submit" data-id="${e.id}">${I("send")} 送顾问审核</button>`), ce.docAdvisorReview(e) && o.push(`<button class="btn danger" data-act="doc-review" data-id="${e.id}" data-stage="advisor" data-decision="changes">退回修改</button><button class="btn primary" data-act="doc-review" data-id="${e.id}" data-stage="advisor" data-decision="approve">${I("check")} 通过，送主管定稿</button>`), ce.docSupervisorReview(e) && o.push(`<button class="btn danger" data-act="doc-review" data-id="${e.id}" data-stage="supervisor" data-decision="changes">退回修改</button><button class="btn primary" data-act="doc-review" data-id="${e.id}" data-stage="supervisor" data-decision="approve">${I("check")} ${e.needStudentConfirm ? "定稿，发给学生确认" : "定稿"}</button>`), ce.docReopen(e) && o.push(`<button class="btn" data-act="doc-reopen" data-id="${e.id}">重新打开修改</button>`);
+            ce.docUpload(e) && o.push(`<button class="btn" data-act="ver-new" data-id="${e.id}">${I("upload")} 上传新版本</button>`), ce.docSubmit(e) && o.push(`<button class="btn primary" data-act="doc-submit" data-id="${e.id}">${I("send")} ${"supervisor" === n?.stage ? "直返主管复核" : "送顾问审核"}</button>`), ce.docAdvisorReview(e) && o.push(`<button class="btn danger" data-act="doc-review" data-id="${e.id}" data-stage="advisor" data-decision="changes">退回修改</button><button class="btn primary" data-act="doc-review" data-id="${e.id}" data-stage="advisor" data-decision="approve">${I("check")} ${fqFast ? (e.needStudentConfirm ? "快速定稿，发给学生确认" : "快速定稿") : "通过，送主管定稿"}</button>`), ce.docSupervisorReview(e) && o.push(`<button class="btn danger" data-act="doc-review" data-id="${e.id}" data-stage="supervisor" data-decision="changes">退回修改</button><button class="btn primary" data-act="doc-review" data-id="${e.id}" data-stage="supervisor" data-decision="approve">${I("check")} ${e.needStudentConfirm ? "定稿，发给学生确认" : "定稿"}</button>`), ce.docReopen(e) && o.push(`<button class="btn" data-act="doc-reopen" data-id="${e.id}">重新打开修改</button>`);
             const l = {
-                advisor_review: "等待顾问 " + $t(s.advisorId) + " 审核",
+                advisor_review: "等待顾问 " + $t(s.advisorId) + (fqFast ? " 审核并快速定稿" : " 审核"),
                 supervisor_review: "等待主管定稿",
                 student_review: "等待学生确认（学生在自己的页面上确认或提出修改）",
                 drafting: "文书老师 " + $t(e.writerId) + " 撰写中",
@@ -5015,9 +5195,15 @@
                 student: "学生",
                 writer: "文书老师"
               }[t.proxy ? "supervisor" : t.stage] || "")} ${a($t(t.userId))}${t.proxy ? "（代学生确认）" : ""} · ${"approve" === t.decision ? "通过" : "changes" === t.decision ? "退回修改" : "送审"}</div><div class="m">${m(t.createdAt)}</div>${t.comment ? `<div class="c">${a(t.comment)}</div>` : ""}</div></div>`;
-            return `<div class="profile-head"><div class="profile-main"><div class="school-mark" style="background:var(--focus)">${I("file")}</div><div>\n      <h2>${a(e.title)}</h2><p>${a(X(F, e.type))} · 学生 <button class="linkbtn" data-act="go" data-href="#/student/${s.id}/docs">${a(s.name)}</button> · 用于 ${a(Ut(e))}</p>\n      <div class="row">${Ht(e)}<span class="tag">文书 ${a($t(e.writerId))}</span><span class="tag">顾问 ${a($t(s.advisorId))}</span>${e.dueDate ? `<span class="tag">截止 ${p(e.dueDate)}</span>` : ""}</div></div></div>\n    <div class="page-actions">${o.join("")}${Ne([ce.docMeta(e) && {
+            return `<div class="profile-head"><div class="profile-main"><div class="school-mark" style="background:var(--focus)">${I("file")}</div><div>\n      <h2>${a(e.title)}</h2><p>${a(X(F, e.type))} · 学生 <button class="linkbtn" data-act="go" data-href="#/student/${s.id}/docs">${a(s.name)}</button> · 用于 ${a(Ut(e))}</p>\n      <div class="row">${Ht(e)}${fqFast ? '<span class="pill info plain">快速通道</span>' : ""}${fqMaster ? '<span class="tag">通用主稿</span>' : ""}<span class="tag">文书 ${a($t(e.writerId))}</span><span class="tag">顾问 ${a($t(s.advisorId))}</span>${e.dueDate ? `<span class="tag">截止 ${p(e.dueDate)}</span>` : ""}</div></div></div>\n    <div class="page-actions">${o.join("")}${Ne([ce.docMeta(e) && {
               act: "doc-edit",
               label: "编辑立项信息",
+              data: {
+                id: e.id
+              }
+            }, ce.manage(e.studentId) && !e.archived && {
+              act: "doc-derive",
+              label: "从主稿派生单校变体",
               data: {
                 id: e.id
               }
@@ -5028,7 +5214,7 @@
                 id: e.id
               }
             }])}</div></div>\n    <section class="panel" style="margin-bottom:14px"><div class="panel-body">${function (t) {
-              const e = V.filter(e => "student_review" !== e || t.needStudentConfirm),
+              const e = V.filter(e => ("student_review" !== e || t.needStudentConfirm) && ("supervisor_review" !== e || "supervisor_review" === t.status || !("fast" === t.workflowMode && "ps" !== t.type))),
                 s = "revising" === t.status ? "drafting" : t.status,
                 a = e.indexOf(s);
               return `<div class="flow">${e.map((e, s) => {
@@ -5042,7 +5228,7 @@
             }[n.stage])} ${a($t(n.userId))} 退回了 V${st.get("versions", n.versionId)?.no || ""}（${p(n.createdAt)}）</strong>${a(n.comment)}</div></div>` : ""}\n      ${ce.docUpload(e) && !ce.docSubmit(e) && "revising" === e.status ? '<div class="tiny muted2 mt8">请先上传修改后的新版本，再送审。</div>' : ""}\n    </div></section>\n    <div class="grid cols-main"><div class="stack">${fqReviewPanel(e)}<section class="panel"><div class="panel-head"><div><h3>版本与审核记录</h3><p>文件可上传或登记网盘链接；每个版本下保留对应的审核意见</p></div></div><div class="panel-body stack tight">${i.map(t => {
               const s = d.filter(e => e.versionId === t.id);
               return `<div class="card ${t.id === e.currentVersionId ? "hl" : ""}"><div class="row between"><div><div class="card-title">V${t.no}${t.id === e.currentVersionId ? " · 当前版本" : ""}</div><div class="card-meta">${Ue(t) ? '<span class="tag">在线正文</span> ' : ""}${a(ze(t))} · ${a($t(t.createdBy))} · ${m(t.createdAt)}</div></div><div class="row" style="gap:4px">${He(t)}</div></div>\n      ${t.note ? `<div class="small mt8">本版修改：${a(t.note)}</div>` : ""}\n      ${Ue(t) && t.id === e.currentVersionId ? `<div class="mt8">${Ge(t, 260)}</div>` : ""}\n      ${s.length ? `<div class="timeline mt12">${s.map(r).join("")}</div>` : ""}</div>`;
-            }).join("") || Me("还没有版本", ce.docUpload(e) ? "点击“上传新版本”，登记网盘链接。" : "")}</div></section></div>\n    <section class="panel"><div class="panel-head"><div><h3>立项要求</h3></div><button class="btn sm" data-act="intake-essays" data-sid="${s.id}">${I("book")} 学生文书素材</button></div><div class="panel-body">\n      <div class="fact"><span>类型</span><div>${a(X(F, e.type))}</div></div>\n      <div class="fact"><span>用于</span><div>${a(Ut(e))}</div></div>\n      <div class="fact"><span>字数 / 篇幅</span><div>${a(e.wordLimit || "—")}</div></div>\n      <div class="fact"><span>写作要求</span><div style="white-space:pre-wrap;overflow-wrap:anywhere;min-width:0">${a(e.brief || "—")}</div></div>\n      <div class="fact"><span>学生确认</span><div>${e.needStudentConfirm ? "需要（主管定稿后发给学生）" : "不需要"}</div></div>\n      <div class="fact"><span>截止</span><div>${p(e.dueDate)}</div></div>\n      ${(() => { const fqT = st.where("tasks", x => x.documentId === e.id); return fqT.length ? `<div class="fact"><span>关联任务</span><div>${fqT.map(x => `${a(x.title)}（${a(X(q, x.status))}${x.dueDate ? " · " + p(x.dueDate) : ""}）`).join("<br>")}</div></div>` : ""; })()}\n    </div></section></div>`;
+            }).join("") || Me("还没有版本", ce.docUpload(e) ? "点击“上传新版本”，登记网盘链接。" : "")}</div></section></div>\n    <section class="panel"><div class="panel-head"><div><h3>立项要求</h3></div><button class="btn sm" data-act="intake-essays" data-sid="${s.id}">${I("book")} 学生文书素材</button></div><div class="panel-body">\n      <div class="fact"><span>类型</span><div>${a(X(F, e.type))}</div></div>\n      <div class="fact"><span>审核通道</span><div>${fqFast ? "快速通道（顾问一键定稿）" : "标准流程（顾问审 → 主管定稿）"}</div></div>\n      <div class="fact"><span>用于</span><div>${a(Ut(e))}</div></div>\n      ${fqParent ? `<div class="fact"><span>继承自</span><div><button class="linkbtn" data-act="go" data-href="#/doc/${fqParent.id}">${a(fqParent.title)}</button></div></div>` : ""}\n      <div class="fact"><span>字数 / 篇幅</span><div>${a(e.wordLimit || "—")}</div></div>\n      <div class="fact"><span>写作要求</span><div style="white-space:pre-wrap;overflow-wrap:anywhere;min-width:0">${a(e.brief || "—")}</div></div>\n      <div class="fact"><span>学生确认</span><div>${e.needStudentConfirm ? "需要（定稿后发给学生）" : "不需要"}</div></div>\n      <div class="fact"><span>截止</span><div>${p(e.dueDate)}</div></div>\n      ${(() => { const fqT = st.where("tasks", x => x.documentId === e.id); return fqT.length ? `<div class="fact"><span>关联任务</span><div>${fqT.map(x => `${a(x.title)}（${a(X(q, x.status))}${x.dueDate ? " · " + p(x.dueDate) : ""}）`).join("<br>")}</div></div>` : ""; })()}\n    </div></section></div>`;
           }(i.a);
           break;
         case "fees":
@@ -5955,7 +6141,7 @@
         case "docs":
           n = function (t) {
             const e = ea.of("docs", t.id);
-            return `<div class="page-head"><div><h2>文书<em>Essays</em></h2><p>在线写作（最多 ${x} 词）或登记网盘链接</p></div><div class="page-actions"><button class="btn primary" data-act="diy-doc-new">${I("plus")} 新建文书</button></div></div>\n    <div class="grid cols-main"><section class="panel"><div class="list">${e.map(t => `<div class="item click" data-act="diy-doc-edit" data-id="${t.id}"><div class="mark">${I("file")}</div><div class="main"><div class="title">${a(t.title)}</div><div class="meta">${t.text ? w(t.text) + " 词" : ""}${t.link ? " · 网盘链接" : ""} · 更新于 ${m(t.updatedAt)}</div></div></div>`).join("") || Me("还没有文书")}</div></section>\n    <div class="diy-promo"><div style="flex:1 1 200px"><b>需要专业老师修改文书？</b><p>枫琴文书老师逐稿修改、审核与定稿，每一版都有记录。这是${a(ea.cfg.serviceTitle)}的内容。</p><button class="btn sm" style="margin-top:8px" data-act="diy-lock" data-feature="service">了解申请服务</button></div>${ba()}</div></div>`;
+            return `<div class="page-head"><div><h2>文书<em>Essays</em></h2><p>在线写作（最多 1000 词）或登记网盘链接</p></div><div class="page-actions"><button class="btn primary" data-act="diy-doc-new">${I("plus")} 新建文书</button></div></div>\n    <div class="grid cols-main"><section class="panel"><div class="list">${e.map(t => `<div class="item click" data-act="diy-doc-edit" data-id="${t.id}"><div class="mark">${I("file")}</div><div class="main"><div class="title">${a(t.title)}</div><div class="meta">${t.text ? w(t.text) + " 词" : ""}${t.link ? " · 网盘链接" : ""} · 更新于 ${m(t.updatedAt)}</div></div></div>`).join("") || Me("还没有文书")}</div></section>\n    <div class="diy-promo"><div style="flex:1 1 200px"><b>需要专业老师修改文书？</b><p>枫琴文书老师逐稿修改、审核与定稿，每一版都有记录。这是${a(ea.cfg.serviceTitle)}的内容。</p><button class="btn sm" style="margin-top:8px" data-act="diy-lock" data-feature="service">了解申请服务</button></div>${ba()}</div></div>`;
           }(s);
           break;
         case "files":
@@ -6454,7 +6640,16 @@
     try{
       const base={base:list.base,reviewId:list.reviewId,versionId:list.versionId};
       const result=change?await ge.call('POST','/documents/'+encodeURIComponent(id)+'/review-checks',{...base,...change}):await ge.call('POST','/ai/review-checks',{...base,docId:id,mode});
-      await st.load();const doc=st.get('documents',id);entry.list=result.checklist;if(doc)entry.stamp=fqReviewStamp(doc);entry.error='';
+      const nextDoc=result.document,curDoc=st.get('documents',id);
+      if(nextDoc){
+        const idx=(st.data.documents||[]).findIndex(d=>d.id===id);
+        if(idx>=0)st.data.documents[idx]=Object.assign(st.data.documents[idx],nextDoc);
+        if(nextDoc.updatedAt&&st.stamps)st.stamps['documents:'+id]=nextDoc.updatedAt;
+      }else if(curDoc&&result.checklist?.base){
+        curDoc.updatedAt=result.checklist.base;
+        if(st.stamps)st.stamps['documents:'+id]=result.checklist.base;
+      }
+      const doc=st.get('documents',id);entry.list=result.checklist;if(doc)entry.stamp=fqReviewStamp(doc);entry.error='';
       Ae(change?'手工核对已保存':'核对完成；请老师核实结果，正文未改动');
     }catch(error){
       if(error.status===409){await st.load();fqReviewUI.entries.delete(id);}
@@ -6810,13 +7005,13 @@
         full: !0
       })}${Le("link", "网盘链接（可选）", e?.link || "", "url", {
         full: !0
-      })}${Le("text", `在线正文（最多 ${x} 词）`, e?.text || "", "textarea", {
+      })}${Le("text", "在线正文（最多 1000 词）", e?.text || "", "textarea", {
         full: !0,
         rows: 12
       })}</div>`,
       footExtra: e ? `<button type="button" class="btn danger" data-act="diy-doc-del" data-id="${e.id}">删除</button>` : "",
       onSubmit: s => {
-        if (w(s.text) > x) throw new Error(`正文超过 ${x} 词`);
+        if (w(s.text) > 1e3) throw new Error("正文超过 1000 词");
         if (s.link && !S(s.link)) throw new Error("链接需以 http(s):// 开头");
         ea.put("docs", Object.assign(e || {
           acct: t.id

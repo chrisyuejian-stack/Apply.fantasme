@@ -16,7 +16,7 @@ function fqReviewKeywords(line) {
   return [...new Set(words)].slice(0,80);
 }
 function fqReviewUnits(text) {
-  return String(text||'').slice(0,20000).split(/(?<=[。！？.!?])\s*|\n+/u).map(text=>text.trim()).filter(Boolean);
+  return String(text||'').slice(0,100000).split(/(?<=[。！？.!?])\s*|\n+/u).map(text=>text.trim()).filter(Boolean);
 }
 function fqReviewMatch(text,line) {
   const normalized=fqReviewNormal(text),keywords=fqReviewKeywords(line);
@@ -54,8 +54,8 @@ async function fqReviewSnapshot(env,user,id) {
   const currentRow=await readVersion(doc.currentVersionId),previousRow=await readVersion(review?.versionId);
   const current=currentRow?JSON.parse(currentRow.data):null,previous=previousRow?JSON.parse(previousRow.data):null;
   if((current&&current.documentId!==id)||(previous&&previous.documentId!==id))throw new I(409,'文书版本关联异常');
-  const currentText=current?.kind==='text'?String(current.text||'').slice(0,20000):null;
-  const previousText=previous?.kind==='text'?String(previous.text||'').slice(0,20000):null;
+  const currentText=current?.kind==='text'?String(current.text||'').slice(0,100000):null;
+  const previousText=previous?.kind==='text'?String(previous.text||'').slice(0,100000):null;
   const textHash=await fqReviewHash(currentText??''),split=fqReviewSplit(review?.comment);
   const stored=doc.reviewCheckResults;
   const saved=stored?.reviewId===review?.id&&stored?.versionId===doc.currentVersionId&&stored?.textHash===textHash?stored.lines:{};

@@ -102,7 +102,7 @@
     const e = String(t || "");
     return (e.match(/[A-Za-z0-9À-ÖØ-öø-ÿ]+(?:['’-][A-Za-z0-9À-ÖØ-öø-ÿ]+)*/g) || []).length + (e.match(/[㐀-鿿豈-﫿぀-ヿ가-힯]/g) || []).length;
   }
-  const x = 1e3;
+  const x = 5e3;
   function S(t) {
     const e = String(t || "").trim();
     return /^https?:\/\//i.test(e) ? e : "";
@@ -1733,7 +1733,7 @@
       const e = bt.sub(t.submissionId);
       return kt(e) ? `${It(e)}（${wt(e)} 共用）` : `${wt(e)} · ${It(e)}`;
     }
-    return Vt(t).map(ft).join("、") || "未关联院校";
+    return Vt(t).map(ft).join("、") || (t.parentDocumentId ? "派生文书" : "通用主稿（覆盖在申院校）");
   }
   function zt(t) {
     if ("final" !== t.status) return !1;

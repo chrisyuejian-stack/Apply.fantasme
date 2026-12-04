@@ -95,7 +95,7 @@ function Nt(t, e) {
     r = new Set([i.id, o.advisorId, ...(o.writerIds || [])]);
   return e.filter(s => r.has(s.id) || s.role === "supervisor").map(s => s.id === i.id ? s : n(s));
 }
-var zt = ["title", "type", "submissionId", "applicationIds", "writerId", "dueDate", "brief", "wordLimit", "needStudentConfirm", "archived"],
+var zt = ["title", "type", "submissionId", "applicationIds", "writerId", "dueDate", "brief", "wordLimit", "needStudentConfirm", "archived", "workflowMode", "parentDocumentId"],
   xt = (t, e) => JSON.stringify(t ?? null) === JSON.stringify(e ?? null),
   ye = (t, e, i) => i.filter(n => !xt(t?.[n], e?.[n])),
   Ue = (t, e) => [...new Set([...Object.keys(t || {}), ...Object.keys(e || {})])].filter(i => !["updatedAt", "createdAt", "_base"].includes(i));
@@ -131,20 +131,29 @@ async function Qe(t, e, i, n, o, r, files) {
           ok: !0,
           record: Object.assign(o, {
             advisorId: s.id,
-            writerIds: []
+            writerIds: Array.isArray(o.writerIds) ? await r("validWriterIds", o.writerIds) : []
           })
         } : a();
         if (u) return {
           ok: !0,
           record: o
         };
-        if (p) return {
-          ok: !0,
-          record: Object.assign(o, {
-            advisorId: n.advisorId,
-            writerIds: n.writerIds
-          })
-        };
+        if (p) {
+          let nextWriters = n.writerIds || [];
+          if (Object.hasOwn(o, "writerIds")) {
+            if (!Array.isArray(o.writerIds) || o.writerIds.some(id => typeof id !== "string")) throw new I(400, "文书老师列表格式无效");
+            const dedup = [...new Set(o.writerIds)], prevSet = new Set(nextWriters), added = dedup.filter(id => !prevSet.has(id));
+            if (added.length) await r("validWriterIds", added);
+            nextWriters = dedup;
+          }
+          return {
+            ok: !0,
+            record: Object.assign(o, {
+              advisorId: n.advisorId,
+              writerIds: nextWriters
+            })
+          };
+        }
         if (f) {
           let c = o.intake || {},
             h = n.intake || {};
@@ -223,7 +232,7 @@ async function Qe(t, e, i, n, o, r, files) {
           if (typeof h.text !== 'string') throw new I(400, '正文格式不正确');
           h.text = h.text.trim();
           let y = Ln(h.text);
-          if (!h.text || y < 1 || y > 1e3 || h.text.length > 2e4) throw new I(400, "\u5728\u7EBF\u6B63\u6587\u9700\u5728 1\u20131000 words \u4E4B\u95F4");
+          if (!h.text || y < 1 || y > 5e3 || h.text.length > 1e5) throw new I(400, "在线正文需在 1–5000 words 之间（且不超过 100000 字符）");
           h.words = y, delete h.link;
         } else if (h.kind === 'upload') {
           h.upload = await fqFileVersion(files,h.upload?.key,c);
@@ -268,13 +277,25 @@ async function Qe(t, e, i, n, o, r, files) {
         if (i === "delete") return u ? {
           ok: !0
         } : a();
-        if (!n) return p ? {
-          ok: !0,
-          record: Object.assign(o, {
-            status: "drafting",
-            currentVersionId: null
-          })
-        } : a();
+        if (!n) {
+          if (!p) return a();
+          if (o.workflowMode != null && !["standard", "fast"].includes(o.workflowMode)) return a("文书流程模式无效");
+          const modeCreate = o.workflowMode || "standard";
+          if (modeCreate === "fast" && o.type === "ps" && !u) return a("Personal Statement 主文书须走标准审核流程");
+          if (o.parentDocumentId != null && o.parentDocumentId !== "") {
+            if (typeof o.parentDocumentId !== "string") return a("关联的主稿文书无效");
+            const parent = await r("documents", o.parentDocumentId);
+            if (!parent || parent.studentId !== d) return a("关联的主稿文书无效");
+          }
+          return {
+            ok: !0,
+            record: Object.assign(o, {
+              status: "drafting",
+              currentVersionId: null,
+              workflowMode: modeCreate
+            })
+          };
+        }
         if (f && !p) {
           if (ye(n, o, Ue(n, o)).some(w => !["status", "brief"].includes(w))) return a("\u5B66\u751F\u53EA\u80FD\u786E\u8BA4\u6587\u4E66\u6216\u63D0\u51FA\u4FEE\u6539");
           o = Object.assign({}, n, {
@@ -284,6 +305,17 @@ async function Qe(t, e, i, n, o, r, files) {
         if (n.archived === true && (n.status !== o.status || !xt(n.currentVersionId, o.currentVersionId))) throw new I(409, '文书已归档，请先恢复后操作');
         let c = n.writerId === s.id;
         if (ye(n, o, zt).length && !p) return a("\u53EA\u6709\u987E\u95EE\u6216\u4E3B\u7BA1\u53EF\u4EE5\u4FEE\u6539\u6587\u4E66\u7ACB\u9879\u4FE1\u606F");
+        if (o.workflowMode != null && !["standard", "fast"].includes(o.workflowMode)) return a("文书流程模式无效");
+        const modeNext = o.workflowMode || n.workflowMode || "standard";
+        const docTypeNext = o.type || n.type || "";
+        if (modeNext === "fast" && docTypeNext === "ps" && !u) return a("Personal Statement 主文书须走标准审核流程");
+        if (!u && n.status !== "drafting" && (n.workflowMode || "standard") !== modeNext) return a("审阅中的文书仅主管可更改流程模式");
+        if (p) o.workflowMode = modeNext;
+        if (p && !xt(n.parentDocumentId, o.parentDocumentId) && o.parentDocumentId != null && o.parentDocumentId !== "") {
+          if (typeof o.parentDocumentId !== "string") return a("关联的主稿文书无效");
+          const parent = await r("documents", o.parentDocumentId);
+          if (!parent || parent.studentId !== d || parent.id === n.id) return a("关联的主稿文书无效");
+        }
         if (!xt(n.currentVersionId, o.currentVersionId)) {
           if (!(c || p) || !["drafting", "revising"].includes(n.status)) return a("\u5F53\u524D\u9636\u6BB5\u4E0D\u80FD\u66F4\u6362\u6587\u4E66\u7248\u672C");
           let w = await r("versions", o.currentVersionId);
@@ -291,10 +323,16 @@ async function Qe(t, e, i, n, o, r, files) {
         }
         if (n.status !== o.status) {
           let w = n.status + ">" + o.status;
+          const isFast = (n.workflowMode || "standard") === "fast" && n.type !== "ps";
+          let directToSup = !1;
+          if (w === "revising>supervisor_review" && (c || p)) directToSup = (await r("lastDocRejectStage", n.id)) === "supervisor";
           if (!{
             "drafting>advisor_review": c || p,
             "revising>advisor_review": c || p,
+            "revising>supervisor_review": directToSup,
             "advisor_review>supervisor_review": p,
+            "advisor_review>student_review": p && isFast && !!n.needStudentConfirm,
+            "advisor_review>final": p && isFast && !n.needStudentConfirm,
             "advisor_review>revising": p,
             "supervisor_review>student_review": u,
             "supervisor_review>final": u,
@@ -303,7 +341,7 @@ async function Qe(t, e, i, n, o, r, files) {
             "student_review>revising": f,
             "final>revising": p
           }[w]) return a("\u4E0D\u5141\u8BB8\u7684\u6587\u4E66\u72B6\u6001\u53D8\u5316");
-          if (o.status === "advisor_review" && !o.currentVersionId) return a("\u8BF7\u5148\u63D0\u4EA4\u4E00\u4E2A\u7248\u672C");
+          if (["advisor_review", "supervisor_review"].includes(o.status) && !o.currentVersionId) return a("\u8BF7\u5148\u63D0\u4EA4\u4E00\u4E2A\u7248\u672C");
           if (o.status === "final" && n.status === "supervisor_review" && n.needStudentConfirm) return a("\u8FD9\u4EFD\u6587\u4E66\u9700\u8981\u5B66\u751F\u786E\u8BA4");
         }
         return ye(n, o, Ue(n, o)).filter(w => !zt.includes(w) && !["status", "currentVersionId"].includes(w)).length && !p || !p && !c && !f || f && ye(n, o, Ue(n, o)).some(w => w !== "status") ? a() : {
