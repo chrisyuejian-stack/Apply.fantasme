@@ -4,15 +4,22 @@ async function Jn(t, e) {
       ? await t.DB.prepare("SELECT tbl, data FROM records WHERE tbl NOT GLOB '__imp:*'").all()
       : await t.DB.prepare("SELECT tbl, data FROM records WHERE (tbl!='feeBills' OR ?='advisor' OR (?='student' AND json_extract(data,'$.status') NOT IN ('draft','cancelled'))) AND (student_id IN (SELECT value FROM json_each(?))" + (ve(e) ? " OR tbl='templates'" : '') + (['advisor','supervisor'].includes(e.role) ? " OR tbl='boardTasks'" : '') + ") AND tbl NOT GLOB '__imp:*' ORDER BY rowid").bind(e.role,e.role,JSON.stringify([...i.visible])).all()).results,
     o = Object.fromEntries(we.map(a => [a, []])),
-    r = {};
-  for (let a of n) if (a.tbl === "documents") {
-    let d = JSON.parse(a.data);
-    r[d.id] = d;
+    r = {},
+    lr = new Set();
+  for (let a of n) {
+    if (a.tbl === "documents") {
+      let d = JSON.parse(a.data);
+      r[d.id] = d;
+    } else if (a.tbl === "refRequests" && !ve(e)) {
+      let d = JSON.parse(a.data);
+      if (d.recommenderId) lr.add(d.recommenderId);
+    }
   }
   for (let a of n) {
     if (!o[a.tbl]) continue;
     let d = Be(i, a.tbl, JSON.parse(a.data), {
-      docs: r
+      docs: r,
+      lockedRecs: lr
     });
     d && o[a.tbl].push(d);
   }

@@ -402,7 +402,7 @@
     return t.length ? `<div class="table-wrap"><table><thead><tr><th>作曲家</th><th>作品</th><th>时长</th><th>用于</th><th>状态</th><th></th></tr></thead><tbody>${t.map(t => `<tr><td class="td-main">${a(t.composer)}</td><td>${a(t.title)}${t.note ? `<div class="td-sub">${a(t.note)}</div>` : ""}</td><td>${a(t.duration || "—")}</td><td class="small">${(t.applicationIds || []).map(t => a(ft(bt.app(t)))).join("、")}${t.round ? ` · ${a(t.round)}` : ""}</td><td>${Q(J, t.status)}</td><td class="actions">${e ? `<button class="btn sm" data-act="rep-edit" data-id="${t.id}">编辑</button>` : ""}</td></tr>`).join("")}</tbody></table></div>` : Me("还没有曲目");
   }
   function Qe(t) {
-    return `<section class="panel">${Me("无法打开", t)}<div class="row" style="justify-content:center;padding-bottom:20px"><button class="btn" data-act="go" data-href="#/home">返回工作台</button></div></section>`;
+    return `<section class="panel">${Me("无法打开", t)}<div class="row" style="justify-content:center;padding-bottom:20px"><button class="btn" data-act="go" data-href="#/home">${le() ? "返回我的申请" : "返回工作台"}</button></div></section>`;
   }
   const ts = {
     mine: !1,
@@ -466,6 +466,9 @@
       "reqdb-export": "导出院校库",
       "reqdb-import": "导入院校库",
       "student-purge": "彻底删除学生",
+      "file-upload": "上传文书文件",
+      "file-download": "下载文书文件",
+      "file-orphan-cleanup": "清理孤儿文件",
       "fee-create": "新建费用单",
       "fee-edit": "修改费用单",
       "fee-send": "发送费用单",
@@ -489,6 +492,7 @@
       reviews: "文书审核",
       materials: "文件",
       repertoire: "曲目",
+      files: "存储文件",
       recommenders: "推荐人",
       refRequests: "推荐信",
       activity: "动态",
@@ -512,42 +516,49 @@
       s = bt.student(e);
     if (!s) return Qe("账号尚未关联学生档案，请联系你的顾问。");
     const i = !!t,
-      d = bt.activeAppsOf(e),
+      allApps = bt.appsOf(e),
+      d = allApps.filter(t => !t.withdrawn),
+      withdrawnApps = allApps.filter(t => t.withdrawn),
       n = bt.docsOf(e),
-      o = n.filter(t => "student_review" === t.status),
+      o = n.filter(t => "student_review" === t.status && (Vt(t).length > 0 || (!t.submissionId && !(t.applicationIds || []).length))),
+      sentBills = st.where("feeBills", b => b.studentId === e && b.status === "sent"),
       l = d.flatMap(t => Et(t).filter(t => "deadline" !== t.kind || t.verified).map(e => Object.assign({
         app: t
-      }, e))).filter(t => u(t.date) >= 0).sort((t, e) => $(t.date, e.date)),
-      r = d.filter(t => ["conditional", "unconditional"].includes(t.outcome?.type)),
+      }, e))).filter(t => u(t.date) >= -30).sort((t, e) => $(t.date, e.date)),
+      r = d.filter(t => ["conditional", "unconditional", "waitlist"].includes(t.outcome?.type)),
       c = st.where("activity", t => t.studentId === e && t.studentVisible).sort((t, e) => String(e.at).localeCompare(String(t.at))).slice(0, 8),
-      m = bt.user(s.advisorId);
-    return `${i ? `<div class="notice info" style="margin-bottom:14px">${I("user")}<div><strong>学生视角预览：${a(s.name)} 登录后看到的就是这个页面</strong>不显示内部目标日期、任务、备注和未核实的截止日期。预览中按钮不可用。<button class="linkbtn" data-act="go" data-href="#/student/${e}" style="margin-left:8px">返回学生工作区</button></div></div>` : ""}\n  <div class="portal">\n    <div class="page-head"><div><h2>${i ? a(s.name) : "你好，" + a(s.name)}<em>${a(s.englishName || "")}</em></h2><p>${a(s.season)} · ${"PG" === s.level ? "研究生" : "本科"} · ${a(ot(s.majorId))} · 共 ${d.length} 所院校</p></div>\n      <div class="card" style="min-width:220px"><div class="tiny muted2">你的申请顾问</div><div class="card-title">${a(m?.name || "—")}</div><div class="tiny muted2">有任何问题请直接联系顾问</div></div></div>\n\n    ${(() => {
-      const t = s.intake?.status || "not_started",
-        e = fe(s),
-        d = e.filter(t => t.filled).length,
-        n = {
+      m = bt.user(s.advisorId),
+      intakeStatus = s.intake?.status || "not_started",
+      intakePending = ["not_started", "draft"].includes(intakeStatus),
+      allClear = !intakePending && !o.length && !sentBills.length;
+    return `${i ? `<div class="notice info" style="margin-bottom:14px">${I("user")}<div><strong>学生视角预览：${a(s.name)} 登录后看到的就是这个页面</strong>不显示内部目标日期、任务、备注和未核实的截止日期。预览中按钮不可用。<button class="linkbtn" data-act="go" data-href="#/student/${e}" style="margin-left:8px">返回学生工作区</button></div></div>` : ""}\n  <div class="portal">\n    <div class="page-head"><div><h2>${i ? a(s.name) : "你好，" + a(s.name)}<em>${a(s.englishName || "")}</em></h2><p>${a(s.season)} · ${"PG" === s.level ? "研究生" : "本科"} · ${a(ot(s.majorId))} · 共 ${d.length} 所院校</p></div>\n      <div class="card" style="min-width:220px"><div class="tiny muted2">你的申请顾问</div><div class="card-title">${a(m?.name || "—")}</div><div class="tiny muted2">有任何问题请直接联系顾问</div></div></div>\n\n    ${allClear ? `<div class="notice ok" style="margin-bottom:14px">${I("check")}<div><strong>当前无需你操作，老师正在按计划推进</strong>基础信息、文书确认与费用单均无待办项；有新进展我们会在这里通知你。</div></div>` : ""}\n    ${sentBills.length ? `<section class="panel" style="margin-bottom:14px;border-color:#E9C995"><div class="panel-head"><div><h3>${I("folder")} 待付款费用单</h3><p>有 ${sentBills.length} 张费用单等待你付款并上传凭证，请尽快核对处理。</p></div><span class="count hot">${sentBills.length}</span></div>\n      <div class="list">${sentBills.map(b => `<div class="item"><div class="mark warn">${I("folder")}</div><div class="main"><div class="title">${a(b.title)}</div><div class="meta">应付 ¥${fqFeeMoney(b.totalFen)} · 识别码 ${a(b.refCode || "")}</div></div><div class="side"><button class="btn primary sm" data-act="go" data-href="#/fees" ${i ? "disabled" : ""}>去查看并付款</button></div></div>`).join("")}</div></section>` : ""}\n    ${o.length ? `<section class="panel" style="margin-bottom:14px;border-color:#E9C995"><div class="panel-head"><div><h3>${I("file")} 需要你确认的文书</h3><p>请打开文件仔细阅读，确认无误后点击“确认定稿”；如需修改，请写下你的意见。</p></div><span class="count hot">${o.length}</span></div>\n      <div class="list">${o.map(t => `<div class="item"><div class="mark warn">${I("file")}</div><div class="main"><div class="title">${a(t.title)}</div><div class="meta">用于 ${a(Ut(t))}</div></div><div class="side"><button class="btn primary sm" data-act="go" data-href="#/doc/${t.id}" ${i ? "disabled" : ""}>查看并确认</button></div></div>`).join("")}</div></section>` : ""}\n    ${(() => {
+      const t = intakeStatus,
+        sec = fe(s),
+        filled = sec.filter(t => t.filled).length,
+        desc = {
           not_started: "申请开始前，请在线填写你的基础信息、经历与文书素材。顾问会核对，并用于填写申请表和撰写文书。",
-          draft: `已填写 ${d} / ${e.length} 个部分，内容会自动保存。填好后请提交给顾问。`,
-          submitted: "已提交，顾问正在核对。如需更正可以直接修改。",
+          draft: `已填写 ${filled} / ${sec.length} 个部分，内容会自动保存。填好后请提交给顾问。`,
+          submitted: "已提交，顾问正在核对。如需更正可直接修改。",
           updated: "你修改了已提交的内容，顾问会重新核对。",
-          verified: "顾问已核对。如有信息变化（如新的考试成绩、获奖），请随时更新。"
+          verified: "顾问已核对，如有新成绩或获奖可随时更新。"
         }[t];
-      return `<section class="panel" style="margin-bottom:14px;${["not_started", "draft"].includes(t) ? "border-color:#E9C995" : ""}"><div class="panel-head"><div><h3>${I("user")} 基础信息采集表</h3><p>${a(n)}</p></div><div class="row">${Q(pe, t)}<button class="btn ${["not_started", "draft"].includes(t) ? "primary" : ""} sm" data-act="go" data-href="#/intake" ${i ? "disabled" : ""}>${"not_started" === t ? "开始填写" : "draft" === t ? "继续填写" : "查看 / 修改"}</button></div></div>\n        ${["not_started", "draft"].includes(t) ? `<div class="panel-body"><div class="progress"><span style="width:${Math.round(d / e.length * 100)}%"></span></div></div>` : ""}</section>`;
-    })()}\n    ${o.length ? `<section class="panel" style="margin-bottom:14px;border-color:#E9C995"><div class="panel-head"><div><h3>${I("file")} 需要你确认的文书</h3><p>请打开文件仔细阅读，确认无误后点击“确认定稿”；如需修改，请写下你的意见。</p></div><span class="count hot">${o.length}</span></div>\n      <div class="list">${o.map(t => `<div class="item"><div class="mark warn">${I("file")}</div><div class="main"><div class="title">${a(t.title)}</div><div class="meta">用于 ${a(Ut(t))}</div></div><div class="side"><button class="btn primary sm" data-act="go" data-href="#/doc/${t.id}" ${i ? "disabled" : ""}>查看并确认</button></div></div>`).join("")}</div></section>` : ""}\n\n    ${r.length ? `<section class="panel" style="margin-bottom:14px"><div class="panel-head"><div><h3>${I("award")} 录取结果</h3></div></div><div class="list">${r.map(t => `<div class="item"><div class="mark ok">${I("award")}</div><div class="main"><div class="title">${a(gt(t))} · ${a(t.program || "")}</div><div class="meta">${a(X(B, t.outcome.type))} · ${p(t.outcome.date)}${t.outcome.conditions ? " · 条件：" + a(t.outcome.conditions) : ""}</div></div><div class="side">${Q(P, t.decision?.type || "pending")}</div></div>`).join("")}</div></section>` : ""}\n\n    <div class="grid cols-main"><div>\n      <div style="margin-bottom:8px"><b style="color:var(--accent)">各院校进度</b></div>\n      ${d.map(t => {
+      return `<section class="panel" style="margin-bottom:14px;${intakePending ? "border-color:#E9C995" : ""}"><div class="panel-head" style="${intakePending ? "" : "border-bottom:0"}"><div><h3>${I("user")} 基础信息采集表</h3><p>${a(desc)}</p></div><div class="row">${Q(pe, t)}<button class="btn ${intakePending ? "primary" : ""} sm" data-act="go" data-href="#/intake" ${i ? "disabled" : ""}>${"not_started" === t ? "开始填写" : "draft" === t ? "继续填写" : "查看 / 修改"}</button></div></div>\n        ${intakePending ? `<div class="panel-body"><div class="progress"><span style="width:${Math.round(filled / sec.length * 100)}%"></span></div></div>` : ""}</section>`;
+    })()}\n\n    ${r.length ? `<section class="panel" style="margin-bottom:14px"><div class="panel-head"><div><h3>${I("award")} 录取结果</h3></div></div><div class="list">${r.map(t => `<div class="item"><div class="mark ${"waitlist" === t.outcome.type ? "warn" : "ok"}">${I("award")}</div><div class="main"><div class="title">${a(gt(t))} · ${a(t.program || "")}</div><div class="meta">${a(X(B, t.outcome.type))} · ${p(t.outcome.date)}${t.outcome.conditions ? " · 条件：" + a(t.outcome.conditions) : ""}</div></div><div class="side">${"waitlist" === t.outcome.type ? '<span class="pill warn">等待补录通知</span>' : Q(P, t.decision?.type || "pending")}</div></div>`).join("")}</div></section>` : ""}\n\n    <div class="grid cols-main"><div>\n      <div style="margin-bottom:8px"><b style="color:var(--accent)">各院校进度</b></div>\n      ${d.map(t => {
       const e = t.outcome?.type || "pending",
         s = St(t).filter(jt),
-        i = Et(t).filter(t => ("deadline" !== t.kind || t.verified) && u(t.date) >= 0)[0];
+        nextDt = Et(t).filter(t => ("deadline" !== t.kind || t.verified) && u(t.date) >= -30)[0],
+        lang = Mt(t);
       return `<div class="app-card"><div class="row between"><div><div class="card-title">${a(gt(t))} <span class="muted2" style="font-weight:500">${a(ft(t))}</span></div><div class="card-meta">${a(t.program || "")} · ${a(ot(t.majorId))}</div></div>${"pending" !== e ? Q(B, e) : ""}</div>\n      <div class="mt12">${_t(t)}</div>\n      <div class="row mt12" style="gap:14px">\n        <span class="small"><span class="muted2">现在：</span><b>${a(function (t) {
         const e = Dt(t);
         return {
           planning: "老师正在核对院校要求",
           preparing: "正在准备申请材料"
         }[e.key] || e.label;
-      }(t))}</b></span>\n        ${s.map(t => `<span class="small"><span class="muted2">${a(It(t.sub))}已于</span> ${p(t.sub.submittedAt)} <span class="muted2">提交</span></span>`).join("")}\n        ${i ? `<span class="small"><span class="muted2">下一个日期：</span><b class="${h(i.date)}">${p(i.date)}</b> ${a(i.label)}</span>` : ""}\n      </div>\n      ${t.outcome?.conditions ? `<div class="notice info mt12" style="margin-bottom:0">${I("award")}<div><strong>录取条件</strong>${a(t.outcome.conditions)}</div></div>` : ""}\n    </div>`;
-    }).join("") || `<div class="app-card">${Me("顾问还在为你规划院校")}</div>`}\n    </div><div class="stack">\n      <section class="panel"><div class="panel-head"><div><h3>${I("calendar")} 接下来的日期</h3><p>考试安排与已核实的截止日期</p></div></div><div class="list">${l.slice(0, 8).map(t => `<div class="item"><div class="mark ${u(t.date) <= 7 ? "warn" : ""}">${I("exam" === t.kind ? "music" : "clock")}</div><div class="main"><div class="title">${a(ft(t.app))} · ${a(t.label)}</div><div class="meta">${v(t.date)}</div></div><div class="side"><b class="small">${p(t.date)}</b></div></div>`).join("") || Me("近期没有安排")}</div></section>\n      <section class="panel"><div class="panel-head"><div><h3>${I("file")} 我的文书</h3></div></div><div class="list">${n.map(t => {
+      }(t))}</b></span>\n        ${s.map(t => `<span class="small"><span class="muted2">${a(It(t.sub))}已于</span> ${p(t.sub.submittedAt)} <span class="muted2">提交</span>${t.sub.receivedAt ? ` <span class="muted2">· 学校已于 ${p(t.sub.receivedAt)} 确认收到</span>` : ""}${t.sub.ref ? ` <span class="muted2">· 编号 ${a(t.sub.ref)}</span>` : ""}</span>`).join("")}\n        ${nextDt ? `<span class="small"><span class="muted2">${u(nextDt.date) < 0 ? "已逾期：" : "下一个日期："}</span><b class="${h(nextDt.date)}">${p(nextDt.date)}</b> ${a(nextDt.label)}${u(nextDt.date) < 0 ? ` <span class="date-red">（已逾期 ${Math.abs(u(nextDt.date))} 天，请联系顾问确认）</span>` : ""}</span>` : ""}\n        ${lang && "na" !== lang.status ? `<span class="small"><span class="muted2">语言：</span><span class="pill ${"ok" === lang.status ? "ok" : "gap" === lang.status ? "err" : "warn"}">${a(lang.text)}</span></span>` : ""}\n      </div>\n      ${t.outcome?.conditions ? `<div class="notice info mt12" style="margin-bottom:0">${I("award")}<div><strong>录取条件</strong>${a(t.outcome.conditions)}</div></div>` : ""}\n    </div>`;
+    }).join("") || `<div class="app-card">${Me("顾问还在为你规划院校")}</div>`}\n      ${withdrawnApps.length ? `<details class="card mt12"><summary class="small muted" style="cursor:pointer;font-weight:700">已撤回院校（${withdrawnApps.length} 所）</summary><div class="stack tight mt8">${withdrawnApps.map(w => `<div class="row between small muted"><span>${a(gt(w))} · ${a(w.program || "")}</span><span class="pill">已撤回</span></div>`).join("")}</div></details>` : ""}\n    </div><div class="stack">\n      <section class="panel"><div class="panel-head"><div><h3>${I("calendar")} 接下来的日期</h3><p>考试安排与已核实的截止日期</p></div></div><div class="list">${l.slice(0, 8).map(t => `<div class="item"><div class="mark ${u(t.date) < 0 ? "err" : u(t.date) <= 7 ? "warn" : ""}">${I("exam" === t.kind ? "music" : "clock")}</div><div class="main"><div class="title">${a(ft(t.app))} · ${a(t.label)}</div><div class="meta ${u(t.date) < 0 ? "date-red" : ""}">${u(t.date) < 0 ? `已逾期 ${Math.abs(u(t.date))} 天，请联系顾问确认` : v(t.date)}</div></div><div class="side"><b class="small ${h(t.date)}">${p(t.date)}</b></div></div>`).join("") || Me("近期没有安排")}</div></section>\n      <section class="panel"><div class="panel-head"><div><h3>${I("file")} 我的文书</h3></div></div><div class="list">${n.map(t => {
       const e = os(t),
         s = ce.seeDoc(t) || i;
-      return `<div class="item ${s && !i ? "click" : ""}" ${s && !i ? `data-act="go" data-href="#/doc/${t.id}"` : ""}><div class="main"><div class="title">${a(t.title)}</div><div class="meta">${a(Ut(t))}</div></div><div class="side"><span class="pill ${e[1]}">${e[0]}</span></div></div>`;
+      return `<div class="item ${s && !i ? "click" : ""}" ${s && !i ? `data-act="go" data-href="#/doc/${t.id}"` : ""}><div class="main"><div class="title">${a(t.title)}</div><div class="meta">${a(Ut(t))}${!s ? ' · <span class="muted2">待老师提交后开放阅读确认</span>' : ""}</div></div><div class="side"><span class="pill ${e[1]}">${e[0]}</span></div></div>`;
     }).join("") || Me("暂无文书")}</div></section>\n      <section class="panel"><div class="panel-head"><div><h3>${I("clock")} 最近动态</h3></div></div><div class="panel-body"><div class="timeline">${c.map(t => `<div class="tl"><i class="info"></i><div><div class="t">${a(t.text)}</div><div class="m">${p(t.at)}</div></div></div>`).join("") || '<span class="small muted2">暂无</span>'}</div></div></section>\n    </div></div>\n  </div>`;
   }
   function rs(t, e = "你没有权限执行这个操作。") {

@@ -36,7 +36,8 @@
     "login-as": t => {
       se.login(t.dataset.id), location.hash = "#/home", Vs();
     },
-    "toggle-nav": () => document.body.classList.toggle("nav-open")
+    "toggle-nav": () => document.body.classList.toggle("nav-open"),
+    "close-nav": () => document.body.classList.remove("nav-open")
   };
   document.addEventListener("click", t => {
     document.querySelectorAll("details.menu-wrap[open]").forEach(e => {

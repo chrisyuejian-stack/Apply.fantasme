@@ -94,7 +94,8 @@
       message: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
       close: '<path d="M18 6 6 18M6 6l12 12"/>',
       award: '<circle cx="12" cy="8" r="6"/><path d="M15.48 12.89 17 22l-5-3-5 3 1.52-9.11"/>',
-      shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>'
+      shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+      copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'
     },
     I = t => `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${k[t] || k.file}</svg>`;
   function w(t) {
@@ -1494,12 +1495,16 @@
     return bt.appsOfSub(t).flatMap(e => (e.parts || []).filter(e => e.submissionId === t && e.deadline?.date).map(t => t.deadline.date)).sort()[0] || "";
   }
   function Dt(t) {
+    const a = bt.roundsOf(t.id).filter(t => "cancelled" !== t.status),
+      reached = Ot(t) ? (a.some(r => N(r) || ["passed", "not_passed", "done"].includes(r.status)) || !a.length ? 4 : 3) : qt(t).done > 0 ? 2 : t.reqConfirmed ? 1 : 0;
     if (t.withdrawn) return {
-      idx: 6,
+      idx: 0,
       label: "已撤回",
       key: "withdrawn",
       closed: !0,
-      bad: !0
+      bad: !0,
+      stopAt: 0,
+      doneUntil: 0
     };
     const e = t.decision?.type || "pending",
       s = t.outcome?.type || "pending";
@@ -1507,21 +1512,30 @@
       idx: 6,
       label: "accepted" === e ? "已接受 Offer" : "已放弃",
       key: "closed",
-      closed: !0
+      closed: !0,
+      declined: "declined" === e,
+      stopAt: 5,
+      doneUntil: "accepted" === e ? 6 : 5
     };
     if ("rejected" === s) return {
-      idx: 6,
+      idx: 4,
       label: "未录取",
       key: "closed",
       closed: !0,
-      bad: !0
+      bad: !0,
+      stopAt: 4,
+      doneUntil: Math.min(reached, 4)
+    };
+    if ("waitlist" === s) return {
+      idx: 4,
+      label: "候补名单（Waitlist），等待补录通知",
+      key: "waitlist"
     };
     if ("pending" !== s) return {
       idx: 5,
       label: X(B, s) + "，待学生决定",
       key: "result"
     };
-    const a = bt.roundsOf(t.id).filter(t => "cancelled" !== t.status);
     if (a.some(t => "not_passed" === t.status)) return {
       idx: 4,
       label: "考试未通过，等待最终结果",
@@ -1560,12 +1574,27 @@
     };
   }
   function _t(t) {
-    const e = Dt(t);
-    return `<div class="stepper">${R.map((t, s) => `<div class="step ${e.closed ? 5 === s && e.bad ? "cur bad" : "done" : s < e.idx ? "done" : s === e.idx ? "cur" + (e.bad ? " bad" : "") : ""}">${t}${s !== e.idx || e.closed ? e.closed && 5 === s ? `<small>${a(e.label)}</small>` : "" : `<small>${a(e.label)}</small>`}</div>`).join("")}</div>`;
+    const e = Dt(t),
+      stop = e.stopAt ?? 5,
+      until = e.doneUntil ?? 6;
+    return `<div class="stepper">${R.map((t, s) => {
+      const cls = e.closed
+        ? (s === stop ? (e.bad ? "cur bad" : e.declined ? "cur muted-step" : "done") : s < until ? "done" : "")
+        : (s < e.idx ? "done" : s === e.idx ? "cur" + (e.bad ? " bad" : "") : "");
+      const showLbl = e.closed ? s === stop : s === e.idx;
+      return `<div class="step ${cls}">${t}${showLbl ? `<small>${a(e.label)}</small>` : ""}</div>`;
+    }).join("")}</div>`;
   }
   function Lt(t) {
-    const e = Dt(t);
-    return `<span class="mini-steps" title="${a(e.label)}">${R.map((t, s) => `<i class="${e.closed ? e.bad && 5 === s ? "bad" : "done" : s < e.idx ? "done" : s === e.idx ? e.bad ? "bad" : "cur" : ""}"></i>`).join("")}</span>`;
+    const e = Dt(t),
+      stop = e.stopAt ?? 5,
+      until = e.doneUntil ?? 6;
+    return `<span class="mini-steps" title="${a(e.label)}">${R.map((t, s) => {
+      const cls = e.closed
+        ? (s === stop ? (e.bad ? "bad" : e.declined ? "" : "done") : s < until ? "done" : "")
+        : (s < e.idx ? "done" : s === e.idx ? (e.bad ? "bad" : "cur") : "");
+      return `<i class="${cls}"></i>`;
+    }).join("")}</span>`;
   }
   function Et(t, {
     includeInternal: e = !1
@@ -1708,9 +1737,7 @@
   }
   function zt(t) {
     if ("final" !== t.status) return !1;
-    if (t.submissionId) return xt(bt.sub(t.submissionId));
-    const e = Vt(t);
-    return e.length > 0 && e.every(Ot);
+    return !!t.submissionId && xt(bt.sub(t.submissionId));
   }
   function Ht(t) {
     return zt(t) ? '<span class="pill ok">已定稿 · 已随申请提交</span>' : Q(U, t.status);
@@ -2068,7 +2095,20 @@
     const e = t.profile || {};
     return ve.map(s => {
       let a = !1;
-      return s.fields && (a = s.fields.some(t => String(e[t.key] || "").trim())), s.table && (a = a || (e[s.table.key] || []).some(t => Object.values(t).some(e => String(e || "").trim() && e !== t.stage))), s.recommenders && (a = bt.recsOf(t.id).length > 0), s.checklist && (a = Object.values(e[s.checklist.key] || {}).some(t => t.status)), s.confirm && (a = !!e.confirmed), {
+      if (s.fields) {
+        const req = s.fields.filter(f => f.required);
+        a = req.length ? req.every(f => String(e[f.key] || "").trim()) : s.fields.some(f => String(e[f.key] || "").trim());
+      }
+      if (s.table) {
+        const rows = e[s.table.key] || [];
+        if ("guardians" === s.table.key) a = rows.some(r => String(r.name || "").trim() && String(r.phone || "").trim());
+        else if ("education" === s.table.key) a = rows.some(r => String(r.schoolZh || "").trim() && ("not_started" !== (t.intake?.status || "not_started") || String(r.period || "").trim() || String(r.type || "").trim() || String(r.schoolEn || "").trim() || String(r.address || "").trim()));
+        else a = a || rows.some(r => Object.values(r).some(v => String(v || "").trim() && v !== r.stage));
+      }
+      s.recommenders && (a = bt.recsOf(t.id).some(r => String(r.name || "").trim()));
+      s.checklist && (a = Object.values(e[s.checklist.key] || {}).some(r => r.status && "pending" !== r.status));
+      s.confirm && (a = !!e.confirmed);
+      return {
         id: s.id,
         no: s.no,
         title: s.title,
