@@ -468,7 +468,18 @@
       "student-purge": "彻底删除学生",
       "file-upload": "上传文书文件",
       "file-download": "下载文书文件",
-      "file-orphan-cleanup": "清理孤儿文件"
+      "file-orphan-cleanup": "清理孤儿文件",
+      "fee-create": "新建费用单",
+      "fee-edit": "修改费用单",
+      "fee-send": "发送费用单",
+      "fee-cancel": "取消费用单",
+      "fee-claim": "学生确认已付款",
+      "fee-confirm": "确认收到款项",
+      "fee-unconfirm": "撤销收款确认",
+      "fee-reject": "退回付款核实",
+      "fee-disburse": "登记已代缴",
+      "fee-file-upload": "上传费用凭证",
+      "fee-collect-settings": "更新收款码"
     },
     ns = {
       students: "学生",
@@ -486,7 +497,9 @@
       refRequests: "推荐信",
       activity: "动态",
       templates: "模板",
-      users: "账号"
+      users: "账号",
+      feeBills: "费用单",
+      meta: "系统配置"
     };
   function os(t) {
     return zt(t) ? ["已提交", "ok"] : {

@@ -335,10 +335,10 @@ function fqFileInfo(object) {
   if (!object) throw new I(404,'文件不存在');
   // R2 读回的 customMetadata 键名大小写不作假设（S3 兼容层会转小写），统一按小写匹配。
   const meta = Object.fromEntries(Object.entries(object.customMetadata || {}).map(([k,v]) => [String(k).toLowerCase(),v]));
-  const name = fqFileName(meta.filename), {type} = fqFileType(name,object.httpMetadata?.contentType);
+  const name = fqFileName(meta.filename), {type, extension} = fqFileType(name,object.httpMetadata?.contentType);
   const size = object.size, sha256 = meta.sha256;
   if (!Number.isSafeInteger(size) || size < 0 || size > fqFileLimit || !/^[0-9a-f]{64}$/.test(sha256 || '')) throw new I(409,'文件元数据无效');
-  return {key:object.key,name,size,type,sha256};
+  return {key:object.key,name,size,type,extension,sha256};
 }
 async function fqFileVersion(storage, key, document) {
   const parsed = fqFileKey(key);
@@ -346,7 +346,8 @@ async function fqFileVersion(storage, key, document) {
   const object = await fqFileObject(fqFileStorage(storage),key,'head');
   if (!object) throw new I(409,'上传文件不存在，请重新上传');
   if (object.key !== key) throw new I(409,'文件键与存储元数据不一致');
-  return fqFileInfo(object);
+  const info = fqFileInfo(object);
+  return {key:info.key,name:info.name,size:info.size,type:info.type,sha256:info.sha256};
 }
 function fqFileWriteAccess(context, document) {
   if (!(document.writerId === context.user.id || De(context,document.studentId))) throw new I(403,'只有负责的文书老师或顾问可以上传文件');
@@ -402,7 +403,7 @@ async function fqFiles(request, env, user, url) {
     const name = encodeURIComponent(info.name).replace(/[!'()*]/g,value=>'%'+value.charCodeAt(0).toString(16).toUpperCase());
     return Te(new Response(request.method === 'HEAD' ? null : object.body,{headers:{
       'Content-Type':info.type,'Content-Length':String(info.size),
-      'Content-Disposition':`attachment; filename="download"; filename*=UTF-8''${name}`,
+      'Content-Disposition':`attachment; filename="download.${info.extension}"; filename*=UTF-8''${name}`,
       'X-Content-Type-Options':'nosniff','Cache-Control':'private, no-store'
     }}));
   }

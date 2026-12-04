@@ -32,7 +32,13 @@ var $e = (t, e) => t.visible.has(e),
 function Be(t, e, i, n = {}) {
   let o = t.user,
     r = o.role === "student";
-  if (e === "feeBills") return fqFeeVisible(t,i) ? i : null;
+  if (e === "feeBills") {
+    if (!fqFeeVisible(t, i)) return null;
+    if (!r) return i;
+    const redacted = Z(i, ["history", "createdBy", "confirmedBy", "disbursedBy"]);
+    if (redacted.lastReject && typeof redacted.lastReject === "object") redacted.lastReject = { at: redacted.lastReject.at, reason: redacted.lastReject.reason };
+    return redacted;
+  }
   if (e === "boardTasks") return fqBoardVisible(t,i) ? i : null;
   if (e === "templates") return ve(o) ? i : null;
   let s = e === "students" ? i.id : i.studentId;
