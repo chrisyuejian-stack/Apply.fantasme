@@ -310,7 +310,7 @@ async function Qe(t, e, i, n, o, r, files) {
         const docTypeNext = o.type || n.type || "";
         if (modeNext === "fast" && docTypeNext === "ps" && !u) return a("Personal Statement 主文书须走标准审核流程");
         if (!u && n.status !== "drafting" && (n.workflowMode || "standard") !== modeNext) return a("审阅中的文书仅主管可更改流程模式");
-        o.workflowMode = modeNext;
+        if (p) o.workflowMode = modeNext;
         if (p && !xt(n.parentDocumentId, o.parentDocumentId) && o.parentDocumentId != null && o.parentDocumentId !== "") {
           if (typeof o.parentDocumentId !== "string") return a("关联的主稿文书无效");
           const parent = await r("documents", o.parentDocumentId);

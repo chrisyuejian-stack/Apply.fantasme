@@ -122,6 +122,16 @@ test('batch3: Fast-Track advisor finalization, task auto-close, PS guard, and mi
       method: 'PUT', cookie: h.advisor.cookie,
       body: {...dStdRej, workflowMode: 'fast', _base: dStdRej.updatedAt}
     })).status, 403);
+
+    // 5. Legacy production doc (no workflowMode property in DB) must still allow student PUT confirmation
+    const legacyDoc = {id: 'doc-legacy', studentId: 'stu-1', type: 'ps', title: '历史主文书', writerId: h.writer.id, status: 'student_review', currentVersionId: vStd.id, needStudentConfirm: true, createdAt: '2026-10-01T00:00:00.000Z', updatedAt: '2026-10-01T00:00:00.000Z'};
+    h.db.raw.prepare("INSERT INTO records(tbl,id,student_id,data,updated_at) VALUES('documents',?,?,?,?)").run(legacyDoc.id, legacyDoc.studentId, JSON.stringify(legacyDoc), legacyDoc.updatedAt);
+    const stuConfirmLegacy = await h.call('/api/t/documents/doc-legacy', {
+      method: 'PUT', cookie: h.student.cookie,
+      body: {...legacyDoc, status: 'final', _base: legacyDoc.updatedAt}
+    });
+    assert.equal(stuConfirmLegacy.status, 200, stuConfirmLegacy.text);
+    assert.equal(stuConfirmLegacy.data.record.status, 'final');
   } finally {
     h.cleanup();
   }
