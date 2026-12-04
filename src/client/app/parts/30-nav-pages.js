@@ -179,7 +179,7 @@
       }(e);
     }, 220));
   }), document.addEventListener("keydown", t => {
-    "Escape" === t.key && document.getElementById("modal").innerHTML && Ce(), "Enter" === t.key && "global-search" === t.target.dataset?.act && (Ke.q = t.target.value.trim(), Ke.status = "all", Rs("#/students"));
+    "Escape" === t.key && (document.getElementById("lightbox")?.innerHTML ? "function" == typeof fqFeeCloseLightbox && fqFeeCloseLightbox() : document.getElementById("modal").innerHTML && Ce()), "Enter" === t.key && "global-search" === t.target.dataset?.act && (Ke.q = t.target.value.trim(), Ke.status = "all", Rs("#/students"));
   }), document.addEventListener("submit", t => {
     if ("intakeForm" !== t.target.id) {
       if ("pwForm" === t.target.id) return t.preventDefault(), void je(t.target, () => location.reload());
@@ -197,7 +197,7 @@
     const e = document.getElementById("intakeForm");
     e && (clearTimeout(Ns), Es(e.dataset.sid, {
       quiet: !0
-    })), Ce(), Vs(), window.scrollTo(0, 0), t && Date.now() - st.lastLoad > 2e4 && st.refresh();
+    })), "function" == typeof fqFeeCloseLightbox && fqFeeCloseLightbox(), Ce(), Vs(), window.scrollTo(0, 0), t && Date.now() - st.lastLoad > 2e4 && st.refresh();
   }), async function () {
     if (!t) return st.load(), se.restore(), void Vs();
     document.getElementById("app").innerHTML = '<div class="login"><div class="small muted">正在加载…</div></div>';
