@@ -4,8 +4,10 @@
  * 再由当前登录者的浏览器调用系统原有的保存函数（window.FQAPP），权限与冲突检查不变。 */
 (function () {
   'use strict';
-  if (window.__fqai || document.body.dataset.diy) return;
+  if (window.__fqai) return;
   window.__fqai = true;
+  const IS_DIY = () => !!(document.body && document.body.dataset && document.body.dataset.diy === '1');
+  const aiUrl = p => { const base = IS_DIY() ? '/api/diy/ai' : '/api/ai'; return String(p).startsWith('/api/ai') ? base + p.slice(7) : base + p; };
 
   const toast = (m, err) => { try { APP().Ae(m, err ? { error: true } : undefined); } catch (_) {} };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -103,7 +105,7 @@
     queueLoading = true;
     if (built && !conv.length && !queue) renderAll();
     try {
-      const res = await fetch('/api/ai/queue', { credentials: 'same-origin' });
+      const res = await fetch(aiUrl('/api/ai/queue'), { credentials: 'same-origin' });
       if (res.ok) queue = await res.json();
     } catch (_) {}
     queueLoading = false;
@@ -152,7 +154,7 @@
     app: id => APP()?.bt.app(id) || null,
     task: id => APP()?.st.get('tasks', id) || null,
     user: id => APP()?.bt.user(id) || null,
-    students() { try { return APP().ce.students().filter(s => APP().ce.manage(s.id)); } catch (_) { return []; } },
+    students() { try { return APP().ce.students().filter(s => IS_DIY() || APP().ce.manage(s.id)); } catch (_) { return []; } },
     apps(sid) { try { return APP().st.where('applications', a => a.studentId === sid); } catch (_) { return []; } },
     appLabel(a) { try { return APP().ft(a); } catch (_) { return a?.program || ''; } },
     ctxLabel(c) {
@@ -185,10 +187,17 @@
   }
   function syncCtx(force) {
     const c = pageCtx();
+    const studs = A.students();
     if (c && c.studentId && (force || c.studentId !== sel.studentId || (c.applicationId && c.applicationId !== sel.applicationId))) {
-      if (A.students().some(s => s.id === c.studentId)) { sel = c; SS.set('fqai:sel', sel); }
+      if (studs.some(s => s.id === c.studentId)) { sel = c; SS.set('fqai:sel', sel); }
     }
-    if (sel.studentId && !A.students().some(s => s.id === sel.studentId)) { sel = { studentId: '', applicationId: '' }; SS.set('fqai:sel', sel); }
+    if (IS_DIY() && studs.length === 1 && (!sel.studentId || !studs.some(s => s.id === sel.studentId))) {
+      sel = { studentId: studs[0].id, applicationId: c?.applicationId || '' };
+      SS.set('fqai:sel', sel);
+    } else if (sel.studentId && !studs.some(s => s.id === sel.studentId)) {
+      sel = { studentId: '', applicationId: '' };
+      SS.set('fqai:sel', sel);
+    }
     renderCtx();
   }
 
@@ -208,7 +217,7 @@
         <div class="fqai-ctx" ${canAssist ? '' : 'hidden'}></div>
         <div class="fqai-body" aria-live="polite"></div>
         <form class="fqai-input" ${canAssist ? '' : 'hidden'}>
-          <textarea rows="1" maxlength="6000" placeholder="问院校库或学生情况；粘贴邮件后可点「转任务」" aria-label="输入问题或粘贴内容"></textarea>
+          <textarea rows="1" maxlength="6000" placeholder="问院校库或申请进度；粘贴招生官邮件后可点「转任务」" aria-label="输入问题或粘贴内容"></textarea>
           <div class="fqai-ibtns">
             <button type="button" class="fqai-paste" title="从粘贴的内容里提取待办，生成任务建议卡片">${ICON.paste}<span>转任务</span></button>
             <button type="submit" class="fqai-send" aria-label="发送提问">${ICON.send}</button>
@@ -245,22 +254,30 @@
     if (open) { loadQueue(); if (status?.assistant) { syncCtx(false); refreshCards(); } scrollEnd(); }
   }
   function scrollEnd() { requestAnimationFrame(() => { body.scrollTop = body.scrollHeight; }); }
+  function hasPro() {
+    if (!status?.enabled) return false;
+    if (IS_DIY() && (!status?.models?.pro || (status?.usage?.proLimit || 0) <= 0)) return false;
+    return true;
+  }
   function proChk() {
-    if (!status?.enabled) return '';
+    if (!hasPro()) return '';
     return `<label class="fqai-pro-chk" title="开启后本次将使用 Pro 模型"><input type="checkbox" data-sel="pro-inline" ${LS.get('fqai:mode', 'flash') === 'pro' ? 'checked' : ''}>Pro</label>`;
   }
   function renderCtx() {
     if (!ctxBar || !status?.assistant) return;
+    const isDiy = IS_DIY();
     const studs = A.students();
     const apps = sel.studentId ? A.apps(sel.studentId) : [];
     const on = !!status?.enabled;
-    const toolBtn = t => `<button type="button" data-tool="${t.id}" title="${esc(t.tip)}" ${t.need === 'student' && !sel.studentId ? 'data-dim="1"' : ''} ${t.model && !on ? 'disabled' : ''} ${t.id === 'draft' && draftOpen ? 'aria-pressed="true"' : ''}>${ICON[t.icon]}<span>${t.label}</span></button>`;
+    const toolBtn = t => `<button type="button" data-tool="${t.id}" title="${esc(t.tip)}" ${t.need === 'student' && !sel.studentId ? 'data-dim="1"' : ''} ${t.model && !on ? 'disabled' : ''} ${t.id === 'draft' && draftOpen ? 'aria-pressed="true"' : ''}>${ICON[t.icon]}<span>${isDiy && t.id === 'check' ? '全面检查' : t.label}</span></button>`;
     const aiMore = MORE_TOOLS.filter(t => t.model);
     const progMore = MORE_TOOLS.filter(t => !t.model);
+    const visAiMore = isDiy ? aiMore.filter(t => t.need === 'student') : aiMore;
+    const visProgMore = isDiy ? progMore.filter(t => t.need === 'student') : progMore;
     ctxBar.innerHTML = `
       <div class="fqai-ctx-row">
-        <label><span>学生</span><select data-sel="student"><option value="">选择学生…</option>${studs.map(s => `<option value="${esc(s.id)}" ${s.id === sel.studentId ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>
-        <label><span>申请</span><select data-sel="app" ${sel.studentId ? '' : 'disabled'}><option value="">全部申请</option>${apps.map(a => `<option value="${esc(a.id)}" ${a.id === sel.applicationId ? 'selected' : ''}>${esc(A.appLabel(a))} · ${esc(a.program || '')}</option>`).join('')}</select></label>
+        ${isDiy ? '' : `<label><span>学生</span><select data-sel="student"><option value="">选择学生…</option>${studs.map(s => `<option value="${esc(s.id)}" ${s.id === sel.studentId ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>`}
+        <label style="${isDiy ? 'flex:1' : ''}"><span>申请</span><select data-sel="app" ${sel.studentId ? '' : 'disabled'}><option value="">全部申请</option>${apps.map(a => `<option value="${esc(a.id)}" ${a.id === sel.applicationId ? 'selected' : ''}>${esc(A.appLabel(a))} · ${esc(a.program || '')}</option>`).join('')}</select></label>
       </div>
       <div class="fqai-tools">
         ${TOOLS.map(toolBtn).join('')}
@@ -268,9 +285,8 @@
           <button type="button" data-fq="more" aria-expanded="${moreOpen ? 'true' : 'false'}" title="更多工具">更多 ▾</button>
           ${moreOpen ? `<div class="fqai-more-menu" role="menu">
             <div class="fqai-more-hd"><span>AI 分析</span>${proChk()}</div>
-            ${aiMore.map(toolBtn).join('')}
-            <div class="fqai-more-hd"><span>程序直出</span></div>
-            ${progMore.map(toolBtn).join('')}
+            ${visAiMore.map(toolBtn).join('')}
+            ${visProgMore.length ? `<div class="fqai-more-hd"><span>程序直出</span></div>${visProgMore.map(toolBtn).join('')}` : ''}
             ${status?.user?.role === 'supervisor' ? `<button type="button" data-fq="survival" title="按功能与卡片种类查看 7 天存活率、48h 不适用比例与忽略原因（仅主管可见）">${ICON.list}<span>建议存活报表</span></button>` : ''}
           </div>` : ''}
         </div>
@@ -281,13 +297,16 @@
     if (!foot) return;
     if (!status?.assistant) { foot.hidden = true; foot.innerHTML = ''; return; }
     foot.hidden = false;
+    const isDiy = IS_DIY();
     const u = status?.usage;
+    if (isDiy && !hasPro() && LS.get('fqai:mode', 'flash') === 'pro') LS.set('fqai:mode', 'flash');
     const mode = LS.get('fqai:mode', 'flash');
-    const w = status?.web !== false;
+    const w = !isDiy && status?.web !== false;
     const on = !!status?.enabled;
-    const modelCtrl = on ? `<label class="fqai-mode" title="仅用于底部提问和粘贴转任务；其他 AI 功能可在各自操作旁切换 Pro">提问/转任务模型<select data-sel="mode"><option value="flash" ${mode !== 'pro' ? 'selected' : ''}>自动 · Flash</option><option value="pro" ${mode === 'pro' ? 'selected' : ''}>Pro</option></select></label>
-      <label class="fqai-webt" title="${w ? '检查（生成卡片）和提问时，允许 AI 搜索并阅读学校官网；检索词不含学生个人信息' : '服务器已关闭联网检索（AI_WEB=off）'}"><input type="checkbox" data-sel="web" ${webOn() ? 'checked' : ''} ${w ? '' : 'disabled'}>${ICON.globe}联网</label>` : '';
-    foot.innerHTML = `${modelCtrl}<span>${on && u ? `今日 ${u.used}${u.limit ? '/' + u.limit : ''} 次${w && u.webLimit ? ` · 联网 ${u.web || 0}/${u.webLimit}` : ''} · ` : ''}发给 AI 的上下文仅含申请进度与学业/曲目要点（含已裁剪的动态/粘贴文本与该生相关员工；已去除监护人、证件号、手机号、邮箱、住址与生日；联网检索不含姓名）</span>`;
+    const modelCtrl = on ? `${hasPro() ? `<label class="fqai-mode" title="仅用于底部提问和粘贴转任务；其他 AI 功能可在各自操作旁切换 Pro">提问/转任务模型<select data-sel="mode"><option value="flash" ${mode !== 'pro' ? 'selected' : ''}>自动 · Flash</option><option value="pro" ${mode === 'pro' ? 'selected' : ''}>Pro</option></select></label>` : ''}
+      ${isDiy ? '' : `<label class="fqai-webt" title="${w ? '检查（生成卡片）和提问时，允许 AI 搜索并阅读学校官网；检索词不含学生个人信息' : '服务器已关闭联网检索（AI_WEB=off）'}"><input type="checkbox" data-sel="web" ${webOn() ? 'checked' : ''} ${w ? '' : 'disabled'}>${ICON.globe}联网</label>`}` : '';
+    const quotaText = u ? `${u.periodLabel || '今日'} ${u.used}${u.limit ? '/' + u.limit : ''} 次${isDiy && u.proLimit ? ` · Pro ${u.pro || 0}/${u.proLimit} 次` : ''}${w && u.webLimit ? ` · 联网 ${u.web || 0}/${u.webLimit}` : ''} · ` : '';
+    foot.innerHTML = `${modelCtrl}<span>${(on || isDiy) ? quotaText : ''}发给 AI 的上下文仅含申请进度与学业/曲目要点（含已裁剪的动态/粘贴文本与该生相关员工；已去除监护人、证件号、手机号、邮箱、住址与生日；联网检索不含姓名）</span>`;
   }
   function renderQueue() {
     if (!queue && queueLoading) return `<div class="fqai-q"><div class="fqai-q-h"><b>今天先做这几件</b><span>加载中…</span></div></div>`;
@@ -312,21 +331,22 @@
       return;
     }
     const on = !!status?.enabled;
+    const isDiy = IS_DIY();
     input.disabled = sendBtn.disabled = pasteBtn.disabled = !on;
     if (!conv.length) {
       if (!on) {
-        body.innerHTML = `<div class="fqai-empty">${renderQueue()}<div class="fqai-q-sep"><b>程序检查与总览（免密钥）</b><small>配置 DEEPSEEK_API_KEY 后可解锁提问、起草与建议卡片</small></div>
+        body.innerHTML = `<div class="fqai-empty">${renderQueue()}<div class="fqai-q-sep"><b>${status?.readOnly ? '会员已到期（只读保护模式）' : '程序检查与总览（免密钥）'}</b><small>${status?.readOnly ? '程序规则检查仍可免费使用；在「会员与兑换码」续费后恢复 AI 诊断与采纳' : '配置 DEEPSEEK_API_KEY 后可解锁提问、起草与建议卡片'}</small></div>
           <div class="fqai-quick">
-            <button type="button" data-tool="check">${ICON.flow}<span><b>检查这位学生</b><small>程序逐项检查流程问题与提交前齐备情况（免密钥）</small></span></button>
-            <button type="button" data-tool="auditAll">${ICON.list}<span><b>体检总览</b><small>名下所有学生的任务问题一览（免密钥）</small></span></button>
+            <button type="button" data-tool="check">${ICON.flow}<span><b>${isDiy ? '全面检查我的申请' : '检查这位学生'}</b><small>程序逐项检查流程问题与提交前齐备情况（不扣额度）</small></span></button>
+            ${isDiy ? '' : `<button type="button" data-tool="auditAll">${ICON.list}<span><b>体检总览</b><small>名下所有学生的任务问题一览（免密钥）</small></span></button>`}
           </div></div>`;
         return;
       }
-      body.innerHTML = `<div class="fqai-empty">${renderQueue()}<div class="fqai-q-sep"><b>常用工具</b><small>选一个学生可做检查 / 起草，或直接粘贴邮件</small></div>
+      body.innerHTML = `<div class="fqai-empty">${renderQueue()}<div class="fqai-q-sep"><b>常用工具</b><small>${isDiy ? '只诊断不代写 · 每条建议卡片都由你确认后才采纳' : '选一个学生可做检查 / 起草，或直接粘贴邮件'}</small></div>
         <div class="fqai-quick">
-          <button type="button" data-tool="check">${ICON.flow}<span><b>检查这位学生</b><small>程序直出流程问题与提交前检查，可按需生成建议卡片</small></span></button>
-          <button type="button" data-tool="draft">${ICON.msg}<span><b>起草</b><small>家长进度汇报、考试提醒、催交材料、推荐人提醒</small></span></button>
-          <button type="button" data-fq="paste-demo">${ICON.paste}<span><b>粘贴转任务</b><small>把学校邮件、家长微信粘进输入框，提取待办</small></span></button>
+          <button type="button" data-tool="check">${ICON.flow}<span><b>${isDiy ? '全面检查我的申请' : '检查这位学生'}</b><small>程序直出流程问题与提交前检查，可按需生成建议卡片</small></span></button>
+          <button type="button" data-tool="draft">${ICON.msg}<span><b>起草沟通与邮件</b><small>家长进度汇报、考试提醒、催交材料、推荐人邀请提醒</small></span></button>
+          <button type="button" data-fq="paste-demo">${ICON.paste}<span><b>粘贴转任务</b><small>把招生官邮件、官网要求粘进输入框，自动提取待办</small></span></button>
         </div></div>`;
       return;
     }
@@ -465,20 +485,22 @@
       if ((c.add || []).length) r('加前置', c.add.map(x => `<b>${esc(x.title)}</b>${x.due ? ` <small>${esc(A.fmt(x.due))}</small>` : ''}`).join('、'), 'chg');
       if ((c.remove || []).length) r('去掉', c.remove.map(x => `<s>${esc(x.title)}</s>`).join('、'), 'chg');
     } else if (c.kind === 'essay') {
-      const e = c.essay || {};
+      const e = c.essay || {}, isDiy = IS_DIY(), docHref = id => isDiy ? '#/docs' : `#/doc/${esc(id)}`;
       r('院校', esc(linkLabel(c.applicationId, null)));
       r('平台', c.submissionId ? esc(A.subLabel(c.submissionId)) + ' <small>随平台共用一份</small>' : '<small>指定院校使用</small>');
       r('类型', esc(A.docType(e.type)));
-      if (c.mode === 'merge' || c.mode === 'replace') r('已有文书', `<a href="#/doc/${esc(c.docId)}" data-nav="1">${esc(c.docTitle)}</a>${c.mode === 'merge' ? ' <small>采纳后把这所院校加入它的适用范围，不新建</small>' : ''}`);
+      if (c.mode === 'merge' || c.mode === 'replace') r('已有文书', `<a href="${docHref(c.docId)}" data-nav="1">${esc(c.docTitle)}</a>${c.mode === 'merge' ? ' <small>采纳后把这所院校加入它的适用范围，不新建</small>' : ''}`);
       const old = c.docBase || {};
       if (c.mode === 'replace' && e.wordLimit && e.wordLimit !== old.wordLimit) r('字数', `<s>${esc(old.wordLimit || '（空）')}</s> → <b>${esc(e.wordLimit)}</b>`, 'chg');
       else r('字数', e.wordLimit ? esc(e.wordLimit) : '<em class="fqai-need">官网未写明，请填写</em>');
       if (e.brief) r(c.mode === 'replace' ? '新要求' : '写作要求', esc(e.brief), c.mode === 'replace' ? 'chg' : '');
       r('截止', e.dueDate ? `${esc(A.fmt(e.dueDate))} <small>${esc(A.rel(e.dueDate))}</small>` : (c.mode === 'replace' || c.mode === 'merge' ? '<small>沿用已有文书</small>' : '<em class="fqai-need">请设定</em>'));
-      r('顾问', esc(A.userName(e.advisorId)));
-      r('文书老师', e.writerId ? esc(A.userName(e.writerId)) : (c.mode === 'replace' || c.mode === 'merge' ? '<small>沿用已有文书</small>' : '<em class="fqai-need">请选择</em>'));
-      r('任务', c.taskId ? `挂到已有任务 <b>${esc(c.taskTitle)}</b>` : c.mode === 'new' ? `新建 <b>撰写${esc(e.title)}</b> <small>负责人：文书老师，截止同上</small>` : '<small>不新建任务</small>');
-      if ((c.matched || []).length) r('查重', c.matched.map(m => `<a href="#/doc/${esc(m.id)}" data-nav="1">${esc(m.title)}</a> <small>${esc(m.why)}</small>`).join('；'));
+      if (!isDiy) {
+        r('顾问', esc(A.userName(e.advisorId)));
+        r('文书老师', e.writerId ? esc(A.userName(e.writerId)) : (c.mode === 'replace' || c.mode === 'merge' ? '<small>沿用已有文书</small>' : '<em class="fqai-need">请选择</em>'));
+      }
+      r('任务', c.taskId ? `挂到已有任务 <b>${esc(c.taskTitle)}</b>` : c.mode === 'new' ? `新建 <b>撰写${esc(e.title)}</b>${isDiy ? '' : ' <small>负责人：文书老师，截止同上</small>'}` : '<small>不新建任务</small>');
+      if ((c.matched || []).length) r('查重', c.matched.map(m => `<a href="${docHref(m.id)}" data-nav="1">${esc(m.title)}</a> <small>${esc(m.why)}</small>`).join('；'));
     } else if (c.kind === 'cascade') {
       const to = c.editTo || c.to, delta = dayDiff(to, c.to);
       r('本任务', `<s>${esc(A.fmt(c.from))}</s> → <b>${esc(A.fmt(to))}</b>${c.over ? ` <em class="fqai-need">${esc(c.over)}</em>` : ''}`, 'chg');
@@ -488,7 +510,7 @@
     return rows.join('');
   }
   function editForm(c) {
-    const f = [];
+    const f = [], isDiy = IS_DIY();
     const fld = (label, html, full) => f.push(`<label class="${full ? 'full' : ''}"><span>${label}</span>${html}</label>`);
     if (c.kind === 'essay') {
       const e = c.essay || {}, keep = c.mode === 'replace' || c.mode === 'merge';
@@ -496,7 +518,7 @@
       fld('字数 / 篇幅', `<input name="wordLimit" value="${esc(e.wordLimit || '')}" maxlength="60" placeholder="如 500 words">`);
       fld('截止日期', `<input type="date" name="dueDate" value="${esc(e.dueDate || '')}">`);
       if (!keep) {
-        fld('文书老师（必选）', `<select name="writerId"><option value="">请选择</option>${A.writers().map(u => `<option value="${esc(u.id)}" ${u.id === e.writerId ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select>`);
+        if (!isDiy) fld('文书老师（必选）', `<select name="writerId"><option value="">请选择</option>${A.writers().map(u => `<option value="${esc(u.id)}" ${u.id === e.writerId ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select>`);
         fld('关联任务', `<select name="taskId"><option value="">新建“撰写…”任务</option>${A.openTasks(c.studentId).filter(t => !t.documentId && (!c.applicationId || !t.applicationId || t.applicationId === c.applicationId)).map(t => `<option value="${esc(t.id)}" ${t.id === c.taskId ? 'selected' : ''}>挂到：${esc(t.title)}</option>`).join('')}</select>`, true);
       }
       fld('写作要求', `<input name="brief" value="${esc(e.brief || '')}" maxlength="300">`, true);
@@ -508,7 +530,7 @@
     const t = c.kind === 'add' ? (c.task || {}) : Object.fromEntries(Object.entries(c.changes || {}).map(([k, v]) => [k, v.to]));
     if (c.kind === 'add' || 'title' in t) fld('标题', `<input name="title" value="${esc(t.title || '')}" maxlength="120">`, true);
     if (c.kind === 'add' || 'dueDate' in t) fld('截止日期', `<input type="date" name="dueDate" value="${esc(t.dueDate || '')}">`);
-    if (c.kind === 'add' || 'assigneeId' in t) fld('负责人', `<select name="assigneeId">${A.staff().map(u => `<option value="${esc(u.id)}" ${u.id === t.assigneeId ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select>`);
+    if (!isDiy && (c.kind === 'add' || 'assigneeId' in t)) fld('负责人', `<select name="assigneeId">${A.staff().map(u => `<option value="${esc(u.id)}" ${u.id === t.assigneeId ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select>`);
     if (c.kind === 'add' || 'category' in t) fld('类别', `<select name="category">${A.cats().map(([k, v]) => `<option value="${k}" ${k === t.category ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>`);
     if (c.kind === 'add' || 'note' in t) fld('备注', `<input name="note" value="${esc(t.note || '')}" maxlength="300">`, true);
     if (c.kind === 'close') fld('改为', `<select name="status">${(c.options || ['done', 'na']).map(o => `<option value="${o}">${o === 'done' ? '已完成' : '不适用'}</option>`).join('')}</select>`);
@@ -517,7 +539,7 @@
   }
   function cardTitle(c) {
     if (c.kind === 'add') return c.task?.title;
-    if (c.kind === 'activity') return '写入学生动态';
+    if (c.kind === 'activity') return '写入申请动态';
     if (c.kind === 'essay') return c.mode === 'merge' || c.mode === 'replace' ? c.docTitle : c.essay?.title;
     if (c.kind === 'merge') return `${A.task(c.keepId)?.title || c.keepTitle} ← ${c.dropTitle}`;
     return A.task(c.targetId)?.title || c.targetTitle;
@@ -525,19 +547,20 @@
   function cardHTML(c, i, k) {
     const st = liveState(c);
     const ck = `${i}:${k}`;
+    const isDiy = IS_DIY();
     const [kname, kcls] = c.kind === 'essay' ? [ESSAY_MODE[c.mode] || '文书', 'doc'] : KIND[c.kind] || ['建议', 'info'];
     const ev = (c.evidence || []).map(e => e.rec
       ? `<span class="fqai-ev"><button type="button" class="fqai-ref" data-rec="${esc(e.rec)}">${esc(e.rec)}</button>${e.quote ? `<q>${esc(e.quote)}</q>` : ''}</span>`
       : e.web ? `<span class="fqai-ev"><span class="fqai-src k-${esc(e.kind)}">${esc(SRC[e.kind] || '网页')}</span><a href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">${esc(e.web)} · ${esc(e.title || e.url)}</a>${e.quote ? `<q>${esc(e.quote)}</q>` : ''}</span>`
       : `<span class="fqai-ev">${esc(e.text)}</span>`).join('');
     const editable = !['deps', 'delete'].includes(c.kind);
-    const needEdit = c.kind === 'essay' && (c.mode === 'new' || c.mode === 'link') && (!c.essay?.writerId || !c.essay?.dueDate);
+    const needEdit = c.kind === 'essay' && (c.mode === 'new' || c.mode === 'link') && ((!isDiy && !c.essay?.writerId) || !c.essay?.dueDate);
     let actions = '';
     if (st === 'pending' && c.editing) actions = `${editForm(c)}<div class="fqai-cact"><button type="button" class="fqai-b pri" data-card="adopt-edit" data-ck="${ck}">确认采纳</button><button type="button" class="fqai-b" data-card="cancel" data-ck="${ck}">取消</button></div>`;
-    else if (st === 'pending' && needEdit) actions = `<div class="fqai-cact"><button type="button" class="fqai-b pri" data-card="edit" data-ck="${ck}">${ICON.pen}${c.essay?.writerId ? '设定日期' : '选择文书老师'}后采纳</button><button type="button" class="fqai-b ghost" data-card="ignore" data-ck="${ck}">忽略</button></div>`;
+    else if (st === 'pending' && needEdit) actions = `<div class="fqai-cact"><button type="button" class="fqai-b pri" data-card="edit" data-ck="${ck}">${ICON.pen}${isDiy || c.essay?.writerId ? '设定日期' : '选择文书老师'}后采纳</button><button type="button" class="fqai-b ghost" data-card="ignore" data-ck="${ck}">忽略</button></div>`;
     else if (st === 'pending' && c.kind === 'add' && !c.task?.dueDate) actions = `<div class="fqai-cact"><button type="button" class="fqai-b pri" data-card="edit" data-ck="${ck}">${ICON.pen}设定日期后采纳</button><button type="button" class="fqai-b ghost" data-card="ignore" data-ck="${ck}">忽略</button></div>`;
     else if (st === 'pending') actions = `<div class="fqai-cact"><button type="button" class="fqai-b pri ${c.kind === 'delete' ? 'danger' : ''}" data-card="adopt" data-ck="${ck}">${ICON.check}${c.kind === 'delete' ? '确认删除' : '采纳'}</button>${editable ? `<button type="button" class="fqai-b" data-card="edit" data-ck="${ck}">${ICON.pen}修改后采纳</button>` : ''}<button type="button" class="fqai-b ghost" data-card="ignore" data-ck="${ck}">忽略</button></div>`;
-    else if (st === 'adopted') actions = `<div class="fqai-cdone ok">${ICON.check}<span>已采纳 · ${esc(c.doneText || '')}</span>${c.result?.docId ? `<a href="#/doc/${esc(c.result.docId)}" data-nav="1">查看文书</a>` : ''}${c.result?.taskId || NEWK.includes(c.kind) ? `<a href="#/student/${esc(c.studentId)}/tasks" data-nav="1">查看任务</a>` : ''}<button type="button" class="fqai-mini" data-card="undo" data-ck="${ck}">${ICON.undo}撤销</button></div>`;
+    else if (st === 'adopted') actions = `<div class="fqai-cdone ok">${ICON.check}<span>已采纳 · ${esc(c.doneText || '')}</span>${c.result?.docId ? `<a href="${isDiy ? '#/docs' : `#/doc/${esc(c.result.docId)}`}" data-nav="1">查看文书</a>` : ''}${c.result?.taskId || NEWK.includes(c.kind) ? `<a href="${isDiy ? '#/tasks' : `#/student/${esc(c.studentId)}/tasks`}" data-nav="1">查看任务</a>` : ''}<button type="button" class="fqai-mini" data-card="undo" data-ck="${ck}">${ICON.undo}撤销</button></div>`;
     else if (st === 'ignored') {
       const igReasons = [['irrelevant', '不相关'], ['duplicate', '重复'], ['handled', '已处理'], ['wrong', '信息错误'], ['other', '其他']];
       const whyHtml = c.ignoreReason
@@ -650,12 +673,15 @@
     const taskId = edited && 'taskId' in edited ? edited.taskId : c.taskId;
     let doc;
     if (c.mode === 'new' || c.mode === 'link') {
-      if (!e.writerId) throw new Error('请选择文书老师');
+      if (!IS_DIY() && !e.writerId) throw new Error('请选择文书老师');
       if (!e.dueDate) throw new Error('请设定截止日期');
       const docType = e.type || 'supplemental';
       const wfMode = ['cv', 'artist_statement', 'other'].includes(docType) ? 'fast' : 'standard';
-      doc = ap.st.put('documents', { id: ap.mk('doc'), studentId: c.studentId, type: docType, title: e.title || A.docType(docType), submissionId: c.submissionId || null, applicationIds: c.submissionId ? [] : [c.applicationId].filter(Boolean),
-        writerId: e.writerId, dueDate: e.dueDate, wordLimit: e.wordLimit || '', needStudentConfirm: docType === 'ps', workflowMode: wfMode, brief: ((e.brief || '') + srcLine).trim(), status: 'drafting', currentVersionId: null, ai: tag, source: src || null });
+      doc = ap.st.put('documents', IS_DIY()
+        ? { id: ap.mk('doc'), studentId: c.studentId, type: docType, title: e.title || A.docType(docType), submissionId: c.submissionId || null, applicationIds: c.submissionId ? [] : [c.applicationId].filter(Boolean),
+            dueDate: e.dueDate, wordLimit: e.wordLimit || '', brief: ((e.brief || '') + srcLine).trim(), currentVersionId: null }
+        : { id: ap.mk('doc'), studentId: c.studentId, type: docType, title: e.title || A.docType(docType), submissionId: c.submissionId || null, applicationIds: c.submissionId ? [] : [c.applicationId].filter(Boolean),
+            writerId: e.writerId, dueDate: e.dueDate, wordLimit: e.wordLimit || '', needStudentConfirm: docType === 'ps', workflowMode: wfMode, brief: ((e.brief || '') + srcLine).trim(), status: 'drafting', currentVersionId: null, ai: tag, source: src || null });
       R.docNew = { id: doc.id, snap: dsnap(doc) };
     } else {
       const d = A.doc(c.docId); if (!d) throw new Error('文书已不存在');
@@ -671,10 +697,10 @@
     if (taskId) U.patch(taskId, { documentId: doc.id });
     else if ((c.mode === 'new' || c.mode === 'link') && !ap.st.where('tasks', x => x.documentId === doc.id && !['done', 'na'].includes(x.status)).length) {
       const t = ap.st.put('tasks', { id: ap.mk('t'), studentId: c.studentId, applicationId: c.applicationId || null, submissionId: c.submissionId || null, roundId: null,
-        title: '撰写' + (e.title || doc.title), category: 'materials', assigneeId: e.writerId, dueDate: e.dueDate, status: 'todo', blocked: false, blockedReason: '', note: e.wordLimit ? '篇幅：' + e.wordLimit : '', effect: '', templateId: '', scopeKey: '', semanticKey: `doc:${doc.id}:write`, dependsOn: [], createdBy: ap.ae()?.id, ai: tag, documentId: doc.id });
+        title: '撰写' + (e.title || doc.title), category: 'materials', assigneeId: IS_DIY() ? null : e.writerId, dueDate: e.dueDate, status: 'todo', blocked: false, blockedReason: '', note: e.wordLimit ? '篇幅：' + e.wordLimit : '', effect: '', templateId: '', scopeKey: '', semanticKey: `doc:${doc.id}:write`, dependsOn: [], createdBy: ap.ae()?.id, ai: tag, documentId: doc.id });
       R.taskNew = { id: t.id, snap: snap(t) };
     }
-    const what = c.mode === 'merge' ? `把${linkLabel(c.applicationId, null)}加入文书“${doc.title}”` : c.mode === 'replace' ? `按官网要求更新文书“${doc.title}”` : `文书立项“${doc.title}”（${A.userName(doc.writerId)}）`;
+    const what = c.mode === 'merge' ? `把${linkLabel(c.applicationId, null)}加入文书“${doc.title}”` : c.mode === 'replace' ? `按官网要求更新文书“${doc.title}”` : `文书立项“${doc.title}”${IS_DIY() ? '' : `（${A.userName(doc.writerId)}）`}`;
     R.acts.push(addActivity(ap, c, `采纳 AI 建议：${what}${taskId ? '，关联任务“' + (A.task(taskId)?.title || '') + '”' : R.taskNew ? '，新建任务“撰写' + (e.title || doc.title) + '”' : ''}`).id);
     c.doneText = c.mode === 'merge' ? '已合并到已有文书' : c.mode === 'replace' ? '已按官网要求更新文书' : '已建档' + (taskId ? '并关联任务' : R.taskNew ? '，并新建撰写任务' : '');
     c.result = { docId: doc.id, taskId: taskId || R.taskNew?.id || null };
@@ -704,8 +730,8 @@
     let undo = { acts: [] };
     try {
       if (c.kind === 'essay') {
-        const need = (c.mode === 'new' || c.mode === 'link') && (!(edited?.writerId || c.essay?.writerId) || !(edited?.dueDate || c.essay?.dueDate));
-        if (need) { c.editing = true; rerenderMsg(i); toast('请先选择文书老师并设定截止日期', true); body.querySelector(`.fqai-pc[data-ck="${ck}"] select[name="writerId"]`)?.focus(); return; }
+        const need = (c.mode === 'new' || c.mode === 'link') && ((!IS_DIY() && !(edited?.writerId || c.essay?.writerId)) || !(edited?.dueDate || c.essay?.dueDate));
+        if (need) { c.editing = true; rerenderMsg(i); toast(IS_DIY() ? '请先设定截止日期' : '请先选择文书老师并设定截止日期', true); body.querySelector(`.fqai-pc[data-ck="${ck}"] select[name="writerId"], .fqai-pc[data-ck="${ck}"] input[name="dueDate"]`)?.focus(); return; }
         const R = adoptEssay(ap, c, edited, tag);
         undo = { essay: R, acts: R.acts };
       } else if (NEWK.includes(c.kind)) {
@@ -794,7 +820,7 @@
     if (decision === 'ignore' && c.key && !c.risk && c.kind !== 'delete' && !ig.includes(c.key)) LS.set('fqai:ignored', ig.concat(c.key).slice(-500));
     if (decision === 'unignore') LS.set('fqai:ignored', ig.filter(x => x !== c.key));
     const targetId = c.result?.taskId || c.targetId || c.keepId || c.result?.docId || '';
-    fetch('/api/ai/feedback', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-FQ': '1' }, body: JSON.stringify({ key: c.key, action: c.action || '', kind: c.kind, decision, reason: reason || '', risk: !!c.risk, targetId, studentId: c.studentId }) }).catch(() => {});
+    fetch(aiUrl('/feedback'), { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-FQ': '1' }, body: JSON.stringify({ key: c.key, action: c.action || '', kind: c.kind, decision, reason: reason || '', risk: !!c.risk, targetId, studentId: c.studentId }) }).catch(() => {});
   }
   function onCard(btn) {
     const ck = btn.dataset.ck, act = btn.dataset.card;
@@ -840,7 +866,7 @@
     if (t.dataset.card) return onCard(t);
     if (t.dataset.draftSub) {
       draftOpen = false; moreOpen = false; renderCtx();
-      if (!sel.studentId) { const s = ctxBar.querySelector('[data-sel="student"]'); s.focus(); s.classList.add('fqai-flash'); setTimeout(() => s.classList.remove('fqai-flash'), 900); return; }
+      if (!sel.studentId) { const s = ctxBar.querySelector('[data-sel="student"]'); if (s) { s.focus(); s.classList.add('fqai-flash'); setTimeout(() => s.classList.remove('fqai-flash'), 900); } return; }
       return run('draft', { sub: t.dataset.draftSub, label: '起草 · ' + (t.dataset.draftLabel || '') });
     }
     if (t.dataset.tool) return tool(t.dataset.tool);
@@ -863,7 +889,7 @@
   function tool(id) {
     const t = ALL_TOOLS.find(x => x.id === id); if (!t) return;
     if (t.need === 'student' && !sel.studentId) {
-      const s = ctxBar.querySelector('[data-sel="student"]'); s.focus(); s.classList.add('fqai-flash'); setTimeout(() => s.classList.remove('fqai-flash'), 900);
+      const s = ctxBar.querySelector('[data-sel="student"]'); if (s) { s.focus(); s.classList.add('fqai-flash'); setTimeout(() => s.classList.remove('fqai-flash'), 900); }
       return;
     }
     if (id === 'draft') {
@@ -916,11 +942,12 @@
     drawer.hidden = false;
     drawer.innerHTML = `<div class="fqai-dhead"><button type="button" class="fqai-icon" data-fq="back" aria-label="返回">${ICON.back}</button><b>院校库条目</b></div><div class="fqai-dbody"><p class="fqai-tiny">正在读取…</p></div>`;
     try {
-      const res = await fetch('/api/ai/record/' + encodeURIComponent(id), { credentials: 'same-origin' });
+      const res = await fetch(aiUrl('/record/' + encodeURIComponent(id)), { credentials: 'same-origin' });
       const j = await res.json();
       if (!res.ok) throw new Error(j.error || '读取失败');
       const r = j.record, s = j.school || {};
       const para = t => esc(t).replace(/\n/g, '<br>');
+      const canVerify = !IS_DIY() && status?.web !== false && (status?.usage?.verifyLimit ?? 1) > 0;
       drawer.querySelector('.fqai-dbody').innerHTML = `
         <h3>${esc(s.abbr || r.school)} · ${esc(r.prog)}</h3>
         <div class="fqai-meta"><span>${esc(LV[r.level] || r.level)}</span><span>${esc(r.catName || r.cat)}</span>${r.verified ? `<span>库内核实 ${esc(r.verified)}</span>` : ''}</div>
@@ -928,7 +955,7 @@
         ${r.zh ? `<p>${para(r.zh)}</p>` : ''}${r.en ? `<p class="fqai-en">${para(r.en)}</p>` : ''}
         ${(r.stages || []).map(x => `<div class="fqai-stage"><div class="fqai-k">${esc(x.t || x.stage || '')}</div>${x.zh ? `<p>${para(x.zh)}</p>` : ''}${x.en ? `<p class="fqai-en">${para(x.en)}</p>` : ''}</div>`).join('')}
         ${(r.src || []).length ? `<h4>官网来源</h4><ul class="fqai-src">${r.src.map(u => `<li><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u)}</a></li>`).join('')}</ul>
-          <div class="fqai-verify"><input class="fqai-vq" maxlength="300" placeholder="想核实什么？（可不填）">${proChk()}<button type="button" class="fqai-b pri" data-verify="${esc(r.id)}">${ICON.globe}去官网核实</button></div>` : ''}
+          ${canVerify ? `<div class="fqai-verify"><input class="fqai-vq" maxlength="300" placeholder="想核实什么？（可不填）">${proChk()}<button type="button" class="fqai-b pri" data-verify="${esc(r.id)}">${ICON.globe}去官网核实</button></div>` : ''}` : ''}
         <p class="fqai-tiny">条目 ID：${esc(r.id)}</p>`;
     } catch (err) { drawer.querySelector('.fqai-dbody').innerHTML = `<p class="fqai-err">${esc(err.message)}</p>`; }
   }
@@ -1000,16 +1027,16 @@
     const payload = { action, studentId: c.studentId || '', applicationId: c.applicationId || '', sub: c.sub || '', web: webOn() };
     if (c.generate) payload.generate = true;
     if (!needAi) payload.mode = 'flash';
-    await call('/api/ai/run', payload);
+    await call(aiUrl('/run'), payload);
   }
   async function paste(text) {
     text = String(text || '').trim();
     if (busy || !status?.enabled) return;
-    if (!text) { input.placeholder = '先把学校邮件、家长微信或 Offer 内容粘贴到这里，再点「转任务」'; input.focus(); return; }
+    if (!text) { input.placeholder = '先把学校邮件、官网通知或 Offer 内容粘贴到这里，再点「转任务」'; input.focus(); return; }
     if (!sel.studentId) { tool('check'); return; }
     input.value = ''; autosize();
     appendMsg(push({ role: 'action', icon: 'paste', content: '转任务 · ' + ctxText(sel) + '\n' + (text.length > 160 ? text.slice(0, 160) + '…' : text) }));
-    await call('/api/ai/run', { action: 'paste', studentId: sel.studentId, applicationId: sel.applicationId || '', text });
+    await call(aiUrl('/run'), { action: 'paste', studentId: sel.studentId, applicationId: sel.applicationId || '', text });
   }
   async function ask(text) {
     text = String(text || '').trim();
@@ -1017,13 +1044,13 @@
     input.value = ''; autosize();
     const history = conv.filter(m => m.role === 'user' || m.role === 'assistant').slice(-8).map(m => ({ role: m.role, content: m.content }));
     appendMsg(push({ role: 'user', content: text }));
-    await call('/api/ai/chat', { message: text, history, studentId: sel.studentId || '', web: webOn() });
+    await call(aiUrl('/chat'), { message: text, history, studentId: sel.studentId || '', web: webOn() });
   }
   async function verify(id, question) {
-    if (busy) return;
+    if (busy || IS_DIY()) return;
     closeDrawer();
     appendMsg(push({ role: 'user', content: '去官网核实条目 ' + id + (question ? '：' + question : '') }));
-    await call('/api/ai/verify', { id, question });
+    await call(aiUrl('/verify'), { id, question });
   }
   const VERDICT = { '一致': 'ok', '不一致': 'bad', '年度不同': 'warn', '需人工判断': 'warn', '官网未找到': 'muted', '未能核实': 'muted' };
   function renderReport(r) {
@@ -1033,14 +1060,16 @@
     return `<div class="fqai-res"><div class="fqai-res-h">${ICON.globe}<div><b>官网核实 · ${esc(r.record?.school || '')} ${esc(r.record?.prog || '')}</b></div></div>${r.summary ? `<p>${esc(r.summary)}</p>` : ''}${items ? `<div class="fqai-tw"><table class="fqai-vt"><tbody>${items}</tbody></table></div>` : ''}<h4>来源页面</h4><ul class="fqai-src">${src}</ul></div>`;
   }
   async function refreshStatus() {
-    try { const res = await fetch('/api/ai/status', { credentials: 'same-origin' }); if (res.ok) { status = await res.json(); if (built) renderFoot(); } } catch (_) {}
+    try { const res = await fetch(aiUrl('/status'), { credentials: 'same-origin' }); if (res.ok) { status = await res.json(); if (built) { renderCtx(); renderFoot(); } } } catch (_) {}
   }
 
   /* ================= 文书助手（嵌入「新版本」「修改正文」「审核」窗口） ================= */
   let lastAct = null;
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-act]');
-    if (b && /^(ver-new|doc-edit-body|doc-review)$/.test(b.dataset.act)) lastAct = { act: b.dataset.act, id: b.dataset.id, stage: b.dataset.stage, decision: b.dataset.decision };
+    if (b && /^(ver-new|doc-edit-body|doc-review|diy-doc-edit|diy-doc-new|diy-ver-new)$/.test(b.dataset.act)) {
+      lastAct = { act: b.dataset.act, id: b.dataset.id || '__draft__', stage: b.dataset.stage, decision: b.dataset.decision };
+    }
   }, true);
   const ESS = [
     { op: 'grammar', label: '只改语法', tip: '拼写、时态、主谓一致、冠词、标点；改动最小' },
@@ -1065,11 +1094,25 @@
   }
   function essayHook() {
     const form = document.querySelector('#modal #modalForm');
-    if (!form || form.dataset.fqai || !status?.essay || !lastAct) return;
+    if (!form || form.dataset.fqai || !status?.essay) return;
+    const diyDocId = IS_DIY() ? form.querySelector('[data-diy-doc]')?.dataset?.diyDoc : '';
+    if (!diyDocId && !lastAct) return;
     const ap = APP(); if (!ap) return;
-    const doc = ap.bt.doc(lastAct.id); if (!doc) return;
+    const targetDocId = diyDocId || lastAct?.id;
+    let doc = targetDocId && targetDocId !== '__draft__' ? ap.bt.doc(targetDocId) : null;
+    if (!doc && IS_DIY() && targetDocId === '__draft__') {
+      doc = {
+        id: '__draft__',
+        studentId: me()?.id || '',
+        title: form.querySelector('[name="title"]')?.value || '文书草稿',
+        type: form.querySelector('[name="type"]')?.value || 'ps',
+        wordLimit: form.querySelector('[name="wordLimit"]')?.value || ''
+      };
+    }
+    if (!doc) return;
     const on = !!status?.enabled;
-    if (lastAct.act === 'doc-review') {
+    if (!diyDocId && lastAct?.act === 'doc-review') {
+      if (IS_DIY()) return;
       const ta = form.querySelector('textarea[name="comment"]');
       if (!ta || lastAct.stage === 'student') return;
       form.dataset.fqai = '1';
@@ -1088,15 +1131,22 @@
     const box = document.createElement('div');
     box.className = 'fqai-ess';
     const aiEss = ESS.filter(x => x.op !== 'length');
+    const visEss = aiEss.filter(x => x.op !== 'note' || form.querySelector('[name="note"]'));
     const lenEss = ESS.find(x => x.op === 'length');
-    box.innerHTML = `<div class="fqai-ess-bar"><span class="fqai-ess-t">${ICON.spark}AI 文书助手</span>${aiEss.map(x => `<button type="button" class="fqai-b" data-ess="${x.op}" title="${esc(x.tip)}" ${on ? '' : 'disabled'}>${x.label}</button>`).join('')}${proChk()}<span class="fqai-ess-sep"></span><button type="button" class="fqai-b" data-ess="${lenEss.op}" title="${esc(lenEss.tip)}">${lenEss.label}</button><span class="fqai-ess-n" data-len>${lengthText(doc, ta.value)}</span></div>
+    box.innerHTML = `<div class="fqai-ess-bar"><span class="fqai-ess-t">${ICON.spark}AI 文书助手</span>${visEss.map(x => `<button type="button" class="fqai-b" data-ess="${x.op}" title="${esc(x.tip)}" ${on ? '' : 'disabled'}>${x.label}</button>`).join('')}${proChk()}<span class="fqai-ess-sep"></span><button type="button" class="fqai-b" data-ess="${lenEss.op}" title="${esc(lenEss.tip)}">${lenEss.label}</button><span class="fqai-ess-n" data-len>${lengthText(doc, ta.value)}</span></div>
       <div class="fqai-ess-out" hidden></div>
-      <div class="fqai-ess-foot">只修改学生自己写的内容的语言，不代写新段落。接受的修改只改动下面的文本框，点「保存」才会生成新版本。</div>`;
+      <div class="fqai-ess-foot">只修改学生自己写的内容的语言，不代写新段落。接受的修改只改动下面的文本框，点「保存」才会落盘。</div>`;
     const field = ta.closest('.field') || ta.parentElement;
     field.before(box);
-    const upd = () => { const el = box.querySelector('[data-len]'); if (el) el.innerHTML = lengthText(doc, ta.value); };
+    const liveDoc = () => Object.assign({}, doc, {
+      title: form.querySelector('[name="title"]')?.value || doc.title,
+      type: form.querySelector('[name="type"]')?.value || doc.type,
+      wordLimit: form.querySelector('[name="wordLimit"]')?.value ?? doc.wordLimit
+    });
+    const upd = () => { const el = box.querySelector('[data-len]'); if (el) el.innerHTML = lengthText(liveDoc(), ta.value); };
     ta.addEventListener('input', upd);
-    const ctx = { form, doc, ta, box, upd };
+    form.querySelector('[name="wordLimit"]')?.addEventListener('input', upd);
+    const ctx = { form, doc, liveDoc, ta, box, upd };
     box.addEventListener('click', e => essayClick(e, ctx));
     box.addEventListener('change', e => { const s = e.target.closest('[data-sel="pro-inline"]'); if (s) syncMode(s.checked ? 'pro' : 'flash'); });
   }
@@ -1118,11 +1168,13 @@
       ctx.box.querySelectorAll('[data-ess]').forEach(x => x.classList.toggle('on', x === b));
       out.hidden = false; out.innerHTML = `<div class="fqai-ess-wait"><span class="fqai-dots"><i></i><i></i><i></i></span>${op === 'review' ? '正在阅读当前版本…' : '正在分析正文…'}</div>`;
       try {
-        const res = await fetch('/api/ai/essay', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-FQ': '1' }, body: JSON.stringify({ op, docId: ctx.doc.id, text, prev: op === 'note' ? prevText(ctx.doc) : '', accepted: ctx.accepted || [], decision: lastAct?.decision || '', mode: op === 'length' ? 'flash' : LS.get('fqai:mode', 'flash') }) });
+        const curDoc = ctx.liveDoc ? ctx.liveDoc() : ctx.doc;
+        const res = await fetch(aiUrl('/essay'), { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-FQ': '1' }, body: JSON.stringify({ op, docId: curDoc.id, title: curDoc.title, type: curDoc.type, wordLimit: curDoc.wordLimit, text, prev: op === 'note' ? prevText(curDoc) : '', accepted: ctx.accepted || [], decision: lastAct?.decision || '', mode: op === 'length' ? 'flash' : LS.get('fqai:mode', 'flash') }) });
         const j = await res.json();
         if (!res.ok) throw new Error(j.error || '请求失败');
         ctx.result = j; ctx.op = op;
         out.innerHTML = essayResult(j, op, ctx);
+        if (op !== 'length') refreshStatus();
       } catch (err) { out.innerHTML = `<p class="fqai-err">${esc(err.message)}</p>`; }
       delete ctx.box.dataset.busy;
       return;
@@ -1196,12 +1248,31 @@
     status = null; queue = null; queueLoading = false;
     if (!id) return;
     try {
-      const res = await fetch('/api/ai/status', { credentials: 'same-origin' });
+      const res = await fetch(aiUrl('/status'), { credentials: 'same-origin' });
       if (!res.ok) return;
       status = await res.json();
       if (status.assistant || status.essay) { build(); loadQueue(); }
     } catch (_) {}
   }
+  window.FQAI = Object.freeze({
+    async open(opts = {}) {
+      await start();
+      if (!built || !panel) { toast('AI 助手正在初始化，请稍后重试'); return; }
+      toggle(true);
+      if (opts.applicationId && sel.studentId) {
+        sel = { studentId: sel.studentId, applicationId: opts.applicationId };
+        SS.set('fqai:sel', sel);
+        renderCtx();
+      }
+      if (opts.tool) tool(opts.tool);
+      else if (opts.prompt && input) { input.value = opts.prompt; autosize(); input.focus(); }
+      else if (opts.paste && input) {
+        input.placeholder = '在此粘贴学校英文邮件、Audition 通知或官网要求原文，然后点击右侧「转任务」按钮…';
+        input.focus();
+      }
+    },
+    refresh: () => refreshStatus()
+  });
   window.addEventListener('hashchange', () => { start(); if (built && !panel.hidden) syncCtx(false); else if (built) syncCtx(false); });
   document.addEventListener('click', () => setTimeout(start, 0));
   const appEl = document.getElementById('app');
