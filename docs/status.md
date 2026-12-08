@@ -1,6 +1,6 @@
 # 当前状态（单页速览，谁改了状态谁更新）
 
-更新：2026-12-07（生产已更新至 `main@30372ca`，含 PR #110/#111/#113/#114/#115；DIY 2.0 商业化与内部同构工作台正式开工，技术契约见 `docs/design/diy-2.0.md`，由 GPT 与 Antigravity 按零重叠文件边界并行推进）
+更新：2026-12-08（DIY 2.0 全栈 PR #119 已通过 Grok-Ops 红队审阅 `pass-with-residuals`、闭环护航版续期体检券/抵扣券防回滚 Must-fix 并经主人授权合并部署生产 `fantasme-apply`；零 D1 DDL）
 
 ## 里程碑
 - [x] v2.2.1 恢复基线、审计报告、协作文档、Preview 工作流
@@ -11,12 +11,12 @@
 - [~] **M3 任务板与助理对接（契约 v1.2）**：后端 #64 + 前端 #72 **已于 11-27 合并入 `main`**，但 `BOARD_V12_ENABLED` 默认关闭、线上行为不变；待助理侧确认部署 v1.2 后由主人配置密钥、联调并开启开关。契约见 `docs/integrations/assistant.md`，界面规格见 `docs/design/m3-ui-spec.md`
 - [x] **M4 学生付款及 Batch 1–3 体验与工作流减负已上线**（PR #113/#114/#115 → `main@30372ca`）：学生端进度准确性与移动端优化、费用单撤销确认/柔和驳回/灯箱、文书快速通道/5000词/通用主稿、任务跨源去重与推荐人 2D 矩阵已部署生产。
 - [x] **AI 工具第一轮优化已上线**（评估 #84，记录 `docs/ai-review/round1.md`、`round2.md`）：#86–#91 及 #99、#101（PR #104）均已合并上线。
-- [~] **DIY 2.0 商业化与同构工作台（进行中，#116）**：四档会员（免费 15 校自选 + ¥599/¥899/¥1299 365 天有效、到期只读不删数据）、高熵渠道兑换码 + 人工后台双轨开通、同构单校 4-Tab 工作台、完整版 AI 抽屉与内嵌文书助手（`/api/diy/ai/*` 隔离）、1:1 全案无损转正与 ¥1299 全额抵扣。契约见 `docs/design/diy-2.0.md`。
+- [x] **DIY 2.0 商业化与同构工作台已合入并发布生产（#116 / #118 / PR #119）**：四档会员（免费 15 校自选 + ¥599/¥899/¥1299 365 天有效、到期只读不删数据）、高熵渠道兑换码 + 人工后台双轨开通、同构单校 4-Tab 工作台、完整版 AI 抽屉与内嵌文书助手（`/api/diy/ai/*` 隔离）、1:1 全案无损转正与 ¥1299 全额抵扣（含护航续期防回滚保护）。契约见 `docs/design/diy-2.0.md`。
 
 ## 环境
 | 环境 | 状态 |
 |---|---|
-| 生产 `fantasme-apply` | `apply.fantasmearts.com`，D1 `fantasme-apply-prod`，R2 `fantasme-apply-files`。当前部署 main `30372ca`（run `47333965089`，2026-12-04，已含 #110/#111/#113/#114/#115）。**历史回滚点**：`4196da3` / `0f01260b` |
+| 生产 `fantasme-apply` | `apply.fantasmearts.com`，D1 `fantasme-apply-prod`，R2 `fantasme-apply-files`。已包含 DIY 2.0（PR #119）。**历史回滚点**：`0a451ec` / `30372ca` / `4196da3` |
 | Preview `fantasme-apply-test` | `preview.fantasme-apply-test.pages.dev` |
 | 旧 `fantasme-academic` | 永久不动（仅官网 `www`、自测 `selftest`）；旧库 `fq-apply` 保留 ≥30 天作回滚点 |
 
@@ -25,9 +25,7 @@
 ## 进行中 / 待办
 | 项 | 角色 | 内容 |
 |---|---|---|
-| **DIY 2.0 后端（#117）** | **GPT (`role:gpt`)** | 按 `docs/design/diy-2.0.md` Section 3 改造 `src/server/parts/30-diy.js` + `src/server/diy-2.test.mjs`（365 天权益引擎、到期只读写拦截、2 设备会话上限、15 校自选永久解锁与防爬单校接口、同构扩展表、高熵渠道兑换码与 1:1 全案无损转正） |
-| **DIY 2.0 前端与 AI 适配** | **Antigravity (`role:antigravity`)** | 按 `docs/design/diy-2.0.md` Section 4 实现 `/api/diy/ai/*` 隔离网关、前端同构单校 4-Tab 工作台、AI 抽屉与内嵌文书助手桥接、15 校分享卡、主管发码/开通/无损转正后台与全量回归验收 |
-| **#108（高优）** | **Grok-Ops** | 红队恢复后补审：暂停期合入的 PR（#104/#106/#107）及 DIY 2.0 上线前红队审查 |
+| **#108（高优）** | **Grok-Ops** | 红队恢复后补审：暂停期合入的 PR（#104/#106/#107）（DIY 2.0 PR #119 红队已完成并通过） |
 | **#109** | **Gemini-Ops** | 日常同步：补齐 `docs/CHANGES.md` / `docs/CODE_MAP.md` 漏记项，核对并关闭已完成陈旧 Issue |
 | 助理侧 / #62 #68 #69 | 助理侧 + 主人 + Grok | `APPLY_BASE_URL` 切生产、确认生产密钥 ≠ 预览、助理部署 v1.2 后联调并开启 `BOARD_V12_ENABLED=1` |
 | #27 | Grok-Ops | 500 学生合成数据下 Workers 内存/CPU 平台限制实测（需专用空 preview D1 或授权库） |
@@ -51,10 +49,8 @@
 ## 文件认领（同一文件同一时间一个写入者）
 | 文件 | 写入者 |
 |---|---|
-| `src/server/parts/30-diy.js`、`src/server/diy-2.test.mjs` | **GPT (`role:gpt`)**（DIY 2.0 后端切片，按 `docs/design/diy-2.0.md` 实现） |
-| `src/server/ai.js`、`src/server/entry.js`、`src/server/parts/*`（除 `30-diy.js`） | **Antigravity (`role:antigravity`)**（DIY 2.0 `/api/diy/ai/*` 隔离网关与其余服务端） |
-| `src/client/app/parts/*`、`public/apply/app/*`（`app.js` 为生成文件） | **Antigravity (`role:antigravity`)**（DIY 2.0 同构前端工作台、AI 抽屉桥接、主管发码与转正后台） |
-| `tests/regression/diy-2-ai-and-ui.test.mjs` 及其他 `tests/` | **Antigravity (`role:antigravity`)** |
+| `src/server/*`、`src/client/app/parts/*`、`public/apply/app/*`（`app.js` 为生成文件） | **Antigravity (`role:antigravity`)**（主人已授权接手合流 GPT `30-diy.js` / `diy-2.test.mjs` 至 PR #119 统一闭环验收） |
+| `tests/*` | **Antigravity (`role:antigravity`)** |
 | `docs/*`（除 `recovery/`） | Antigravity（规则/设计） / Gemini-Ops（`CHANGES.md`、`CODE_MAP.md` 与日常台账） |
 
 Bug 证据与历史：`docs/testing/TEST_REPORT.md`；有意变更：[CHANGES.md](CHANGES.md)。

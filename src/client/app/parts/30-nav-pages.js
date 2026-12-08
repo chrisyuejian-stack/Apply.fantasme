@@ -198,9 +198,10 @@
     const e = document.getElementById("intakeForm");
     e && (clearTimeout(Ns), Es(e.dataset.sid, {
       quiet: !0
-    })), "function" == typeof fqFeeCloseLightbox && fqFeeCloseLightbox(), Ce(), Vs(), window.scrollTo(0, 0), t && Date.now() - st.lastLoad > 2e4 && st.refresh();
+    })), "function" == typeof fqFeeCloseLightbox && fqFeeCloseLightbox(), Ce(), Vs(), window.scrollTo(0, 0), t && "1" !== document.body?.dataset?.diy && Date.now() - st.lastLoad > 2e4 && st.refresh();
   }), async function () {
     if (!t) return st.load(), se.restore(), void Vs();
+    if ("1" === document.body?.dataset?.diy) return;
     document.getElementById("app").innerHTML = '<div class="login"><div class="small muted">正在加载…</div></div>';
     try {
       await st.load();
@@ -220,13 +221,14 @@
     Ws = {
       todo: "待开始",
       doing: "进行中",
-      done: "已完成"
+      done: "已完成",
+      na: "不适用"
     },
     Xs = '<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
     Qs = () => `<span class="diy-lockico">${Xs}</span>`;
   !function () {
     const t = document.createElement("style");
-    t.textContent = "\n.diy-ph{display:inline-block;height:9px;border-radius:4px;background:#CFC8D8}\n.diy-shot{display:block;width:100%;margin-top:14px;padding:0;border:0;border-radius:10px;overflow:hidden;background:#fff;cursor:zoom-in;box-shadow:0 8px 24px rgba(0,0,0,.25)}\n.diy-shot img{display:block;width:100%;height:auto}\n.diy-promo .cap{font-size:11.5px;opacity:.75;margin-top:8px}\n.diy-seg{display:flex;gap:4px;background:#F1EEF4;border-radius:10px;padding:4px;margin-bottom:12px}\n.diy-seg button{flex:1;border:0;background:transparent;border-radius:8px;padding:8px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}\n.diy-seg button.on{background:#fff;color:var(--accent);font-weight:800;box-shadow:0 1px 2px rgba(0,0,0,.06)}\n.nav-sec{margin:14px 10px 4px;font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--focus)}\n.nav-btn.diy-locked{color:#9A93A6}\n.diy-lockico{display:inline-flex;margin-left:auto;opacity:.75}.diy-lockico .ui-icon{width:13px;height:13px}\n.nav-btn.diy-service{background:#F6EEF7;color:var(--focus);font-weight:800;margin-top:8px}\n.diy-badge{display:inline-block;font-size:11px;font-weight:800;color:var(--focus);background:#F6EEF7;border-radius:99px;padding:2px 9px;vertical-align:middle}\n.diy-blur{filter:blur(2.5px);opacity:.5;pointer-events:none;user-select:none}\n.diy-cover{position:relative}\n.diy-cover>.diy-cover-msg{position:absolute;inset:0;display:grid;place-items:center}\n.diy-cover-msg>div{background:#fff;border:1px solid #E3D3EC;border-radius:12px;padding:10px 16px;font-size:12.5px;text-align:center;box-shadow:0 6px 18px rgba(59,42,94,.12)}\n.diy-promo{background:var(--accent);color:#fff;border-radius:14px;padding:16px 18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}\n.diy-promo b{font-size:16px}.diy-promo p{margin:6px 0 0;font-size:12px;opacity:.85;line-height:1.7}\n.diy-qr{width:96px;height:96px;flex:none;border-radius:8px;background:#fff;border:1px dashed #B9AECB;display:grid;place-items:center;font-size:11px;color:var(--muted);text-align:center;overflow:hidden}\n.diy-qr img{width:100%;height:100%;object-fit:contain}\n.diy-qr.lg{width:132px;height:132px}\n.diy-stage{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}\n.diy-stage button{border:1px solid var(--line);background:#F7F5F9;border-radius:10px;padding:10px 4px;font:inherit;font-size:12.5px;color:var(--muted);cursor:pointer}\n.diy-stage button.done{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}\n.diy-pick{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:11px;padding:10px 12px;font:inherit;cursor:pointer;margin-top:7px}\n.diy-pick.locked{background:#F6F4F8;color:#8A8394}\n.diy-pick.sel{border-color:var(--focus);box-shadow:0 0 0 3px rgba(142,47,140,.1)}\n.diy-pick .abbr{width:34px;height:34px;border-radius:9px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:800;flex:none}\n.diy-pick.locked .abbr{background:#D9D4E0;color:#6B6476}\n.diy-tpl{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}\n.diy-tpl button{border:1px solid var(--line2);background:#fff;border-radius:10px;padding:9px 11px;font:inherit;font-size:12.5px;text-align:left;cursor:pointer;display:flex;gap:6px;align-items:center}\n.diy-tpl button.locked{background:#F6F4F8;color:#8A8394;border-color:#E6E2EA}\n.diy-modal-grid{display:flex;flex-wrap:wrap;gap:18px}\n.diy-modal-grid>.l{flex:3 1 320px;min-width:0;background:#F3F1F6;border-radius:12px;padding:14px}\n.diy-modal-grid>.r{flex:2 1 240px;min-width:0}\n.diy-check{display:flex;gap:8px;font-size:13px;line-height:1.6;margin-top:6px}.diy-check b{color:var(--ok)}\n.diy-req{font-size:12.5px;line-height:1.7}.diy-req h4{margin:12px 0 4px;font-size:12.5px;color:var(--accent)}\n.diy-kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #F1EEF4;font-size:13px}.diy-kv span{color:var(--muted)}.diy-kv b{text-align:right}\n.diy-grants{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 12px}\n@media print{.sidebar,.topbar,.diy-noprint{display:none!important}.main{margin:0!important}}\n", document.head.appendChild(t);
+    t.textContent = "\n.diy-ph{display:inline-block;height:9px;border-radius:4px;background:#CFC8D8}\n.diy-shot{display:block;width:100%;margin-top:14px;padding:0;border:0;border-radius:10px;overflow:hidden;background:#fff;cursor:zoom-in;box-shadow:0 8px 24px rgba(0,0,0,.25)}\n.diy-shot img{display:block;width:100%;height:auto}\n.diy-promo .cap{font-size:11.5px;opacity:.75;margin-top:8px}\n.diy-seg{display:flex;gap:4px;background:#F1EEF4;border-radius:10px;padding:4px;margin-bottom:12px}\n.diy-seg button{flex:1;border:0;background:transparent;border-radius:8px;padding:8px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}\n.diy-seg button.on{background:#fff;color:var(--accent);font-weight:800;box-shadow:0 1px 2px rgba(0,0,0,.06)}\n.nav-sec{margin:14px 10px 4px;font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--focus)}\n.nav-btn.diy-locked{color:#9A93A6}\n.diy-lockico{display:inline-flex;margin-left:auto;opacity:.75}.diy-lockico .ui-icon{width:13px;height:13px}\n.nav-btn.diy-service{background:#F6EEF7;color:var(--focus);font-weight:800;margin-top:8px}\n.diy-badge{display:inline-block;font-size:11px;font-weight:800;color:var(--focus);background:#F6EEF7;border-radius:99px;padding:2px 9px;vertical-align:middle}\n.diy-badge.pro{background:#EDE9FE;color:#5B21B6}.diy-badge.vip{background:#FEF3C7;color:#92400E}.diy-badge.ro{background:#FEE2E2;color:#991B1B}\n.diy-blur{filter:blur(2.5px);opacity:.5;pointer-events:none;user-select:none}\n.diy-cover{position:relative}\n.diy-cover>.diy-cover-msg{position:absolute;inset:0;display:grid;place-items:center}\n.diy-cover-msg>div{background:#fff;border:1px solid #E3D3EC;border-radius:12px;padding:10px 16px;font-size:12.5px;text-align:center;box-shadow:0 6px 18px rgba(59,42,94,.12)}\n.diy-promo{background:var(--accent);color:#fff;border-radius:14px;padding:16px 18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}\n.diy-promo b{font-size:16px}.diy-promo p{margin:6px 0 0;font-size:12px;opacity:.85;line-height:1.7}\n.diy-qr{width:96px;height:96px;flex:none;border-radius:8px;background:#fff;border:1px dashed #B9AECB;display:grid;place-items:center;font-size:11px;color:var(--muted);text-align:center;overflow:hidden}\n.diy-qr img{width:100%;height:100%;object-fit:contain}\n.diy-qr.lg{width:132px;height:132px}\n.diy-stage{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}\n.diy-stage button{border:1px solid var(--line);background:#F7F5F9;border-radius:10px;padding:10px 4px;font:inherit;font-size:12.5px;color:var(--muted);cursor:pointer}\n.diy-stage button.done{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}\n.diy-pick{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:11px;padding:10px 12px;font:inherit;cursor:pointer;margin-top:7px}\n.diy-pick.locked{background:#F6F4F8;color:#8A8394}\n.diy-pick.sel{border-color:var(--focus);box-shadow:0 0 0 3px rgba(142,47,140,.1)}\n.diy-pick .abbr{width:34px;height:34px;border-radius:9px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:800;flex:none}\n.diy-pick.locked .abbr{background:#D9D4E0;color:#6B6476}\n.diy-tpl{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}\n.diy-tpl button{border:1px solid var(--line2);background:#fff;border-radius:10px;padding:9px 11px;font:inherit;font-size:12.5px;text-align:left;cursor:pointer;display:flex;gap:6px;align-items:center}\n.diy-tpl button.locked{background:#F6F4F8;color:#8A8394;border-color:#E6E2EA}\n.diy-modal-grid{display:flex;flex-wrap:wrap;gap:18px}\n.diy-modal-grid>.l{flex:3 1 320px;min-width:0;background:#F3F1F6;border-radius:12px;padding:14px}\n.diy-modal-grid>.r{flex:2 1 240px;min-width:0}\n.diy-check{display:flex;gap:8px;font-size:13px;line-height:1.6;margin-top:6px}.diy-check b{color:var(--ok)}\n.diy-req{font-size:12.5px;line-height:1.7}.diy-req h4{margin:12px 0 4px;font-size:12.5px;color:var(--accent)}\n.diy-kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #F1EEF4;font-size:13px}.diy-kv span{color:var(--muted)}.diy-kv b{text-align:right}\n.diy-grants{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 12px}\n.diy-banner{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 16px;border-radius:12px;margin-bottom:14px;font-size:13px;line-height:1.6}\n.diy-banner.renew{background:#FFFBEB;border:1px solid #FCD34D;color:#78350F}\n.diy-banner.ro{background:#FEF2F2;border:1px solid #FECACA;color:#7F1D1D}\n.diy-tier-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:12px}\n.diy-tier-card{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px}\n.diy-tier-card.hot{border-color:var(--focus);box-shadow:0 6px 20px rgba(142,47,140,.1)}\n.diy-tier-card.vip{border-color:#D97706;background:linear-gradient(180deg,#FFFDF7 0%,#FFF 42%)}\n.diy-tier-price{font-size:24px;font-weight:800;color:var(--accent)}.diy-tier-price small{font-size:12px;font-weight:500;color:var(--muted)}\n.diy-en-box{margin-top:8px;background:#F8F6FB;border:1px dashed #DDD5E7;border-radius:8px;padding:7px 10px;font-size:12px}\n.diy-en-box summary{cursor:pointer;color:var(--focus);font-weight:700;user-select:none}\n.diy-en-box pre{white-space:pre-wrap;word-break:break-word;font-family:inherit;margin:6px 0 0;color:#463E52;line-height:1.6}\n.diy-wm{font-size:11px;color:#9E96AA;letter-spacing:.04em;user-select:none}\n.diy-ai-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}\n.diy-ai-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;text-align:left;cursor:pointer;font:inherit;transition:border-color .15s,box-shadow .15s}\n.diy-ai-card:hover{border-color:var(--focus);box-shadow:0 4px 14px rgba(59,42,94,.08)}\n.diy-xhs-preview{background:linear-gradient(145deg,#2E1F47 0%,#51306E 55%,#8E2F8C 100%);color:#fff;border-radius:16px;padding:22px;max-width:420px;margin:0 auto}\n.diy-print-wm{display:none}\n@media print{.sidebar,.topbar,.diy-noprint{display:none!important}.main{margin:0!important}.diy-print-wm.on{display:block!important;position:fixed;bottom:10px;right:16px;font-size:11px;color:#9A93A6}}\n", document.head.appendChild(t);
   }();
   const ta = et + "diy",
     ea = {
@@ -383,7 +385,7 @@
             done: !1
           }), i;
         }(), this.save());
-        for (const t of ["accounts", "apps", "tasks", "docs", "mats"]) this.d[t] ||= [];
+        for (const t of DIY_TABLES) this.d[t] ||= [];
         this.d.config ||= la();
       },
       save() {
@@ -402,19 +404,24 @@
         return this.d.accounts.find(e => e.id === t) || null;
       },
       of(t, e) {
-        return this.d[t].filter(t => t.acct === e);
+        return (this.d[t] || []).filter(t => t.acct === e);
       },
       put(t, e) {
-        const s = this.d[t];
+        const s = this.d[t] ||= [];
         e.id ||= i(t.slice(0, 3)), e.updatedAt = d();
         const a = s.findIndex(t => t.id === e.id);
-        return a >= 0 ? s[a] = e : (e.createdAt ||= d(), s.push(e)), this.save(), Zs && aa("PUT", `/diy/t/${t}/${encodeURIComponent(e.id)}`, e), e;
+        return a >= 0 ? s[a] = e : (e.createdAt ||= d(), s.push(e)), this.save(), Zs && aa("PUT", `/diy/t/${t}/${encodeURIComponent(e.id)}`, JSON.parse(JSON.stringify(e))), e;
       },
       remove(t, e) {
-        this.d[t] = this.d[t].filter(t => t.id !== e), this.save(), Zs && aa("DELETE", `/diy/t/${t}/${encodeURIComponent(e)}`);
+        this.d[t] = (this.d[t] || []).filter(t => t.id !== e), this.save(), Zs && aa("DELETE", `/diy/t/${t}/${encodeURIComponent(e)}`);
       }
     };
-  let sa = Promise.resolve();
+  const DIY_TABLES = ["accounts", "apps", "tasks", "docs", "mats", "submissions", "rounds", "repertoire", "recommenders", "refRequests", "versions", "activity"],
+    diyLoadedSchools = new Set(),
+    diyLoadingSchools = new Map(),
+    diyWatermarks = new Map();
+  let sa = Promise.resolve(),
+    diyLibFilter = { country: "", q: "" };
   function aa(t, e, s) {
     sa = sa.then(() => ge.call(t, e, s)).catch(t => {
       Ae("保存失败：" + t.message, {
@@ -425,31 +432,71 @@
   }
   async function ia() {
     try {
-      const t = await ge.call("GET", "/diy/bootstrap");
+      const t = await ge.call("GET", "/diy/bootstrap"),
+        prevRecs = (ea.reqdb?.records || []).filter(r => diyLoadedSchools.has(r.school)),
+        inRecs = t.reqdb?.records || [];
+      for (const r of inRecs) r.school && diyLoadedSchools.add(r.school);
+      const mergedRecs = inRecs.length ? inRecs : prevRecs;
       ea.d = {
-        config: t.config,
+        config: Object.assign(la(), t.config || {}),
         accounts: [t.me],
-        apps: t.data.apps,
-        tasks: t.data.tasks,
-        docs: t.data.docs,
-        mats: t.data.mats
-      }, ea.reqdb = t.reqdb, Ys = t.templates || [], Ks = t.lockedTemplates || 0, va.id = t.me.id, Vs(), t.me.mustChange && setTimeout(() => ms["diy-pw"](), 50);
+        apps: t.data?.apps || [],
+        tasks: t.data?.tasks || [],
+        docs: t.data?.docs || [],
+        mats: t.data?.mats || [],
+        submissions: t.data?.submissions || [],
+        rounds: t.data?.rounds || [],
+        repertoire: t.data?.repertoire || [],
+        recommenders: t.data?.recommenders || [],
+        refRequests: t.data?.refRequests || [],
+        versions: t.data?.versions || [],
+        activity: t.data?.activity || []
+      }, ea.reqdb = Object.assign({}, t.reqdb || { schools: [] }, { taxonomy: Object.assign({ majors: [], levels: [], countries: [], cats: [], stages: [] }, t.reqdb?.taxonomy), records: mergedRecs }), st.reqdb = ea.reqdb, st.lastLoad = Date.now(), Ys = t.templates || [], Ks = t.lockedTemplates || 0, va.id = t.me.id, Vs(), window.FQAI?.refresh?.(), t.me.mustChange && setTimeout(() => ms["diy-pw"](), 50);
     } catch (t) {
       document.getElementById("app").innerHTML = `<div class="login"><div class="notice err">${I("alert")}<div><strong>无法加载数据</strong>${a(t.message)}</div></div></div>`;
     }
   }
+  function diyNeedSchoolLoad(t, e) {
+    if (!Zs || !e || !ua.school(t, e)) return !1;
+    if ((ea.reqdb?.records || []).some(t => t.school === e)) return diyLoadedSchools.add(e), !1;
+    return !diyLoadedSchools.has(e);
+  }
+  function diyLoadSchool(t) {
+    if (!Zs || !t || diyLoadedSchools.has(t)) return Promise.resolve();
+    if (diyLoadingSchools.has(t)) return diyLoadingSchools.get(t);
+    const e = ge.call("GET", "/diy/reqdb/school/" + encodeURIComponent(t)).then(e => {
+      ea.reqdb ||= { schools: [], records: [] };
+      ea.reqdb.records = (ea.reqdb.records || []).filter(e => e.school !== t).concat(e.records || []);
+      st.reqdb = ea.reqdb;
+      e.watermark && diyWatermarks.set(t, e.watermark);
+      diyLoadedSchools.add(t);
+    }).catch(e => {
+      404 === e.status ? diyLoadedSchools.add(t) : Ae("院校要求加载失败：" + e.message, { error: !0 });
+    }).finally(() => {
+      diyLoadingSchools.delete(t), Vs();
+    });
+    return diyLoadingSchools.set(t, e), e;
+  }
   let da = null,
-    daAt = 0;
+    daAt = 0,
+    diyAdminCodes = null;
   function na() {
     return t ? (da ||= ge.call("GET", "/diy-admin/state").then(t => {
       ea.d = {
-        config: t.config,
-        accounts: t.accounts,
-        apps: t.data.apps,
-        tasks: t.data.tasks,
-        docs: [],
-        mats: []
-      }, Ys = t.templates || [];
+        config: Object.assign(la(), t.config || {}),
+        accounts: t.accounts || [],
+        apps: t.data?.apps || [],
+        tasks: t.data?.tasks || [],
+        docs: t.data?.docs || [],
+        mats: t.data?.mats || [],
+        submissions: t.data?.submissions || [],
+        rounds: t.data?.rounds || [],
+        repertoire: t.data?.repertoire || [],
+        recommenders: t.data?.recommenders || [],
+        refRequests: t.data?.refRequests || [],
+        versions: t.data?.versions || [],
+        activity: t.data?.activity || []
+      }, ea.codesSummary = t.codesSummary || null, Ys = t.templates || [];
     }).catch(t => Ae("DIY 数据加载失败：" + t.message, {
       error: !0
     })).finally(() => {
@@ -464,10 +511,56 @@
       qr: "",
       freeSchools: (it().schools || []).slice().sort((t, e) => (t.order || 0) - (e.order || 0)).slice(0, 3).map(t => t.id),
       freeTemplates: ["dt-ps", "dt-ref", "dt-submit"],
+      freeSchoolQuota: 15,
       openRegister: !0,
       serviceTitle: "枫琴英美音乐留学申请服务",
       serviceText: "专属顾问 + 文书老师全程陪跑：选校定位、文书逐稿修改、曲目与录像指导、面试辅导。"
     };
+  }
+  function diyEnt(t, e = Date.now()) {
+    if (!t) return { plan: "free", planEffective: "free", readOnly: !1, expired: !1, renewingWindow: !1, daysLeft: null, appLimit: 3, schoolQuota: 15, allSchools: !1, allTemplates: !1, multiSubmission: !1, hasRepertoire: !1, hasRecommenders: !1, hasEssayVersions: !1, cleanPdf: !1, hasVoucher: !1, aiFlashLimit: 2, aiProLimit: 0, unlockedSchoolIds: [], voucherState: null, deductionCredit: null };
+    if (t.entitlements && "object" == typeof t.entitlements) return t.entitlements;
+    const s = t.grants || {},
+      a = ea.d?.config || la(),
+      i = Number(a.freeSchoolQuota) || 15,
+      d = f([...(a.freeSchools || []), ...(s.schools || []), ...(s.unlocked_school_ids || [])].filter(Boolean));
+    if (!0 === s.all && (!s.plan || "free" === s.plan && !s.expires_at)) return {
+      plan: "pro_899", planEffective: "pro_899", expiresAt: null, daysLeft: null, renewingWindow: !1, expired: !1, readOnly: !1,
+      cycleKey: s.cycle_key || "legacy-all", appLimit: 30, schoolQuota: 9999, allSchools: !0, allTemplates: !0, multiSubmission: !0,
+      hasRepertoire: !0, hasRecommenders: !0, hasEssayVersions: !0, cleanPdf: !0, hasVoucher: !1,
+      aiFlashLimit: 80 + (Number(s.addon_ai_flash) || 0), aiProLimit: 20 + (Number(s.addon_ai_pro) || 0),
+      unlockedSchoolIds: d, voucherState: s.voucher_state || null, deductionCredit: s.deduction_credit || null
+    };
+    const n = ["starter_599", "pro_899", "escort_1299"].includes(s.plan) ? s.plan : "free",
+      o = s.expires_at ? Date.parse(s.expires_at) : NaN,
+      l = "free" !== n && (!Number.isFinite(o) || o <= e),
+      r = "free" !== n && Number.isFinite(o) ? Math.max(0, Math.ceil((o - e) / 864e5)) : null,
+      c = !l && null !== r && r > 0 && r <= 30,
+      u = l ? "expired" : n,
+      p = {
+        free: { app: 3, allS: !1, allT: !1, multi: !1, rep: !1, rec: !1, ver: !1, pdf: !1, vou: !1, fl: 2, pr: 0 },
+        starter_599: { app: 30, allS: !0, allT: !0, multi: !0, rep: !1, rec: !1, ver: !1, pdf: !0, vou: !1, fl: 15, pr: 0 },
+        pro_899: { app: 30, allS: !0, allT: !0, multi: !0, rep: !0, rec: !0, ver: !0, pdf: !0, vou: !1, fl: 80, pr: 20 },
+        escort_1299: { app: 30, allS: !0, allT: !0, multi: !0, rep: !0, rec: !0, ver: !0, pdf: !0, vou: !0, fl: 200, pr: 60 },
+        expired: { app: 30, allS: !1, allT: !1, multi: !1, rep: !1, rec: !1, ver: !1, pdf: !1, vou: !1, fl: 0, pr: 0 }
+      }[u];
+    return {
+      plan: n, planEffective: u, expiresAt: s.expires_at || null, daysLeft: r, renewingWindow: c, expired: l, readOnly: l,
+      cycleKey: s.cycle_key || ("free" === n ? "free" : n), appLimit: p.app, schoolQuota: p.allS ? 9999 : i,
+      allSchools: p.allS, allTemplates: p.allT, multiSubmission: p.multi, hasRepertoire: p.rep, hasRecommenders: p.rec,
+      hasEssayVersions: p.ver, cleanPdf: p.pdf || !!s.report && !l, hasVoucher: p.vou,
+      aiFlashLimit: l ? 0 : p.fl + (Number(s.addon_ai_flash) || 0),
+      aiProLimit: l ? 0 : p.pr + (Number(s.addon_ai_pro) || 0),
+      unlockedSchoolIds: d, voucherState: s.voucher_state || null, deductionCredit: s.deduction_credit || null
+    };
+  }
+  function diyPlanMeta(t) {
+    const e = t?.planEffective || "free";
+    return "escort_1299" === e ? { name: "DIY 护航版 ¥1299", short: "护航版", cls: "vip" } : "pro_899" === e ? { name: "DIY 进阶版 ¥899", short: "进阶版", cls: "pro" } : "starter_599" === e ? { name: "DIY 启航版 ¥599", short: "启航版", cls: "" } : "expired" === e ? { name: "已到期 · 只读保护", short: "只读保护", cls: "ro" } : { name: "DIY 免费版", short: "免费版", cls: "" };
+  }
+  function diyMaskPhone(t) {
+    const e = String(t?.phone || "");
+    return e.length >= 7 ? e.slice(0, 3) + "****" + e.slice(-4) : e || "DIY";
   }
   const ra = t => {
       let e = 5381;
@@ -476,9 +569,16 @@
     },
     ca = () => (it().schools || []).slice().sort((t, e) => (t.order || 0) - (e.order || 0)),
     ua = {
-      school: (t, e) => Zs ? !(!e || !dt(e)?.open) : !!e && (t.grants.all || ea.cfg.freeSchools.includes(e) || t.grants.schools.includes(e)),
-      template: (t, e) => Zs ? Ys.some(t => t.id === e) : t.grants.all || ea.cfg.freeTemplates.includes(e) || t.grants.templates.includes(e),
-      report: t => t.grants.all || t.grants.report,
+      school: (t, e) => {
+        if (!e || !t) return !1;
+        const s = diyEnt(t);
+        return Zs ? !!(dt(e)?.open || s.allSchools || s.unlockedSchoolIds.includes(e)) : !!(s.allSchools || s.unlockedSchoolIds.includes(e));
+      },
+      template: (t, e) => {
+        const s = diyEnt(t);
+        return Zs ? s.allTemplates || Ys.some(t => t.id === e) : s.allTemplates || (ea.cfg.freeTemplates || []).includes(e) || (t.grants?.templates || []).includes(e);
+      },
+      report: t => diyEnt(t).cleanPdf,
       openSchools: t => ca().filter(e => ua.school(t, e.id))
     },
     pa = t => (t.requests || []).filter(t => !t.done),
@@ -516,62 +616,525 @@
     return `<div class="diy-qr ${t}">${e ? `<img src="${a(e)}" alt="枫琴顾问二维码">` : "顾问二维码<br>（主管后台上传）"}</div>`;
   }
   function $a(t) {
-    return t ? t.name + (t.program ? " · " + t.program : "") : "所有院校共用";
+    return t ? (t.name || t.schoolName || "") + (t.program ? " · " + t.program : "") : "所有院校共用";
+  }
+  function diyAppTasks(t, e) {
+    return ea.of("tasks", t.id).filter(t => (t.appId || t.applicationId || "") === e);
+  }
+  const diySafeDate = t => /^\d{4}-\d{2}-\d{2}/.test(String(t || "")) ? String(t).slice(0, 10) : "";
+  function diyTaskDue(t) {
+    return diySafeDate(t?.due || t?.dueDate);
+  }
+  function diyPartsOf(t, e) {
+    const s = ea.of("submissions", t.id);
+    if (Array.isArray(e.parts) && e.parts.length) return e.parts.map((t, a) => {
+      const i = t.submissionId ? s.find(e => e.id === t.submissionId) || null : null;
+      return {
+        id: t.id || "part-" + (a + 1),
+        label: t.label || "主申请",
+        submissionId: t.submissionId || "",
+        sub: i,
+        platformName: i ? C[i.platform]?.label || i.name || i.platform : t.platformName || e.system || "学校自有申请系统",
+        shared: !!(i && C[i.platform]?.shared),
+        status: i?.status || t.status || ((e.stage || 0) >= 2 ? "submitted" : "not_started"),
+        deadline: {
+          date: diySafeDate(t.deadline?.date ?? (0 === a ? e.deadline || "" : "")),
+          verified: !!(t.deadline?.verified ?? (0 === a && e.deadlineVerified)),
+          note: t.deadline?.note || ""
+        }
+      };
+    });
+    if (e.system || e.deadline) return [{
+      id: "part-legacy",
+      label: "主申请",
+      submissionId: "",
+      sub: null,
+      platformName: e.system || "未指定平台",
+      shared: /ucas|common\s*app/i.test(e.system || ""),
+      status: (e.stage || 0) >= 2 ? "submitted" : "not_started",
+      deadline: { date: diySafeDate(e.deadline), verified: !!e.deadlineVerified, note: "" },
+      legacy: !0
+    }];
+    return [];
+  }
+  function diyPrimaryDeadline(t, e) {
+    const s = diyPartsOf(t, e).filter(t => t.deadline?.date);
+    if (!s.length) return { date: e.deadline || "", verified: !!e.deadlineVerified };
+    const a = s.filter(t => !["submitted", "received"].includes(t.status)).sort((t, e) => $(t.deadline.date, e.deadline.date))[0] || s.sort((t, e) => $(t.deadline.date, e.deadline.date))[0];
+    return a.deadline;
+  }
+  function diyTargetsOf(t) {
+    const e = ea.of("apps", t.id),
+      s = ea.of("submissions", t.id),
+      a = [],
+      i = new Set();
+    for (const d of e) {
+      const e = diyPartsOf(t, d);
+      if (!e.length) {
+        const t = "app:" + d.id;
+        i.has(t) || (i.add(t), a.push({ key: t, label: d.name, sub: d.system || "独立院校" }));
+        continue;
+      }
+      for (const t of e) {
+        if (t.sub && C[t.sub.platform]?.shared) {
+          const e = "sub:" + t.sub.id;
+          i.has(e) || (i.add(e), a.push({ key: e, label: C[t.sub.platform].label, sub: "共用平台提交" }));
+        } else if (t.shared && !t.sub) {
+          const e = "plat:" + t.platformName.toLowerCase();
+          i.has(e) || (i.add(e), a.push({ key: e, label: t.platformName, sub: "共用平台提交" }));
+        } else {
+          const t = "app:" + d.id;
+          i.has(t) || (i.add(t), a.push({ key: t, label: d.name, sub: d.program || "独立投递" }));
+        }
+      }
+    }
+    for (const t of s) if (C[t.platform]?.shared && !i.has("sub:" + t.id)) i.add("sub:" + t.id), a.push({ key: "sub:" + t.id, label: C[t.platform].label, sub: "共用平台" });
+    return a;
+  }
+  function diyParseIelts(t) {
+    const e = String(t || "");
+    let s = e.match(/ielts[^0-9]*([0-9](?:\.[05])?)(?:[^0-9]+([0-9](?:\.[05])?))?/i);
+    if (!s && /^\s*([4-9]\.[05])(?:\s*[（(,/]\s*([4-9]\.[05]))?/.test(e)) s = e.match(/^\s*([4-9]\.[05])(?:\s*[（(,/]\s*([4-9]\.[05]))?/);
+    return s ? { o: parseFloat(s[1]), m: s[2] ? parseFloat(s[2]) : null } : null;
+  }
+  function diyLangOptsOf(t, e) {
+    return fa(t, e).filter(t => "english" === t.cat && (t.ielts || []).length).flatMap(s => s.ielts.filter(s => !s.mj || ct(s.mj, e.majorId || t.majorId)).map(t => ({
+      o: t.o,
+      m: t.m,
+      label: t.p
+    })));
+  }
+  function diyLangCheck(t, e, s) {
+    const a = s || e?.reqConfirmed?.lang || diyLangOptsOf(t, e)[0] || null;
+    if (!a) return { status: "info", text: t.lang ? `已登记 ${t.lang}（本校语言条款无固定结构化分档，请对照英文原文核实）` : "尚未登记语言成绩（可在「我的资料」填写）" };
+    if (!t.lang) return { status: "warn", text: `目标档位 ${a.label}（IELTS ${a.o} / 单项 ${a.m}），你尚未登记语言成绩` };
+    const i = diyParseIelts(t.lang);
+    if (!i) return { status: "info", text: `已登记「${t.lang}」· 目标 ${a.label}（IELTS ${a.o} / 单项 ${a.m}），非雅思成绩请对照院校换算表核实` };
+    const d = parseFloat(a.o),
+      n = parseFloat(a.m);
+    if (Number.isFinite(d) && i.o < d) return { status: "gap", text: `语言未达标：当前 IELTS ${i.o}，低于「${a.label}」总分要求 ${a.o}` };
+    if (Number.isFinite(n) && null !== i.m && i.m < n) return { status: "gap", text: `语言单项未达标：当前最低单项 ${i.m}，低于「${a.label}」单项要求 ${a.m}` };
+    return { status: "ok", text: `IELTS ${i.o}${null !== i.m ? `（单项 ${i.m}）` : ""} 满足「${a.label}」要求（${a.o} / ${a.m}）` };
   }
   function fa(t, e) {
     return e && e.schoolId && ua.school(t, e.schoolId) ? pt({
       schoolId: e.schoolId,
-      level: t.level,
-      majorId: t.majorId
+      level: e.level || t.level,
+      majorId: e.majorId || t.majorId
     }) : [];
   }
   function ga(t) {
     const e = [],
       s = ea.of("apps", t.id),
-      a = ea.of("tasks", t.id).filter(t => "done" !== t.status);
-    for (const t of a) t.due && u(t.due) < 0 && e.push({
-      level: "err",
-      text: `任务已逾期：${t.title}`,
-      meta: $a(ea.d.apps.find(e => e.id === t.appId)) + " · " + p(t.due),
-      href: "#/tasks"
-    });
-    for (const t of s) {
-      const s = u(t.deadline);
-      t.deadline ? s < 0 && t.stage < 2 ? e.push({
+      a = ea.of("tasks", t.id).filter(t => !["done", "na"].includes(t.status));
+    for (const i of a) {
+      const a = diyTaskDue(i);
+      a && u(a) < 0 && e.push({
         level: "err",
-        text: `${t.name} 已过截止日期，仍未提交`,
-        meta: "截止 " + p(t.deadline),
-        href: "#/app/" + t.id
-      }) : s <= 30 && t.stage < 2 && e.push({
-        level: "warn",
-        text: `距 ${t.name} 截止还有 ${s} 天，尚未提交`,
-        meta: "截止 " + p(t.deadline),
-        href: "#/app/" + t.id
-      }) : e.push({
-        level: "info",
-        text: `${t.name} 截止日期未填写`,
-        meta: "在院校详情中补充",
-        href: "#/app/" + t.id
+        cert: "sure",
+        text: `任务已逾期：${i.title}`,
+        meta: $a(s.find(t => t.id === (i.appId || i.applicationId))) + " · " + p(a),
+        href: "#/tasks"
       });
+    }
+    for (const a of s) {
+      const s = diyPartsOf(t, a),
+        i = diyPrimaryDeadline(t, a),
+        d = u(i.date),
+        n = s.length ? s.every(t => ["submitted", "received"].includes(t.status)) : (a.stage || 0) >= 2;
+      if (i.date) {
+        if (!n && d < 0) e.push({
+          level: i.verified ? "err" : "warn",
+          cert: i.verified ? "sure" : "check",
+          text: `${a.name} ${i.verified ? "已过已核实截止日期，仍未提交" : "参考截止日期已过（日期尚未标为已核实）"}`,
+          meta: "截止 " + p(i.date) + (i.verified ? " · 已核实" : " · 待官网核实"),
+          href: "#/app/" + a.id
+        });
+        else if (!n && d <= 30) e.push({
+          level: "warn",
+          cert: i.verified ? "sure" : "check",
+          text: `距 ${a.name} 截止还有 ${d} 天，尚未完成提交`,
+          meta: "截止 " + p(i.date) + (i.verified ? " · 已核实" : " · 待核实"),
+          href: "#/app/" + a.id
+        });
+        else if (!n && !i.verified) e.push({
+          level: "info",
+          cert: "check",
+          text: `${a.name} 的截止日期（${p(i.date)}）尚未核实本季官网`,
+          meta: "在「院校详情 · 概览」核对官网后标为已核实",
+          href: "#/app/" + a.id
+        });
+      } else e.push({
+        level: "info",
+        cert: "check",
+        text: `${a.name} 截止日期未公布或未填写`,
+        meta: "在「院校详情 · 概览」补充提交项与日期",
+        href: "#/app/" + a.id
+      });
+      if (ua.school(t, a.schoolId)) {
+        if (!a.reqConfirmed) e.push({
+          level: "info",
+          cert: "check",
+          text: `${a.name} 尚未勾选确认适用条款`,
+          meta: "在「院校要求」标签页核对原文并生成任务",
+          href: `#/app/${a.id}/requirements`
+        });
+        const s = diyLangCheck(t, a);
+        "gap" === s.status && e.push({
+          level: "warn",
+          cert: "sure",
+          text: `${a.name} ${s.text}`,
+          meta: "语言分档差距预警",
+          href: `#/app/${a.id}/requirements`
+        });
+      }
     }
     !t.lang && s.length && e.push({
       level: "warn",
+      cert: "check",
       text: "语言成绩未登记",
-      meta: "在「我的资料」中填写",
+      meta: "在「我的资料」填写后可自动比对已选语言档位",
       href: "#/profile"
     });
-    const i = {
-      err: 0,
-      warn: 1,
-      info: 2
-    };
+    const i = { err: 0, warn: 1, info: 2 };
     return e.sort((t, e) => i[t.level] - i[e.level]);
   }
-  const ya = t => `<div class="item click" data-act="go" data-href="${t.href}"><div class="mark ${"info" === t.level ? "" : t.level}">${I("err" === t.level ? "alert" : "warn" === t.level ? "clock" : "flag")}</div><div class="main"><div class="title">${a(t.text)}</div><div class="meta">${a(t.meta)}</div></div></div>`;
+  const ya = t => `<div class="item click" data-act="go" data-href="${a(t.href)}"><div class="mark ${"info" === t.level ? "" : t.level}">${I("err" === t.level ? "alert" : "warn" === t.level ? "clock" : "flag")}</div><div class="main"><div class="title"><span class="pill ${"sure" === t.cert ? "err" === t.level ? "err" : "warn" : "plain"}" style="margin-right:6px">${"sure" === t.cert ? "确定项" : "待核实"}</span>${a(t.text)}</div><div class="meta">${a(t.meta)}</div></div></div>`;
+  function diyTopBanner(t, e) {
+    return e.readOnly ? `<div class="diy-banner ro diy-noprint"><div><b>会员已到期 · 只读保护模式</b>（到期于 ${p(e.expiresAt)}）<br><span class="small">你的历史申请、文书、曲目单及到期前已解锁的院校要求永久保留可读，绝不自动删除；续费或兑换 365 天会员码后立即恢复全部编辑权限。</span></div><div class="row" style="gap:8px"><button class="btn sm" data-act="diy-export">${I("download")} 导出 JSON 备份</button><button class="btn sm" data-act="go" data-href="#/report">带水印归档打印</button><button class="btn sm primary" data-act="go" data-href="#/membership">续费恢复 365 天写入</button></div></div>` : e.renewingWindow ? `<div class="diy-banner renew diy-noprint"><div><b>会员 30 天续航提醒</b> · 当前 ${diyPlanMeta(e).name} 还剩 <b>${e.daysLeft}</b> 天（${p(e.expiresAt)} 到期）<br><span class="small">到期后将自动转为「停写不停看」只读保护，数据不删；建议提前导出备份，或同档续费顺延 +365 天。</span></div><div class="row" style="gap:8px"><button class="btn sm" data-act="diy-export">${I("download")} 导出备份</button><button class="btn sm primary" data-act="go" data-href="#/membership">顺延 +365 天</button></div></div>` : "";
+  }
+  function diyClauseEnBox(t) {
+    const e = [t.en, ...(t.stages || []).map(t => t.en ? `[${t.t || rt(t.k)}] ${t.en}` : "")].filter(Boolean).join("\n\n").trim();
+    return e ? `<details class="diy-en-box"><summary>查看官方英文原文（防机器归纳偏差）</summary><pre>${a(e)}</pre></details>` : "";
+  }
+  function diyAppPage(t, e, s = "overview") {
+    const d = ea.d.apps.find(s => s.id === e && s.acct === t.id);
+    if (!d) return Me("找不到该申请");
+    const n = diyEnt(t),
+      o = !n.readOnly,
+      l = ua.school(t, d.schoolId),
+      r = d.schoolId ? dt(d.schoolId) : null,
+      c = r || ca().find(t => t.en === d.name || t.zh === d.name) || null,
+      m = diyPartsOf(t, d),
+      g = diyPrimaryDeadline(t, d),
+      k = diyAppTasks(t, d.id).sort((t, e) => $(diyTaskDue(t), diyTaskDue(e))),
+      w_rounds = ea.of("rounds", t.id).filter(t => t.applicationId === d.id),
+      w_reps = ea.of("repertoire", t.id).filter(t => (t.applicationIds || []).includes(d.id)),
+      w_tabs = [
+        ["overview", "概览"],
+        ["requirements", "院校要求", l && !d.reqConfirmed ? { n: "!", hot: !0 } : null],
+        ["audition", "考试与曲目", w_rounds.length + w_reps.length || (n.hasRepertoire ? null : "🔒")],
+        ["files", "文书与材料"]
+      ],
+      curTab = w_tabs.some(t => t[0] === s) ? s : "overview";
+    let body = "";
+    if ("requirements" === curTab) {
+      if (l && diyNeedSchoolLoad(t, d.schoolId)) {
+        diyLoadSchool(d.schoolId);
+        body = `<div class="panel-body">${Me("正在按需加载该校要求记录…")}</div>`;
+      } else if (l && r) {
+        const e = fa(t, d),
+          s = mt({ schoolId: d.schoolId, level: d.level || t.level, majorId: d.majorId || t.majorId }),
+          i = d.reqConfirmed,
+          u = new Set(i?.ids ? i.ids : e.map(t => t.id)),
+          v = diyLangOptsOf(t, d),
+          b = i?.lang,
+          $ = diyWatermarks.get(d.schoolId) || diyMaskPhone(t);
+        body = `<form class="panel-body stack" id="diyReqForm" data-id="${a(d.id)}">
+          ${i ? `<div class="notice ok">${I("check")}<div><strong>已于 ${a(p(i.at))} 核对确认本校要求</strong>如官网要求有更新，可调整下方条款勾选或语言档位后重新确认，并在弹窗中预览要补充的任务（已有任务自动去重）。</div></div>` : `<div class="notice">${I("alert")}<div><strong>请逐条核对适用本项目的要求</strong>音乐院校不同系别/曲目方向常有弹性条款：勾选适用项、展开核对英文原文与官网链接，确认后先预览待办再勾选生成。</div></div>`}
+          <div class="card"><div class="row between"><b class="small" style="color:var(--accent)">院校信息</b><div class="row" style="gap:8px"><span class="diy-wm">快照水印：${a($)}</span>${S(r.web) ? `<a class="btn sm" href="${a(S(r.web))}" target="_blank" rel="noopener">院校官网 ${I("external")}</a>` : ""}</div></div>
+            <div class="kv-grid mt8"><div class="kv"><div class="k">默认申请系统</div><div class="v">${a(r.system || "—")}</div></div><div class="kv"><div class="k">中国考点 / 面试信息</div><div class="v">${a(r.china || "以官网当年通知为准")}</div></div><div class="kv"><div class="k">院校库核实批次</div><div class="v">${a(r.verified || "—")} · ${a(r.cycle || "")}</div></div></div></div>
+          <div class="card"><b class="small" style="color:var(--accent)">院校库参考截止日期</b>
+            <div class="stack tight mt8">${s.map(t => `<div class="row" style="flex-wrap:wrap;gap:8px"><b class="${h(t.d)}">${t.d ? p(t.d) : "官网未公布"}</b><span class="small muted">${a(t.p || "通用截止")}</span>${o && t.d ? (m.length ? m : [{ id: "primary", label: "主申请", platformName: d.system || r.system || "主申请" }]).map(e => `<button type="button" class="btn sm" data-act="diy-deadline-adopt" data-id="${a(d.id)}" data-part="${a(e.id)}" data-date="${a(t.d)}">采用到「${a(e.label)}」并标为已核实</button>`).join("") : ""}</div>`).join("") || '<span class="small muted2">院校库暂无固定截止日期，请以官网本季公布为准并在「概览」记录。</span>'}
+            <div class="tiny muted2">当前本校提交项：${m.map(t => `${a(t.label)}（${a(t.platformName)}）：${t.deadline?.date ? p(t.deadline.date) + (t.deadline.verified ? " [已核实]" : " [待核实]") : "未公布/未填"}`).join("；") || "尚未设置提交项"}</div></div></div>
+          ${v.length ? `<div class="card"><b class="small" style="color:var(--accent)">语言要求分档比对</b><div class="tiny muted2">同一院校不同学位/方向常有不同语言线，可选择本申请适用的一档进行比对：</div>
+            <div class="stack tight mt8">${v.map((t, e) => `<label class="row small"><input type="radio" name="lang" value="${e}" ${(b ? b.label === t.label : 0 === e) ? "checked" : ""} ${o ? "" : "disabled"}> <b>${a(t.label)}</b> · IELTS 总分 ${a(t.o)} / 单项 ${a(t.m)}</label>`).join("")}</div>
+            ${(() => { const e = diyLangCheck(t, d, b || v[0]); return `<div class="gap ${"ok" === e.status ? "ok" : "gap" === e.status ? "err" : "warn"}">${a(e.text)}</div>`; })()}</div>` : `<div class="card"><b class="small" style="color:var(--accent)">语言要求说明（非单一固定分数线）</b><div class="small muted mt8">该院校/专业未设单一结构化雅思总分框（例如采取面试综合评估、多语种或按方向豁免），系统不强套死板分值；请直接对照下方语言条款及官方英文原文核对。</div></div>`}
+          <div class="stack tight"><div class="row between"><b class="small" style="color:var(--accent)">要求条款明细（${e.length} 条）</b><button type="button" class="btn sm" data-act="diy-ai-open" data-app="${a(d.id)}" data-prompt="${a(`请结合 ${d.name} (${d.program || ot(t.majorId)}) 的院校库要求，帮我梳理容易遗漏的曲目、提交平台和截止注意事项。`)}">AI 帮我解读条款</button></div>
+            ${e.map(t => `<div class="req ${u.has(t.id) ? "" : "off"}"><div class="req-head">${o ? `<input type="checkbox" name="ids" value="${a(t.id)}" ${u.has(t.id) ? "checked" : ""}>` : ""}<div style="flex:1;min-width:0">
+              <div class="row" style="flex-wrap:wrap;gap:6px"><span class="pill info plain">${a(lt(t.cat))}</span><b class="small">${a(t.prog || "")}</b><span class="tiny muted2">核实于 ${a(t.verified || "—")}</span></div>
+              ${t.zh ? y(t.zh) : ""}
+              ${(t.stages || []).map(t => `<div class="stage-box"><b>${a(t.t || rt(t.k))}</b>${y(t.zh)}</div>`).join("")}
+              ${diyClauseEnBox(t)}
+              ${(t.src || []).filter(t => S(t)).length ? `<div class="row mt8" style="flex-wrap:wrap;gap:6px">${t.src.filter(t => S(t)).map((e, s) => `<a class="btn sm" href="${a(S(e))}" target="_blank" rel="noopener">官方来源${t.src.length > 1 ? " " + (s + 1) : ""} ${I("external")}</a>`).join("")}</div>` : ""}
+            </div></div></div>`).join("") || Me("院校库暂无与你当前层次/专业完全匹配的细分记录", "可在下方自由备注补充官网要求，或调整个人资料中的层次/专业方向。")}</div>
+          ${o ? `<div class="row" style="flex-wrap:wrap;gap:10px"><button type="button" class="btn primary" data-act="diy-req-confirm" data-id="${a(d.id)}">${I("check")} ${i ? "重新确认勾选要求，并预览待补充任务" : "确认勾选要求，并预览可生成的任务"}</button><span class="tiny muted2">不会直接覆盖你已有的任务，弹窗中可逐条勾选</span></div>` : ""}
+          <input type="hidden" id="diyLangOpts" value="${a(JSON.stringify(v))}">
+        </form>`;
+      } else if (c && !l) {
+        const e = n.unlockedSchoolIds.length,
+          s = !n.readOnly && !n.allSchools && e < n.schoolQuota;
+        body = `<div class="panel-body stack"><div class="diy-cover"><div class="diy-blur diy-req"><h4>预审与现场考试曲目</h4><div>巴洛克、古典、浪漫及近现代不同时期曲目时长与背谱规定……</div><h4>双平台提交与截止</h4><div>主申请平台与预录像系统分别截止，推荐信独立通道……</div><h4>语言分档与成绩豁免</h4><div>各学位层次总分、单项及补交语言成绩最后期限……</div></div><div class="diy-cover-msg"><div style="max-width:360px"><b style="color:var(--accent)">枫琴院校库已收录「${a(c.en)}」</b><br><span class="muted">${s ? `免费版可自选永久解锁 ${n.schoolQuota} 所院校要求详查（当前已解锁 ${e} / ${n.schoolQuota} 所，解锁后只增不减）` : n.readOnly ? "当前处于到期只读保护模式，仅可查看历史已解锁院校" : `免费 ${n.schoolQuota} 所详查额度已用满，升级启航版 ¥599 即可解锁整座音乐院校库`}</span><div class="row mt8" style="justify-content:center;gap:8px">${s ? `<button class="btn sm primary" data-act="diy-unlock-school" data-school="${a(c.id)}" data-app="${a(d.id)}">免费永久解锁本校（剩 ${n.schoolQuota - e} 所）</button>` : `<button class="btn sm primary" data-act="go" data-href="#/membership">查看会员升级方案</button>`}</div></div></div></div></div>`;
+      } else {
+        body = `<div class="panel-body stack">
+          <div class="notice info">${I("book")}<div><strong>手动添加 / 库外小众院校自由核对模式</strong>院校库未收录或官网本季要求特殊时，无需硬套固定表单：你可在下方保存官网要求链接与原文摘录，或把英文要求粘贴给 AI 拆解成待办任务。</div></div>
+          <form class="card stack tight" id="diyCustomReqForm" data-id="${a(d.id)}">
+            <b class="small" style="color:var(--accent)">官网要求链接与自由摘录</b>
+            <div class="form-grid mt8">${Le("customReqUrl", "官方要求网页链接（http/https）", d.customReqUrl || "", "url", { full: !0, placeholder: "https://..." })}${Le("customReqNote", "要求摘录 / 曲目与材料备注（最多 4000 字）", d.customReqNote || "", "textarea", { full: !0, rows: 7, placeholder: "可直接粘贴官网对预录像曲目、推荐信封数、面试日期或作品集格式的原文说明…" })}</div>
+            ${o ? `<div class="row mt8" style="flex-wrap:wrap;gap:8px"><button class="btn primary" type="submit">${I("check")} 保存官网要求备注</button><button class="btn" type="button" data-act="diy-ai-paste" data-app="${a(d.id)}">粘贴官网英文让 AI 拆解任务</button><button class="btn" type="button" data-act="diy-req-plan" data-id="${a(d.id)}">按通用申请模板预览补充任务</button></div>` : ""}
+          </form>
+        </div>`;
+      }
+    } else if ("audition" === curTab) {
+      if (!n.hasRepertoire && !w_rounds.length && !w_reps.length) {
+        body = `<div class="panel-body"><div class="diy-cover"><div class="diy-blur"><div class="card"><b>预审录像（Acceptd）</b> · 截止 2026.12.01 · 准备中<br><b>现场终审（London / 中国考点）</b> · 2027.02 · 等待邀请<hr style="border:0;border-top:1px solid var(--line);margin:10px 0"><b>J.S. Bach</b> · Prelude & Fugue in C# minor, BWV 849 · 预审+终审<br><b>F. Chopin</b> · Etude Op.10 No.4 · 预审录像</div></div><div class="diy-cover-msg"><div style="max-width:380px"><b style="color:var(--accent)">进阶版 ¥899 核心功能：多轮次考试与跨校曲目单工作台</b><br><span class="muted">支持自由登记预审录像、现场/线上复试与面试轮次，维护跨校复用曲目单（不强套死板分钟数），并由 AI 逐条对照本校曲目时期与背谱要求。</span><div class="mt8"><button class="btn sm primary" data-act="go" data-href="#/membership">升级进阶版 ¥899 / 护航版 ¥1299</button></div></div></div></div></div>`;
+      } else {
+        const e = fa(t, d).filter(t => ["audition", "portfolio"].includes(t.cat)),
+          s = { todo: ["选曲中", "plain"], practicing: ["排练/打磨", "info"], recorded: ["已录制", "blue"], ready: ["已定稿", "ok"] };
+        body = `<div>
+          <div class="panel-head"><div><h3>考试 / 录像 / 面试轮次</h3><p>自由登记预审录像、作品集、现场或线上面试，不限制轮次形态</p></div>${o && n.hasRepertoire ? `<button class="btn sm primary" data-act="diy-round-new" data-app="${a(d.id)}">${I("plus")} 添加轮次</button>` : ""}</div>
+          ${w_rounds.length ? `<div class="table-wrap"><table><thead><tr><th>轮次类型</th><th>平台 / 考点</th><th>截止日期</th><th>考试日期</th><th>状态</th><th>备注</th><th></th></tr></thead><tbody>${w_rounds.map(t => {
+            const e = M(t.kind), s = e[t.status] || [t.status || "准备中", "plain"];
+            return `<tr><td class="td-main">${a(L[t.kind]?.label || t.kind)}</td><td class="small">${a([t.platform, t.location].filter(Boolean).join(" · ") || "—")}</td><td>${t.deadline ? p(t.deadline) : '<span class="muted2">待定</span>'}</td><td>${t.date ? p(t.date) : '<span class="muted2">待定</span>'}</td><td><span class="pill ${s[1]}">${a(s[0])}</span></td><td class="small">${a(t.note || "")}</td><td>${o && n.hasRepertoire ? `<button class="btn sm ghost" data-act="diy-round-edit" data-id="${a(t.id)}">${I("edit")}</button>` : ""}</td></tr>`;
+          }).join("")}</tbody></table></div>` : `<div class="panel-body">${Me("还没有添加考试轮次", "如预审录像（Acceptd）、作品集初审、现场/线上终审或面试")}</div>`}
+          <div class="panel-head" style="border-top:1px solid var(--line)"><div><h3>本校曲目 / 作品单</h3><p>时长与轮次均为自由选填；可一键调用 AI 对照院校曲目条款</p></div><div class="row" style="gap:6px">${w_reps.length && l ? `<button class="btn sm" data-act="diy-ai-rep" data-app="${a(d.id)}">AI 对照曲目要求</button>` : ""}${o && n.hasRepertoire ? `<button class="btn sm primary" data-act="diy-rep-new" data-app="${a(d.id)}">${I("plus")} 添加曲目 / 作品</button>` : ""}</div></div>
+          ${w_reps.length ? `<div class="table-wrap"><table><thead><tr><th>作曲家 / 类别</th><th>曲目 / 作品名称</th><th>时长（选填）</th><th>适用轮次</th><th>状态</th><th>录像外链</th><th></th></tr></thead><tbody>${w_reps.map(t => {
+            const e = s[t.status] || [t.status || "排练中", "info"];
+            return `<tr><td class="td-main">${a(t.composer)}</td><td><div>${a(t.title)}</div>${t.note ? `<div class="td-sub">${a(t.note)}</div>` : ""}</td><td class="small">${a(t.duration || "—")}</td><td class="small">${a(t.round || "通用")}</td><td><span class="pill ${e[1]}">${a(e[0])}</span></td><td>${S(t.link) ? `<a href="${a(S(t.link))}" target="_blank" rel="noopener">打开外链</a>` : '<span class="muted2">—</span>'}</td><td>${o && n.hasRepertoire ? `<button class="btn sm ghost" data-act="diy-rep-edit" data-id="${a(t.id)}">${I("edit")}</button>` : ""}</td></tr>`;
+          }).join("")}</tbody></table></div>` : `<div class="panel-body">${Me("还没有登记本校曲目", "添加曲目后可跨校复用，也能让 AI 核对时期与时长合规性")}</div>`}
+          ${e.length ? `<details class="panel-body" style="border-top:1px solid var(--line)"><summary class="small" style="cursor:pointer;color:var(--accent);font-weight:700">展开对照本校考试 / 作品集原文条款（${e.length} 条）</summary><div class="stack tight mt8">${e.map(t => `<div class="req"><b class="small">${a(t.prog || lt(t.cat))}</b>${t.zh ? y(t.zh) : ""}${(t.stages || []).map(t => `<div class="stage-box"><b>${a(t.t || rt(t.k))}</b>${y(t.zh)}</div>`).join("")}${diyClauseEnBox(t)}</div>`).join("")}</div></details>` : ""}
+        </div>`;
+      }
+    } else if ("files" === curTab) {
+      const e = ea.of("docs", t.id).filter(t => !(t.applicationIds || []).length || (t.applicationIds || []).includes(d.id)),
+        s = ea.of("mats", t.id).filter(t => !(t.applicationIds || []).length || (t.applicationIds || []).includes(d.id)),
+        i = { todo: ["未开始", "plain"], doing: ["准备中", "warn"], collecting: ["收集中", "warn"], done: ["已就绪", "ok"], approved: ["已定稿", "ok"] };
+      body = `<div>
+        <div class="panel-head"><div><h3>关联文书（在线 ≤ 5,000 词 + 云盘外链）</h3><p>包含通用母版文书与本校专属补充文书</p></div>${o ? `<button class="btn sm primary" data-act="diy-doc-new" data-app="${a(d.id)}">${I("plus")} 新建本校文书</button>` : ""}</div>
+        <div class="list">${e.map(e => {
+          const s = ea.of("versions", t.id).filter(t => t.documentId === e.id).length;
+          return `<div class="item click" data-act="diy-doc-edit" data-id="${a(e.id)}"><div class="mark">${I("file")}</div><div class="main"><div class="title">${a(e.title)} ${(e.applicationIds || []).includes(d.id) ? '<span class="pill info plain">本校专属</span>' : '<span class="pill plain">通用</span>'} ${s ? `<span class="tag">V${s}</span>` : ""}</div><div class="meta">${a(F[e.type]?.label || "申请文书")} · ${e.text ? w(e.text) + " / 5000 词" : "未写在线正文"}${S(e.link) ? " · 已挂云盘外链" : ""} · 更新于 ${m(e.updatedAt)}</div></div></div>`;
+        }).join("") || `<div class="panel-body">${Me("暂无关联文书")}</div>`}</div>
+        <div class="panel-head" style="border-top:1px solid var(--line);flex-wrap:wrap"><div><h3>材料与录像外链清单（零服务器传文件 · 纯 http/https 云盘链接）</h3><p>支持百度网盘 / 阿里云盘 / Google Drive / OneDrive / Dropbox 等分享链接；系统绝不抓取网盘内容</p></div>${o ? `<div class="row" style="gap:6px;flex-wrap:wrap">${["预录像网盘链接", "中英文成绩单", "语言成绩单", "艺术简历 CV", "作品集链接"].map(t => `<button class="btn sm" data-act="diy-mat-new" data-app="${a(d.id)}" data-title="${a(t)}">+ ${a(t)}</button>`).join("")}<button class="btn sm primary" data-act="diy-mat-new" data-app="${a(d.id)}">${I("plus")} 自定义材料</button></div>` : ""}</div>
+        <div class="table-wrap"><table><thead><tr><th>材料名称</th><th>适用范围</th><th>状态</th><th>外部云盘链接</th><th>备注</th><th></th></tr></thead><tbody>${s.map(t => {
+          const e = i[t.status] || ["未开始", "plain"];
+          return `<tr><td class="td-main">${a(t.title)}</td><td class="small">${(t.applicationIds || []).includes(d.id) ? "本校专属" : "通用材料"}</td><td><span class="pill ${e[1]}">${e[0]}</span></td><td>${S(t.link) ? `<a href="${a(S(t.link))}" target="_blank" rel="noopener noreferrer">打开云盘 ${I("external")}</a>` : '<span class="muted2">未填外链</span>'}</td><td class="small">${a(t.note || "")}</td><td>${o ? `<button class="btn sm ghost" data-act="diy-mat-edit" data-id="${a(t.id)}">${I("edit")}</button>` : ""}</td></tr>`;
+        }).join("") || `<tr><td colspan="6">${Me("还没有登记申请材料")}</td></tr>`}</tbody></table></div>
+      </div>`;
+    } else {
+      const e = diyLangCheck(t, d),
+        s = ea.of("apps", t.id),
+        i = ea.of("activity", t.id).filter(t => t.applicationId === d.id).sort((t, e) => String(e.at).localeCompare(String(t.at))).slice(0, 8),
+        r = B[d.outcome?.type || "pending"] || B.pending,
+        c = P[d.decision?.type || "pending"] || P.pending;
+      body = `<div class="panel-body"><div class="grid cols-main">
+        <div class="stack">
+          <div class="card">
+            <div class="fact"><span>提交项与平台</span><div class="stack tight">
+              ${m.map(t => {
+                const e = _[t.status] || _.not_started,
+                  a_peers = t.sub && t.shared ? s.filter(e => e.id !== d.id && diyPartsOf(ha(), e).some(e => e.submissionId === t.submissionId)) : [];
+                return `<div class="card" style="padding:10px 12px">
+                  <div class="row between" style="flex-wrap:wrap;gap:6px"><div class="row" style="gap:6px;flex-wrap:wrap"><span class="tag">${a(t.label)}</span><b class="small">${a(t.platformName)}</b><span class="pill ${e[1]}">${a(e[0])}</span></div>
+                    ${o ? `<button class="btn sm ghost" data-act="diy-part-edit" data-id="${a(d.id)}" data-part="${a(t.id)}">${I("edit")} 编辑平台/日期</button>` : ""}</div>
+                  <div class="row mt8" style="gap:8px;flex-wrap:wrap"><span class="tiny muted2">截止日期</span>${t.deadline?.date ? `<b class="small ${["submitted", "received"].includes(t.status) ? "" : h(t.deadline.date, 14)}">${p(t.deadline.date)}</b><span class="tiny muted2">${v(t.deadline.date)}</span>` : '<span class="small date-warn">未公布 / 待填</span>'}<span class="pill ${t.deadline?.verified ? "ok" : "warn"}">${t.deadline?.verified ? "已核实官网" : "待核实"}</span>${t.deadline?.note ? `<span class="tiny muted2">${a(t.deadline.note)}</span>` : ""}</div>
+                  ${t.sub && (t.sub.submittedAt || t.sub.ref) ? `<div class="tiny muted2 mt8">${t.sub.submittedAt ? "提交于 " + p(t.sub.submittedAt) : ""}${t.sub.ref ? " · 申请编号 " + a(t.sub.ref) : ""}</div>` : ""}
+                  ${t.shared ? `<div class="tiny muted mt8">${I("link")} 共用平台机制：${a_peers.length ? `与 ${a(a_peers.map(t => t.name).join("、"))} 共用同一套基础申请表与推荐信` : "后续添加同平台院校可一键关联共用提交状态"}；注意预审录像通常仍需在 Acceptd / 自有系统单独提交。</div>` : ""}
+                </div>`;
+              }).join("") || '<span class="pill warn">尚未配置提交平台与截止日期</span>'}
+              ${o ? `<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="diy-part-new" data-id="${a(d.id)}">${I("plus")} ${m.length ? "添加第二提交项（如 Acceptd 预录像 / 学院补充表）" : "设置主申请平台与截止"}</button>${!n.multiSubmission && m.length >= 1 ? `<span class="tiny muted2">启航版 ¥599+ 支持一校多平台拆分管理</span>` : ""}</div>` : ""}
+            </div></div>
+            <div class="fact"><span>考试 / 录像轮次</span><div class="row" style="gap:8px;flex-wrap:wrap">${w_rounds.length ? w_rounds.map(t => `<span class="tag">${a(L[t.kind]?.label || t.kind)} · ${t.date ? p(t.date) : t.deadline ? "截止 " + p(t.deadline) : "待定"}</span>`).join("") : '<span class="muted2">暂未登记轮次</span>'}<button class="linkbtn small" data-act="diy-app-tab" data-id="${a(d.id)}" data-tab="audition">管理轮次与曲目 →</button></div></div>
+            <div class="fact"><span>语言核对</span><div class="gap ${"ok" === e.status ? "ok" : "gap" === e.status ? "err" : "warn"}" style="margin:0">${a(e.text)}</div></div>
+            <div class="fact"><span>录取结果与决定</span><div class="row" style="gap:8px;flex-wrap:wrap"><span class="pill ${r[1]}">${a(r[0])}</span>${d.outcome?.conditions ? `<span class="small muted">条件：${a(d.outcome.conditions)}</span>` : ""}<span class="muted2">·</span><span class="pill ${c[1]}">${a(c[0])}</span>${o ? `<button class="btn sm" data-act="diy-outcome-edit" data-id="${a(d.id)}">登记结果 / Offer</button>` : ""}</div></div>
+            ${d.note ? `<div class="fact"><span>申请备注</span><div class="small">${a(d.note)}</div></div>` : ""}
+          </div>
+        </div>
+        <div class="stack">
+          <div class="card" style="padding:0"><div class="panel-head"><div><h3>本校任务（${k.filter(t => !["done", "na"].includes(t.status)).length} 待办 / ${k.length} 总计）</h3></div>${o ? `<div class="row" style="gap:6px"><button class="btn sm" data-act="diy-req-plan" data-id="${a(d.id)}">按要求预览生成</button><button class="btn sm primary" data-act="diy-task-new" data-app="${a(d.id)}">${I("plus")} 新建</button></div>` : ""}</div>${xa(0, k)}</div>
+          <div class="card"><div class="row between"><b class="small" style="color:var(--accent)">本校申请进展备忘</b>${o ? `<button class="btn sm" data-act="diy-act-new" data-app="${a(d.id)}">+ 记一条进展</button>` : ""}</div>
+            <div class="timeline mt8">${i.map(t => `<div class="tl"><i></i><div><div class="t">${a(t.text)}</div><div class="m">${m(t.at)}</div></div></div>`).join("") || '<span class="small muted2">记录招生办回复、面试感受或提交回执编号；未来若转入枫琴全案，备忘将 1:1 完整带入。</span>'}</div></div>
+        </div>
+      </div></div>`;
+    }
+    const markText = (r?.abbr || d.name || "SCH").slice(0, 8);
+    return `<div class="profile-head"><div class="profile-main"><div class="school-mark ${markText.length > 4 ? "long" : ""}">${a(markText)}</div><div>
+      <h2>${a(d.name)}<em>${a(r?.zh || "")}</em></h2>
+      <p>${a(d.program || ot(d.majorId || t.majorId))} · ${a(wa(d.level || t.level))} · ${a(t.season || "")} · ${l ? '<span style="color:var(--ok);font-weight:700">已连院校库</span>' : c ? '<span style="color:var(--focus);font-weight:700">院校库可解锁</span>' : "自定义院校"} · 主截止 ${g.date ? `${p(g.date)}（${g.verified ? "已核实" : "待核实"}）` : "待核实"}</p>
+    </div></div>
+    <div class="page-actions">
+      <button class="btn" data-act="diy-ai-open" data-app="${a(d.id)}">AI 诊断本校</button>
+      ${o ? `<button class="btn" data-act="diy-app-edit" data-id="${a(d.id)}">${I("edit")} 编辑</button><button class="btn danger" data-act="diy-app-del" data-id="${a(d.id)}">删除</button>` : ""}
+    </div></div>
+    <section class="panel" style="margin-bottom:14px"><div class="panel-body"><div class="diy-stage">${Js.map((t, e) => `<button class="${e <= (d.stage || 0) ? "done" : ""}" ${o ? `data-act="diy-stage" data-id="${a(d.id)}" data-i="${e}"` : "disabled"}>${a(t)}</button>`).join("")}</div><div class="tiny muted2" style="margin-top:8px">${o ? "点击上方节点可随时更新本校主线进度" : "只读保护模式下进度已锁定保存"}</div></div></section>
+    <section class="panel">${Be(w_tabs, curTab, "diy-app-tab", { id: d.id })}${body}</section>`;
+  }
+  function diyRecommendersPage(t) {
+    const e = diyEnt(t),
+      s = !e.readOnly,
+      i = ea.of("recommenders", t.id),
+      d = ea.of("refRequests", t.id),
+      n = diyTargetsOf(t),
+      o = { not_invited: ["未邀请", "plain"], invited: ["已发邀请", "warn"], submitted: ["已提交", "ok"] };
+    if (!e.hasRecommenders && !i.length) return `<div class="page-head"><div><h2>推荐人投递矩阵<em>Recommenders</em></h2><p>清晰区分 UCAS / Common App 共用推荐信与各音乐学院独立网推</p></div></div>
+      <section class="panel"><div class="panel-body"><div class="diy-cover"><div class="diy-blur"><div class="table-wrap"><table><thead><tr><th>推荐人</th><th>UCAS Conservatoires（共用）</th><th>Juilliard（独立网推）</th><th>Curtis（独立网推）</th></tr></thead><tbody><tr><td><b>张教授</b> · 主课导师</td><td><span class="pill ok">已提交</span></td><td><span class="pill warn">已发邀请</span></td><td><span class="pill plain">未邀请</span></td></tr><tr><td><b>Dr. Smith</b> · 室内乐指导</td><td><span class="pill plain">不适用</span></td><td><span class="pill ok">已提交</span></td><td><span class="pill warn">已发邀请</span></td></tr></tbody></table></div></div>
+      <div class="diy-cover-msg"><div style="max-width:390px"><b style="color:var(--accent)">进阶版 ¥899 核心功能：推荐人 × 平台/院校二维矩阵</b><br><span class="muted">告别搞混哪封推荐信是平台共用、哪封要老师单独点邮件上传；还支持一键让 AI 生成得体的中英文催件提醒邮件。</span><div class="mt8"><button class="btn sm primary" data-act="go" data-href="#/membership">升级进阶版 ¥899 解锁</button></div></div></div></div></div></section>`;
+    return `<div class="page-head"><div><h2>推荐人投递矩阵<em>Recommenders</em></h2><p>共用平台（如 UCAS Conservatoires / Common App）只需提交一次；独立院校需逐校跟进网推链接</p></div>
+      <div class="page-actions"><button class="btn" data-act="diy-ai-ref">AI 起草推荐人邀请/催件邮件</button>${s && e.hasRecommenders ? `<button class="btn primary" data-act="diy-rec-new">${I("plus")} 添加推荐人</button>` : ""}</div></div>
+      <div class="stack">
+        <section class="panel"><div class="panel-head"><div><h3>推荐人名录（${i.length}）</h3></div></div>
+          ${i.length ? `<div class="table-wrap"><table><thead><tr><th>姓名</th><th>职称 / 机构</th><th>与你的关系 / 授课</th><th>联系邮箱</th><th>备注</th><th></th></tr></thead><tbody>${i.map(t => `<tr><td class="td-main">${a(t.name)}</td><td>${a(t.title || "—")}</td><td class="small">${a([t.relation, t.course].filter(Boolean).join(" · ") || "—")}</td><td class="small">${a(t.email || "—")}</td><td class="small">${a(t.note || "")}</td><td>${s && e.hasRecommenders ? `<button class="btn sm ghost" data-act="diy-rec-edit" data-id="${a(t.id)}">${I("edit")}</button>` : ""}</td></tr>`).join("")}</tbody></table></div>` : `<div class="panel-body">${Me("还没有登记推荐人", "建议登记 2-3 位主课导师与音乐理论/室内乐推荐老师")}</div>`}
+        </section>
+        ${i.length ? `<section class="panel"><div class="panel-head"><div><h3>跨校 / 共用平台投递状态矩阵</h3><p>点击任一单元格即可更新邀请状态与截止提醒日期</p></div></div>
+          ${n.length ? `<div class="table-wrap"><table><thead><tr><th>推荐人</th>${n.map(t => `<th><div>${a(t.label)}</div><div class="tiny muted2" style="font-weight:400">${a(t.sub)}</div></th>`).join("")}</tr></thead><tbody>${i.map(t => `<tr><td class="td-main">${a(t.name)}</td>${n.map(i => {
+            const n_req = d.find(e => e.recommenderId === t.id && e.target === i.key),
+              l = o[n_req?.status || "not_invited"] || o.not_invited;
+            return `<td><button type="button" class="btn sm ghost" ${s && e.hasRecommenders ? `data-act="diy-refreq-edit" data-rec="${a(t.id)}" data-target="${a(i.key)}" data-label="${a(i.label)}"` : "disabled"}><span class="pill ${l[1]}">${l[0]}</span>${n_req?.dueAt ? `<span class="tiny muted2" style="margin-left:4px">${p(n_req.dueAt).slice(5)}</span>` : ""}</button></td>`;
+          }).join("")}</tr>`).join("")}</tbody></table></div>` : `<div class="panel-body">${Me("请先在「我的申请」中添加目标院校，矩阵列将按共用平台与独立院校自动生成")}</div>`}
+        </section>` : ""}
+      </div>`;
+  }
+  function diyDocsPage(t) {
+    const e = diyEnt(t),
+      s = !e.readOnly,
+      i = ea.of("docs", t.id),
+      d = ea.of("apps", t.id),
+      n = ea.of("versions", t.id);
+    return `<div class="page-head"><div><h2>文书工作台<em>Essays</em></h2><p>全档支持 5,000 词长文在线写作 + AI 内嵌诊断 + 外部云盘链接；进阶版支持历史版本回滚与母版派生分校变体</p></div>
+      <div class="page-actions">${s ? `<button class="btn primary" data-act="diy-doc-new">${I("plus")} 新建文书</button>` : ""}</div></div>
+      <div class="grid cols-main">
+        <section class="panel"><div class="panel-head"><div><h3>我的文书（${i.length}）</h3></div></div>
+          <div class="list">${i.map(t => {
+            const o = n.filter(e => e.documentId === t.id).sort((t, e) => (e.no || 0) - (t.no || 0)),
+              l = t.parentDocumentId ? i.find(e => e.id === t.parentDocumentId) : null,
+              r = (t.applicationIds || []).map(t => d.find(e => e.id === t)?.name).filter(Boolean);
+            return `<div class="item"><div class="mark">${I("file")}</div>
+              <div class="main click" data-act="diy-doc-edit" data-id="${a(t.id)}">
+                <div class="title">${a(t.title)} <span class="pill plain">${a(F[t.type]?.label || "文书")}</span> ${o.length ? `<span class="tag">V${a(o[0].no || o.length)}</span>` : ""} ${l ? `<span class="pill info plain">派生自：${a(l.title)}</span>` : ""}</div>
+                <div class="meta">${r.length ? `适用：${a(r.join("、"))} · ` : "通用母版 · "}${t.text ? `${w(t.text)} / 5000 词` : "暂无在线正文"}${t.wordLimit ? `（目标上限 ${a(t.wordLimit)}）` : ""}${S(t.link) ? " · 已登记云盘链接" : ""} · 更新于 ${m(t.updatedAt)}</div>
+              </div>
+              <div class="row" style="gap:6px;flex-wrap:wrap">
+                ${S(t.link) ? `<a class="btn sm" href="${a(S(t.link))}" target="_blank" rel="noopener">云盘</a>` : ""}
+                ${e.hasEssayVersions || o.length ? `<button class="btn sm" data-act="diy-doc-versions" data-id="${a(t.id)}">版本 (${o.length})</button>` : `<button class="btn sm ghost" data-act="go" data-href="#/membership" title="进阶版支持多版本快照与回滚">版本 🔒</button>`}
+                ${s ? e.hasEssayVersions ? `<button class="btn sm" data-act="diy-doc-derive" data-id="${a(t.id)}">派生分校稿</button>` : "" : ""}
+                <button class="btn sm primary" data-act="diy-doc-edit" data-id="${a(t.id)}">${s ? "写作 / AI 检查" : "查看"}</button>
+              </div>
+            </div>`;
+          }).join("") || `<div class="panel-body">${Me("还没有文书", "点击右上角「新建文书」，打开编辑器即可使用内嵌 AI 语法/结构/院校事实核查")}</div>`}</div>
+        </section>
+        <div class="stack">
+          ${e.hasVoucher && "available" === e.voucherState?.status ? `<div class="card" style="border-color:#D97706;background:#FFFDF7"><span class="diy-badge vip">护航版专属权益</span><h3 style="margin:8px 0 4px;color:var(--accent)">你有 1 张人工专家体检券可用</h3><p class="small muted">初稿完成后，可预约枫琴资深导师对你的核心文书（或选校曲目单）做 1 次人工深度把关。</p><button class="btn sm primary mt8" data-act="diy-voucher-modal">立即预约人工专家体检</button></div>` : ""}
+          <div class="diy-promo"><div style="flex:1 1 200px"><b>需要文书老师逐稿精修与定稿？</b><p>DIY 助手只做诊断与词句打磨建议，绝不代写整篇文书。若需专属文书老师深度访谈与逐校定制，护航版 ¥1,299 可 100% 全额抵扣转入全案服务。</p><button class="btn sm" style="margin-top:8px" data-act="go" data-href="#/membership">查看护航版与全额抵扣</button></div>${ba()}</div>
+        </div>
+      </div>`;
+  }
+  function diyLibraryPage(t, e) {
+    const s = diyEnt(t),
+      i = ca(),
+      d = e ? i.find(t => t.id === e) : null;
+    if (d && ua.school(t, d.id)) {
+      if (diyNeedSchoolLoad(t, d.id)) return diyLoadSchool(d.id), `<div class="page-head"><div><h2>${a(d.en)}</h2></div></div><section class="panel"><div class="panel-body">${Me("正在加载院校要求…")}</div></section>`;
+      const e = pt({ schoolId: d.id, level: t.level, majorId: t.majorId }),
+        n = mt({ schoolId: d.id, level: t.level, majorId: t.majorId }),
+        o = diyWatermarks.get(d.id) || diyMaskPhone(t);
+      return `<div class="page-head"><div><h2>${a(d.en)}<em>${a(d.zh)}</em></h2><p>${a(d.country || "")} · ${a(d.system || "自有申请系统")} · 当前匹配：${a(wa(t.level))} / ${a(ot(t.majorId))}</p></div>
+        <div class="page-actions"><button class="btn" data-act="go" data-href="#/library">返回院校库</button>${S(d.web) ? `<a class="btn" href="${a(S(d.web))}" target="_blank" rel="noopener">官网 ${I("external")}</a>` : ""}${!s.readOnly ? `<button class="btn primary" data-act="diy-app-new" data-school="${a(d.id)}">${I("plus")} 加入我的申请</button>` : ""}</div></div>
+        <section class="panel"><div class="panel-body stack">
+          <div class="row between" style="flex-wrap:wrap;gap:8px"><div class="small muted">核实批次：<b>${a(d.verified || "—")}</b> ${a(d.cycle || "")} · 中国考点：<b>${a(d.china || "以官网为准")}</b></div><span class="diy-wm">专属防爬水印：${a(o)}</span></div>
+          ${n.length ? `<div class="card"><b class="small" style="color:var(--accent)">参考截止日期</b><div class="row mt8" style="gap:12px;flex-wrap:wrap">${n.map(t => `<span class="tag"><b>${t.d ? p(t.d) : "未公布"}</b> · ${a(t.p || "通用")}</span>`).join("")}</div></div>` : ""}
+          <div class="diy-req stack tight">${e.length ? e.map(t => `<div class="req"><div><div class="row" style="gap:6px;flex-wrap:wrap"><span class="pill info plain">${a(lt(t.cat))}</span><b class="small">${a(t.prog || "")}</b><span class="tiny muted2">核实于 ${a(t.verified || "—")}</span></div>${t.zh ? y(t.zh) : ""}${(t.stages || []).map(t => `<div class="stage-box"><b>${a(t.t || rt(t.k))}</b>${y(t.zh)}</div>`).join("")}${diyClauseEnBox(t)}${(t.src || []).filter(t => S(t)).length ? `<div class="row mt8" style="gap:6px;flex-wrap:wrap">${t.src.filter(t => S(t)).map((e, s) => `<a class="btn sm" href="${a(S(e))}" target="_blank" rel="noopener">官方来源${t.src.length > 1 ? " " + (s + 1) : ""} ${I("external")}</a>`).join("")}</div>` : ""}</div></div>`).join("") : Me("暂无与你当前层次/专业完全一致的记录", "可在「我的资料」切换本科/研究生或专业方向后查看对应要求")}</div>
+        </div></section>`;
+    }
+    const n = ua.openSchools(t).length,
+      o = f(i.map(t => t.country).filter(Boolean)),
+      l = i.filter(t => (!diyLibFilter.country || t.country === diyLibFilter.country) && (!diyLibFilter.q || (t.en + " " + t.zh + " " + (t.abbr || "")).toLowerCase().includes(diyLibFilter.q.toLowerCase()))),
+      r = !s.readOnly && !s.allSchools && n < s.schoolQuota;
+    return `<div class="page-head"><div><h2>音乐院校要求库<em>Conservatory Library</em></h2><p>${s.allSchools ? `已解锁整座院校库（共 ${i.length} 所英美欧顶尖音乐院校）` : `免费版详查额度：已永久解锁 ${n} / ${s.schoolQuota} 所（含默认示范校，自选解锁后永久可读、只增不减）`}</p></div>
+      <div class="page-actions"><button class="btn" data-act="diy-share-card">${I("award")} 生成我的目标选校分享卡</button>${!s.allSchools ? `<button class="btn primary" data-act="go" data-href="#/membership">升级 ¥599 解锁整库</button>` : ""}</div></div>
+      <section class="panel"><div class="filters"><select class="select" data-act="diy-lib-country"><option value="">全部国家 / 地区</option>${o.map(t => `<option value="${a(t)}" ${diyLibFilter.country === t ? "selected" : ""}>${a(t)}</option>`).join("")}</select><input class="input" placeholder="搜索学校英文 / 中文 / 缩写…" value="${a(diyLibFilter.q)}" data-act="diy-lib-q"><span class="spacer"></span><span class="small muted2">共 ${l.length} 所</span></div>
+        <div class="panel-body">${l.map(e => ua.school(t, e.id) ? `<button class="diy-pick" data-act="go" data-href="#/library/${a(e.id)}"><span class="abbr">${a(e.abbr || "")}</span><span style="flex:1"><b>${a(e.en)}</b><br><span class="tiny muted2">${a(e.zh)} · ${a(e.country || "")}${e.system ? " · " + a(e.system) : ""}</span></span><span class="pill ok">已解锁 · 查看原文要求</span></button>` : `<button class="diy-pick locked" data-act="${r ? "diy-unlock-school" : "go"}" ${r ? `data-school="${a(e.id)}"` : 'data-href="#/membership"'}><span class="abbr">${a(e.abbr || "")}</span><span style="flex:1"><b>${a(e.en)}</b><br><span class="tiny">${a(e.zh)} · ${a(e.country || "")}</span></span>${r ? `<span class="pill info plain">免费解锁（剩 ${s.schoolQuota - n} 所）</span>` : `<span class="pill plain">升级解锁 ${Qs()}</span>`}</button>`).join("") || Me("没有匹配的院校")}</div>
+      </section>`;
+  }
+  function diyAiPage(t) {
+    const e = diyEnt(t),
+      s = [
+        { act: "check", title: "全流程漏项与排期体检", desc: "程序零额度扫描重复任务、前置倒挂与提交前漏项；还可一键让 AI 生成可执行建议卡片，逐条点「采纳」落库。", badge: "程序扫描免费 / 生成建议扣额度" },
+        { act: "repertoire", title: "曲目单对照各校时期与背谱条款", desc: "把你的曲目表与已解锁目标院校的预录像/终审曲目条款逐校核对，标出冲突与缺漏（需已登记曲目）。", badge: "Flash / Pro" },
+        { act: "schools", title: "基于专业与语言的选校梯队建议", desc: "结合你的专业方向、学位层次、当前语言成绩与剩余准备时间，在已解锁院校范围内梳理冲刺/匹配/保底建议。", badge: "Flash / Pro" },
+        { act: "paste", title: "粘贴招生办英文邮件 / 网页拆解待办", desc: "收到学校 Audition 邀请、补件通知或官网长段英文要求？粘贴原文直接拆成带截止日期的建议任务卡片。", badge: "Flash" },
+        { act: "draft", title: "起草推荐人催件 / 招生办问询草稿", desc: "一键起草得体的推荐信邀请与礼貌催交、考试改期问询或家长进度汇报草稿。", badge: "Flash" },
+        { act: "chat", title: "自由问答与模糊条款解读", desc: "随时针对已解锁院校的具体条款提问；所有引用均标注院校库条目编号，拒绝无依据瞎编。", badge: "Flash / Pro" }
+      ];
+    return `<div class="page-head"><div><h2>AI 申请助手<em>AI Copilot</em></h2><p>与枫琴内部顾问同构的建议卡片机制：AI 只读诊断，任何修改均由你点击「采纳」写入并支持一键「撤销」</p></div>
+      <div class="page-actions"><button class="btn primary" data-act="diy-ai-open">打开右侧 AI 助手抽屉</button></div></div>
+      <div class="grid stats">
+        ${Je("当前会员档位", diyPlanMeta(e).short, e.expiresAt ? `有效期至 ${p(e.expiresAt)}` : "永久免费基础体验", { href: "#/membership" })}
+        ${Je("本周期快速额度 (Flash)", e.readOnly ? "只读暂停" : `${e.aiFlashLimit} 次`, "365 天会员周期总额度")}
+        ${Je("本周期深度推理 (Pro)", e.readOnly ? "只读暂停" : `${e.aiProLimit} 次`, e.aiProLimit ? "适合跨校曲目与复杂文书结构诊断" : "进阶版 ¥899+ 开放 Pro 深度推理")}
+        ${Je("文书内嵌 AI 工具栏", "已启用", "在「文书」打开任意文书即可使用", { href: "#/docs" })}
+      </div>
+      <section class="panel"><div class="panel-head"><div><h3>一键场景工作流</h3><p>点击任一卡片将自动打开右侧 AI 抽屉并带入你的当前申请上下文</p></div></div>
+        <div class="panel-body"><div class="diy-ai-grid">${s.map(t => `<button type="button" class="diy-ai-card" data-act="diy-ai-card" data-kind="${t.act}"><div class="row between"><b style="color:var(--accent)">${a(t.title)}</b><span class="tag">${a(t.badge)}</span></div><p class="small muted mt8" style="margin-bottom:0;line-height:1.65">${a(t.desc)}</p></button>`).join("")}</div>
+          <div class="notice info mt16">${I("shield")}<div><strong>学术诚信与隐私边界承诺</strong>DIY AI 助手仅基于你的申请进度与已解锁院校库提供核对、诊断、邮件草稿与文书润色建议，<b>绝不代写整篇文书或推荐信</b>，不主动抓取你登记的外部云盘链接，且发送模型前自动剥离手机号与账号敏感信息。</div></div>
+        </div>
+      </section>`;
+  }
+  function diyMembershipPage(t) {
+    const e = diyEnt(t),
+      s = diyPlanMeta(e),
+      i = e.voucherState,
+      d = e.deductionCredit,
+      n = [
+        { key: "free", name: "免费体验版", price: "¥0", unit: "永久基础可读", cls: "", pts: ["最多管理 3 所目标院校", `自选永久解锁 ${e.schoolQuota} 所院校要求详查（只增不减）`, "5,000 词在线文书 + 外部云盘链接管理", "2 次 Flash AI 助手体验 + 程序免费体检", "带枫琴水印选校分享卡与归档预览"] },
+        { key: "starter_599", name: "启航版", price: "¥599", unit: "/ 365 天", cls: "", pts: ["解锁整座音乐院校要求库（含英文原文与考点）", "最多管理 30 所院校 + 12 套专业流程任务模板", "一校多平台拆分提交（UCAS + Acceptd 独立截止）", "15 次 Flash AI 额度 + 高清无水印家长进度报告", "到期数据永久只读保留 + JSON 完整导出"] },
+        { key: "pro_899", name: "进阶工作流版", price: "¥899", unit: "/ 365 天 · 主推", cls: "hot", pts: ["包含启航版全部权益", "多轮次考试 / 预审录像 / 跨校曲目单工作台", "推荐人 × 共用平台 / 独立院校二维投递矩阵", "文书多版本历史快照回滚 + 母版派生分校变体 + AI 深度润色", "80 次 Flash + 20 次 Pro 深度推理 AI 额度"] },
+        { key: "escort_1299", name: "护航版（轻咨询入口）", price: "¥1,299", unit: "/ 365 天 · 含专家券", cls: "vip", pts: ["包含进阶版全部权益 + 200 Flash / 60 Pro 顶配 AI 额度", "赠送 1 张「枫琴资深导师人工体检券」（选校曲目或核心文书二选一把关）", "18 个月内签约枫琴全案留学服务：¥1,299 100% 全额抵扣服务费", "支持一键 1:1 无损转入正式学员系统（院校/曲目/推荐人/文书版本零丢失）"] }
+      ];
+    return `<div class="page-head"><div><h2>会员权益与兑换中心<em>Membership</em></h2><p>支持小红书 / 微店 / 私域高熵兑换码即时核销开通 365 天，或扫码由顾问后台人工开通；到期数据只读不删</p></div>
+      <div class="page-actions"><button class="btn" data-act="diy-export">${I("download")} 一键导出我的全部数据 (JSON)</button></div></div>
+      <div class="grid cols-main">
+        <section class="panel"><div class="panel-head"><div><h3>${I("award")} 兑换码即时激活 / 续费 365 天</h3><p>同档位未到期兑换自动顺延 +365 天；跨档升级或到期恢复按新档位立享 365 天</p></div><span class="diy-badge ${s.cls}">${a(s.name)}</span></div>
+          <form class="panel-body stack tight" id="diyRedeemForm">
+            <div class="row" style="gap:10px;flex-wrap:wrap"><input class="input" name="code" style="flex:1 1 260px;font-family:monospace;text-transform:uppercase;letter-spacing:.05em" placeholder="输入兑换码，如 XHS-PRO899-XXXXXX-XXXXXX" required><button class="btn primary" type="submit">立即兑换激活</button></div>
+            <div class="tiny muted2">当前状态：<b>${a(s.name)}</b>${e.expiresAt ? ` · 到期日 <b>${p(e.expiresAt)}</b>${null !== e.daysLeft ? `（剩余 ${e.daysLeft} 天）` : ""}` : " · 免费版无到期限制"}</div>
+          </form>
+        </section>
+        <section class="panel"><div class="panel-head"><div><h3>${I("user")} 扫码添加顾问人工开通</h3><p>微信转账或咨询全案抵扣可走人工通道</p></div></div>
+          <div class="panel-body"><div class="row" style="gap:14px;align-items:center">${ba()}<div class="small" style="line-height:1.7">添加枫琴顾问并发送登录手机号 <b>${a(diyMaskPhone(t))}</b>，主管确认后一键为你开通对应档位。<div class="mt8"><button class="btn sm" data-act="diy-lock" data-feature="service">提交人工开通 / 全案咨询联系请求</button></div></div></div></div>
+        </section>
+      </div>
+      ${"escort_1299" === e.plan || i || d ? `<section class="panel mt16"><div class="panel-head"><div><h3>${I("shield")} 护航版专属：专家体检券与 ¥1,299 全案全额抵扣凭证</h3></div></div>
+        <div class="panel-body"><div class="grid cols-main">
+          <div class="card"><b style="color:var(--accent)">1 次资深导师人工体检券</b><div class="small mt8">${!i ? "升级护航版 ¥1,299 后自动发放" : "available" === i.status ? e.readOnly ? "会员已到期，体检券已冻结" : "状态：<span class='pill ok'>可使用</span> · 建议在确定选校曲目单或写完第一篇核心文书草稿时预约" : "booked" === i.status ? `状态：<span class='pill warn'>已预约，等待顾问排期联系</span>（方向：${"essay" === i.choice ? "核心文书诊断" : "选校与曲目把关"} · ${p(i.bookedAt)}）` : `状态：<span class='pill plain'>已完成核销</span>（${p(i.usedAt)}）`}</div>${i && "available" === i.status && !e.readOnly ? `<button class="btn sm primary mt8" data-act="diy-voucher-modal">预约使用体检券</button>` : ""}</div>
+          <div class="card"><b style="color:var(--accent)">¥1,299 签约全案 100% 全额抵扣凭证</b><div class="small mt8">${d ? `凭证单号：<code>${a(d.orderId || "—")}</code> · 抵扣金额：<b>¥${a(d.amount || 1299)}</b> · 状态：${"applied" === d.status ? '<span class="pill ok">已抵扣转正</span>' : '<span class="pill info">有效可抵扣</span>'}（有效期至 ${p(d.expiresAt)}）` : "开通护航版后自动生成绑定订单号的 18 个月全额抵扣凭证"}</div><div class="tiny muted2 mt8">1:1 无损转正保障：转入枫琴正式全案时，你的院校、多平台提交记录、考试轮次、曲目表、推荐人矩阵、文书全部历史版本、外链材料与待办任务将单事务完整迁入顾问工作台。</div></div>
+        </div></div></section>` : ""}
+      <div class="diy-tier-grid mt16">${n.map(t => `<div class="diy-tier-card ${t.cls}"><div class="row between"><b style="color:var(--accent);font-size:15px">${a(t.name)}</b>${e.planEffective === t.key ? '<span class="pill ok">当前档位</span>' : ""}</div><div class="diy-tier-price">${a(t.price)} <small>${a(t.unit)}</small></div><div class="stack tight" style="flex:1">${t.pts.map(t => `<div class="diy-check"><b>✓</b><span>${a(t)}</span></div>`).join("")}</div>${"free" !== t.key && e.planEffective !== t.key ? `<button class="btn ${"pro_899" === t.key || "escort_1299" === t.key ? "primary" : ""} sm mt8" data-act="diy-lock" data-feature="service" data-ref="${t.key}">联系顾问获取${a(t.name)}兑换码 / 开通</button>` : ""}</div>`).join("")}</div>`;
+  }
+  function diyReportPage(t) {
+    const e = diyEnt(t),
+      s = ea.of("apps", t.id),
+      i = ea.of("tasks", t.id),
+      d = i.filter(t => "done" === t.status).length,
+      n = ga(t),
+      o = s.map(e => ({ app: e, dl: diyPrimaryDeadline(t, e) })).filter(t => t.dl.date && u(t.dl.date) >= 0).sort((t, e) => $(t.dl.date, e.dl.date))[0],
+      r = e.cleanPdf;
+    return `<div class="page-head diy-noprint"><div><h2>申请进度报告<em>${r ? "HD Report" : "带水印归档预览"}</em></h2><p>${r ? "高清无水印版，可直接打印或另存为 PDF 发给家长与导师" : "当前为带枫琴 DIY 水印归档版；升级启航版 ¥599+ 可去除水印导出纯净家长汇报 PDF"}</p></div>
+      <div class="page-actions"><button class="btn" data-act="diy-export">${I("download")} 导出 JSON 数据包</button>${!r ? `<button class="btn" data-act="go" data-href="#/membership">升级去水印</button>` : ""}<button class="btn primary" data-act="print">${I("download")} 打印 / 另存为 PDF</button></div></div>
+      <section class="panel"><div class="panel-body" style="padding:26px 30px;position:relative">
+        <div class="diy-print-wm ${r ? "" : "on"}">枫琴申请工作站 DIY 自助归档 · ${a(diyMaskPhone(t))}</div>
+        <div class="row between" style="flex-wrap:wrap;gap:8px"><div class="tiny" style="letter-spacing:.1em;color:var(--focus);font-weight:800">申请进度报告${r ? "" : " · DIY 预览水印版"}</div>${r ? "" : `<span class="diy-wm">枫琴 DIY 归档水印 · ${a(diyMaskPhone(t))}</span>`}</div>
+        <h2 style="margin:6px 0 2px;color:var(--accent)">${a(t.name)} · ${a(t.season || "")} ${a(ot(t.majorId))} ${a(wa(t.level))}</h2>
+        <div class="tiny muted2">生成于 ${p(l())} · 枫琴申请工作站 · ${a(diyPlanMeta(e).name)}</div>
+        <div class="grid stats mt16">${Je("申请院校", s.length, "")}${Je("任务完成", `${d} / ${i.length}`, "")}${Je("最近截止", o ? p(o.dl.date).slice(5) : "—", o ? o.app.name : "")}${Je("需关注事项", n.filter(t => "info" !== t.level).length, "")}</div>
+        <h3 class="mt16" style="color:var(--accent)">各院校提交与进度</h3>
+        <div class="table-wrap"><table><thead><tr><th>院校 · 项目</th><th>提交平台</th><th>主截止</th><th>当前阶段</th><th>下一项待办</th></tr></thead><tbody>${s.map(e => {
+          const s = diyPartsOf(t, e),
+            d = diyPrimaryDeadline(t, e),
+            n = i.filter(t => (t.appId || t.applicationId) === e.id && !["done", "na"].includes(t.status)).sort((t, e) => $(diyTaskDue(t), diyTaskDue(e)))[0];
+          return `<tr><td class="td-main">${a(e.name)}<div class="td-sub">${a(e.program || "")}</div></td><td class="small">${a(s.map(t => t.platformName).join(" + ") || e.system || "—")}</td><td>${d.date ? p(d.date) + (d.verified ? "" : " (待核实)") : "—"}</td><td>${Js[e.stage || 0]}</td><td class="small">${n ? a(n.title) + (diyTaskDue(n) ? "（" + p(diyTaskDue(n)) + "）" : "") : "—"}</td></tr>`;
+        }).join("") || `<tr><td colspan="5">${Me("暂无申请记录")}</td></tr>`}</tbody></table></div>
+        <h3 class="mt16" style="color:var(--accent)">风险与待核实事项</h3>
+        <div class="small" style="line-height:1.9">${n.map(t => `· [${"sure" === t.cert ? "确定项" : "待核实"}] ` + a(t.text)).join("<br>") || "暂无异常事项"}</div>
+        <p class="tiny muted2 mt16">本报告根据申请者在枫琴申请工作站 DIY 系统中的记录自动汇总；各音乐院校最终要求与截止时间以学校官网最新通知为准。</p>
+      </div></section>`;
+  }
   function ka() {
     const s = ha(),
       i = Ps(),
-      d = document.getElementById("app");
+      d = document.getElementById("app"),
+      ent = diyEnt(s),
+      pm = diyPlanMeta(ent),
+      ro = ent.readOnly;
     let n = "";
     try {
       switch (i.name) {
@@ -581,107 +1144,111 @@
           break;
         case "apps":
           n = function (t) {
-            const e = ea.of("apps", t.id).sort((t, e) => $(t.deadline, e.deadline)),
+            const e = ea.of("apps", t.id).sort((e, s) => $(diyPrimaryDeadline(t, e).date, diyPrimaryDeadline(t, s).date)),
               s = e.map(e => {
                 const s = ua.school(t, e.schoolId),
-                  i = ea.of("tasks", t.id).filter(t => t.appId === e.id),
+                  i = diyAppTasks(t, e.id),
                   d = i.filter(t => "done" === t.status).length,
-                  n = s ? fa(t, e).find(t => "english" === t.cat) : null;
-                return `<tr class="click" data-act="go" data-href="#/app/${e.id}"><td><div class="td-main">${a(e.name)}</div><div class="td-sub">${a(e.program || "")}</div></td><td>${a(e.system || "—")}</td><td><span class="pill info">${Js[e.stage || 0]}</span></td><td>${b(e.deadline, 14)}</td><td>${d} / ${i.length}</td>\n      <td>${s ? n ? t.lang ? `<span class="small">${a(t.lang)}</span>` : '<span class="pill warn">未登记</span>' : '<span class="muted2">—</span>' : `<span class="muted2" title="开通院校库后自动核对">${Xs.replace("ui-icon", 'ui-icon" style="width:13px;height:13px')}</span>`}</td>\n      <td>${s ? '<span class="pill ok">院校库</span>' : '<span class="pill plain">手动添加</span>'}</td></tr>`;
+                  n = diyPartsOf(t, e),
+                  o = diyPrimaryDeadline(t, e),
+                  l = s ? diyLangCheck(t, e) : null;
+                return `<tr class="click" data-act="go" data-href="#/app/${a(e.id)}"><td><div class="td-main">${a(e.name)}</div><div class="td-sub">${a(e.program || "")}</div></td><td class="small">${a(n.map(t => t.platformName).join(" + ") || e.system || "—")}</td><td><span class="pill info">${Js[e.stage || 0]}</span></td><td>${o.date ? `${b(o.date, 14)}<span class="tiny ${o.verified ? "muted2" : "date-warn"}">${o.verified ? "已核实" : "待核实"}</span>` : '<span class="muted2">未公布/未填</span>'}</td><td>${d} / ${i.length}</td>
+                <td>${s ? "ok" === l.status ? '<span class="pill ok">达标</span>' : "gap" === l.status ? '<span class="pill err">有差距</span>' : t.lang ? `<span class="small">${a(t.lang)}</span>` : '<span class="pill warn">未填成绩</span>' : `<span class="muted2" title="解锁该校要求库后自动比对">${Xs.replace("ui-icon", 'ui-icon" style="width:13px;height:13px')}</span>`}</td>
+                <td>${s ? '<span class="pill ok">院校库</span>' : '<span class="pill plain">手动/待解锁</span>'}</td></tr>`;
               }).join("");
-            return `<div class="page-head"><div><h2>我的申请<em>Applications</em></h2><p>${e.length} 个申请 · ${a(t.season || "")} · ${a(wa(t.level))} · ${a(ot(t.majorId))}</p></div><div class="page-actions"><button class="btn primary" data-act="diy-app-new">${I("plus")} 添加院校</button></div></div>\n    <section class="panel"><div class="table-wrap"><table><thead><tr><th>院校 · 项目</th><th>提交系统</th><th>阶段</th><th>截止</th><th>任务</th><th>语言核对</th><th>来源</th></tr></thead><tbody>${s || `<tr><td colspan="7">${Me("还没有添加院校", "点击右上角“添加院校”开始")}</td></tr>`}</tbody></table></div></section>\n    <p class="tiny muted2 mt16">「语言核对」与「院校要求」为院校库功能：已开通的院校自动带入要求和截止日期；手动添加的院校由你自己填写。</p>`;
+            return `<div class="page-head"><div><h2>我的申请<em>Applications</em></h2><p>已建 ${e.length} / ${ro ? "只读" : ent.appLimit} 所 · ${a(t.season || "")} · ${a(wa(t.level))} · ${a(ot(t.majorId))}</p></div><div class="page-actions"><button class="btn" data-act="diy-share-card">生成选校清单卡</button>${!ro ? `<button class="btn primary" data-act="diy-app-new">${I("plus")} 添加院校</button>` : ""}</div></div>
+            <section class="panel"><div class="table-wrap"><table><thead><tr><th>院校 · 项目</th><th>提交平台</th><th>阶段</th><th>主截止</th><th>任务</th><th>语言核对</th><th>来源</th></tr></thead><tbody>${s || `<tr><td colspan="7">${Me("还没有添加院校", "点击右上角「添加院校」从音乐院校库导入或自由手填")}</td></tr>`}</tbody></table></div></section>`;
           }(s);
           break;
         case "app":
-          n = function (t, e) {
-            const s = ea.d.apps.find(s => s.id === e && s.acct === t.id);
-            if (!s) return Me("找不到该申请");
-            const i = ua.school(t, s.schoolId),
-              d = function (t) {
-                return t && t.schoolId ? dt(t.schoolId) : null;
-              }(s),
-              n = fa(t, s),
-              o = d || ca().find(t => t.en === s.name || t.zh === s.name),
-              l = ea.of("tasks", t.id).filter(t => t.appId === s.id).sort((t, e) => $(t.due, e.due)),
-              r = i ? `<div class="diy-req">${n.length ? Object.entries(n.reduce((t, e) => ((t[e.cat] ||= []).push(e), t), {})).map(([t, e]) => `<h4>${a(lt(t))}</h4>${e.map(t => `<div>${y(t.zh || "")}</div>`).join("")}`).join("") : '<span class="muted2">院校库中暂无与你的层次 / 专业匹配的要求。</span>'}<p class="tiny muted2 mt16">来自枫琴院校库 · 只读；如与学校官网不一致，以官网为准。</p></div>` : `<div class="diy-cover"><div class="diy-blur diy-req"><h4>考试要求</h4><div>预录像曲目数量、时长与指定时期要求……</div><h4>语言要求</h4><div>TOEFL / IELTS 总分与单项要求……</div><h4>申请流程与截止</h4><div>主申请系统与录像平台分别提交……</div></div><div class="diy-cover-msg"><div><b style="color:var(--accent)">${o ? "枫琴院校库已收录这所学校" : "院校要求需开通"}</b><br><span class="muted">开通后自动带入要求、截止日期并生成任务</span><br><button class="linkbtn" data-act="diy-lock" data-feature="school" data-ref="${a(o?.id || "")}">联系顾问开通</button></div></div></div>`;
-            return `<div class="page-head"><div><h2>${a(s.name)}<em>${a(d ? d.zh : "")}</em></h2><p>${a(s.program || "")} · ${a(wa(t.level))} · ${a(t.season || "")} · ${i ? '<span style="color:var(--ok);font-weight:700">院校库</span>' : "手动添加"}</p></div>\n    <div class="page-actions"><button class="btn" data-act="diy-app-edit" data-id="${s.id}">${I("edit")} 编辑</button><button class="btn danger" data-act="diy-app-del" data-id="${s.id}">删除</button></div></div>\n    <section class="panel"><div class="panel-body"><div class="diy-stage">${Js.map((t, e) => `<button class="${e <= (s.stage || 0) ? "done" : ""}" data-act="diy-stage" data-id="${s.id}" data-i="${e}">${a(t)}</button>`).join("")}</div><div class="tiny muted2" style="margin-top:8px">点击阶段即可更新进度</div></div></section>\n    <div class="grid cols-main mt16"><div class="stack">\n      <section class="panel"><div class="panel-head"><div><h3>${I("send")} 提交与截止</h3></div></div><div class="panel-body"><div class="diy-kv"><span>提交系统</span><b>${a(s.system || "未填写")}</b></div><div class="diy-kv"><span>截止日期</span><b class="${h(s.deadline)}">${s.deadline ? p(s.deadline) + " · " + v(s.deadline) : "未填写"}</b></div>${s.note ? `<div class="diy-kv"><span>备注</span><b>${a(s.note)}</b></div>` : ""}</div></section>\n      <section class="panel"><div class="panel-head"><div><h3>${I("book")} 院校要求</h3><p>${i ? "来自枫琴院校库" : "院校库功能"}</p></div>${i ? "" : Qs()}</div><div class="panel-body">${r}</div></section>\n    </div><div class="stack">\n      <section class="panel"><div class="panel-head"><div><h3>${I("checksq")} 本校任务</h3></div><span class="row">${i ? `<button class="btn sm" data-act="diy-gen" data-id="${s.id}">按院校要求生成任务</button>` : `<button class="btn sm" data-act="diy-lock" data-feature="school" data-ref="${a(o?.id || "")}">按院校要求生成 ${Qs()}</button>`}<button class="btn sm" data-act="diy-task-new" data-app="${s.id}">${I("plus")} 新建</button></span></div>${xa(0, l)}</section>\n      <section class="panel"><div class="panel-head"><div><h3>${I("message")} 顾问备注与动态</h3></div><span class="diy-badge">申请服务</span></div><div class="diy-cover"><div class="panel-body diy-blur small">李顾问：已与学校确认录像要求……<br>陈老师：个人陈述第 2 版已修改……</div><div class="diy-cover-msg"><div>购买${a(ea.cfg.serviceTitle)}后<br>由专属顾问跟进每所学校<br><button class="linkbtn" data-act="diy-lock" data-feature="service">了解申请服务</button></div></div></div></section>\n    </div></div>`;
-          }(s, i.a);
+          n = diyAppPage(s, i.a, i.b || "overview");
           break;
         case "tasks":
           n = function (t) {
             const e = ea.of("tasks", t.id),
-              s = e.filter(t => "done" !== t.status),
-              i = [["已逾期", s.filter(t => t.due && u(t.due) < 0)], ["14 天内", s.filter(t => t.due && u(t.due) >= 0 && u(t.due) <= 14)], ["之后", s.filter(t => !t.due || u(t.due) > 14)], ["已完成", e.filter(t => "done" === t.status)]];
-            return `<div class="page-head"><div><h2>任务<em>Tasks</em></h2><p>所有院校的任务，按截止日期排列</p></div><div class="page-actions"><button class="btn primary" data-act="diy-task-new">${I("plus")} 新建任务</button></div></div>\n    <div class="stack">${i.filter(t => t[1].length).map(([t, e]) => `<section class="panel"><div class="panel-head"><div><h3>${a(t)}</h3></div><span class="count">${e.length}</span></div>${xa(0, e.sort((t, e) => $(t.due, e.due)))}</section>`).join("") || `<section class="panel"><div class="panel-body">${Me("还没有任务", "点击“新建任务”，或在院校详情中按院校要求生成")}</div></section>`}</div>`;
+              s = e.filter(t => !["done", "na"].includes(t.status)),
+              i = [["已逾期", s.filter(t => diyTaskDue(t) && u(diyTaskDue(t)) < 0)], ["14 天内到期", s.filter(t => diyTaskDue(t) && u(diyTaskDue(t)) >= 0 && u(diyTaskDue(t)) <= 14)], ["后续与未定日期", s.filter(t => !diyTaskDue(t) || u(diyTaskDue(t)) > 14)], ["已完成 / 不适用", e.filter(t => ["done", "na"].includes(t.status))]];
+            return `<div class="page-head"><div><h2>任务清单<em>Tasks</em></h2><p>跨院校与共用平台任务统一排期；也可由 AI 体检发现重复或倒挂任务</p></div><div class="page-actions"><button class="btn" data-act="diy-ai-card" data-kind="check">AI 检查任务排期</button>${!ro ? `<button class="btn primary" data-act="diy-task-new">${I("plus")} 新建任务</button>` : ""}</div></div>
+            <div class="stack">${i.filter(t => t[1].length).map(([t, e]) => `<section class="panel"><div class="panel-head"><div><h3>${a(t)}</h3></div><span class="count">${e.length}</span></div>${xa(0, e.sort((t, e) => $(diyTaskDue(t), diyTaskDue(e))))}</section>`).join("") || `<section class="panel"><div class="panel-body">${Me("还没有任务", "可在「院校详情 · 院校要求」勾选条款后预览生成，或点击右上角新建")}</div></section>`}</div>`;
           }(s);
           break;
         case "timeline":
           n = function (t) {
             const e = ea.of("apps", t.id),
-              s = [...e.filter(t => t.deadline).map(t => ({
-                date: t.deadline,
-                t: t.name + " · 申请截止",
-                kind: "dl",
-                href: "#/app/" + t.id
-              })), ...ea.of("tasks", t.id).filter(t => t.due && "done" !== t.status).map(t => ({
-                date: t.due,
-                t: t.title,
-                s: $a(e.find(e => e.id === t.appId)),
-                kind: "task",
-                href: "#/tasks"
-              }))].sort((t, e) => $(t.date, e.date)).reduce((t, e) => ((t[e.date.slice(0, 7)] ||= []).push(e), t), {});
-            return `<div class="page-head"><div><h2>时间线<em>Timeline</em></h2><p>所有院校截止与任务到期，按月份排列</p></div></div>\n    <div class="stack">${Object.entries(s).map(([t, e]) => `<section class="panel"><div class="panel-head"><div><h3>${t.replace("-", " 年 ")} 月</h3></div><span class="count">${e.length}</span></div><div class="list">${e.map(t => `<div class="item click" data-act="go" data-href="${t.href}"><div class="mark ${"dl" === t.kind || u(t.date) < 0 ? "err" : u(t.date) <= 7 ? "warn" : ""}">${I("dl" === t.kind ? "flag" : "checksq")}</div><div class="main"><div class="title">${a(t.t)}</div><div class="meta">${a(t.s || "")}</div></div><div class="side"><b class="small ${h(t.date)}">${p(t.date)}</b><span class="tiny muted2">${v(t.date)}</span></div></div>`).join("")}</div></section>`).join("") || `<section class="panel"><div class="panel-body">${Me("还没有日期", "添加院校截止日期或任务后会出现在这里")}</div></section>`}</div>`;
+              s = [
+                ...e.flatMap(e => diyPartsOf(t, e).filter(t => t.deadline?.date).map(t => ({
+                  date: t.deadline.date,
+                  t: `${e.name} · ${t.label}截止（${t.platformName}）`,
+                  s: t.deadline.verified ? "已核实官网日期" : "待核实参考日期",
+                  kind: "dl",
+                  href: "#/app/" + e.id
+                }))),
+                ...ea.of("rounds", t.id).filter(t => t.date || t.deadline).map(t => ({
+                  date: t.date || t.deadline,
+                  t: `${$a(e.find(e => e.id === t.applicationId))} · ${L[t.kind]?.label || "考试"}`,
+                  s: [t.platform, t.location].filter(Boolean).join(" · ") || "考试/录像节点",
+                  kind: "dl",
+                  href: "#/app/" + t.applicationId + "/audition"
+                })),
+                ...ea.of("tasks", t.id).filter(t => diyTaskDue(t) && !["done", "na"].includes(t.status)).map(t => ({
+                  date: diyTaskDue(t),
+                  t: t.title,
+                  s: $a(e.find(e => e.id === (t.appId || t.applicationId))),
+                  kind: "task",
+                  href: "#/tasks"
+                }))
+              ].sort((t, e) => $(t.date, e.date)).reduce((t, e) => ((t[e.date.slice(0, 7)] ||= []).push(e), t), {});
+            return `<div class="page-head"><div><h2>申请时间线<em>Timeline</em></h2><p>汇总多提交平台截止、考试轮次与待办到期节点</p></div></div>
+            <div class="stack">${Object.entries(s).map(([t, e]) => `<section class="panel"><div class="panel-head"><div><h3>${a(t.replace("-", " 年 "))} 月</h3></div><span class="count">${e.length}</span></div><div class="list">${e.map(t => `<div class="item click" data-act="go" data-href="${a(t.href)}"><div class="mark ${"dl" === t.kind || u(t.date) < 0 ? "err" : u(t.date) <= 7 ? "warn" : ""}">${I("dl" === t.kind ? "flag" : "checksq")}</div><div class="main"><div class="title">${a(t.t)}</div><div class="meta">${a(t.s || "")}</div></div><div class="side"><b class="small ${h(t.date)}">${p(t.date)}</b><span class="tiny muted2">${v(t.date)}</span></div></div>`).join("")}</div></section>`).join("") || `<section class="panel"><div class="panel-body">${Me("还没有关键日期", "在院校概览中补充提交截止或创建任务后会自动汇总于此")}</div></section>`}</div>`;
           }(s);
           break;
+        case "recommenders":
+          n = diyRecommendersPage(s);
+          break;
         case "docs":
-          n = function (t) {
-            const e = ea.of("docs", t.id);
-            return `<div class="page-head"><div><h2>文书<em>Essays</em></h2><p>在线写作（最多 1000 词）或登记网盘链接</p></div><div class="page-actions"><button class="btn primary" data-act="diy-doc-new">${I("plus")} 新建文书</button></div></div>\n    <div class="grid cols-main"><section class="panel"><div class="list">${e.map(t => `<div class="item click" data-act="diy-doc-edit" data-id="${t.id}"><div class="mark">${I("file")}</div><div class="main"><div class="title">${a(t.title)}</div><div class="meta">${t.text ? w(t.text) + " 词" : ""}${t.link ? " · 网盘链接" : ""} · 更新于 ${m(t.updatedAt)}</div></div></div>`).join("") || Me("还没有文书")}</div></section>\n    <div class="diy-promo"><div style="flex:1 1 200px"><b>需要专业老师修改文书？</b><p>枫琴文书老师逐稿修改、审核与定稿，每一版都有记录。这是${a(ea.cfg.serviceTitle)}的内容。</p><button class="btn sm" style="margin-top:8px" data-act="diy-lock" data-feature="service">了解申请服务</button></div>${ba()}</div></div>`;
-          }(s);
+          n = diyDocsPage(s);
           break;
         case "files":
           n = function (t) {
             const e = ea.of("mats", t.id),
-              s = {
-                todo: ["未开始", "plain"],
-                doing: ["准备中", "warn"],
-                done: ["已完成", "ok"]
-              };
-            return `<div class="page-head"><div><h2>文件库<em>Files</em></h2><p>申请材料清单；文件请上传到网盘后登记链接</p></div><div class="page-actions"><button class="btn primary" data-act="diy-mat-new">${I("plus")} 登记材料</button></div></div>\n    <section class="panel"><div class="table-wrap"><table><thead><tr><th>材料</th><th>状态</th><th>链接</th><th>备注</th><th></th></tr></thead><tbody>${e.map(t => `<tr><td class="td-main">${a(t.title)}</td><td><span class="pill ${s[t.status][1]}">${s[t.status][0]}</span></td><td>${S(t.link) ? `<a href="${a(S(t.link))}" target="_blank" rel="noopener">打开</a>` : '<span class="muted2">—</span>'}</td><td class="small">${a(t.note || "")}</td><td><button class="btn sm ghost" data-act="diy-mat-edit" data-id="${t.id}">${I("edit")}</button></td></tr>`).join("") || `<tr><td colspan="5">${Me("还没有登记材料")}</td></tr>`}</tbody></table></div></section>`;
+              s = ea.of("apps", t.id),
+              i = { todo: ["未开始", "plain"], doing: ["准备中", "warn"], collecting: ["收集中", "warn"], done: ["已完成", "ok"], approved: ["已定稿", "ok"] };
+            return `<div class="page-head"><div><h2>材料外链库<em>Cloud Links</em></h2><p>统一管理成绩单、预录像、作品集等外部网盘链接（仅支持 http:// 或 https://，零文件上传更安全轻便）</p></div><div class="page-actions">${!ro ? `<button class="btn primary" data-act="diy-mat-new">${I("plus")} 登记外链材料</button>` : ""}</div></div>
+            <section class="panel"><div class="table-wrap"><table><thead><tr><th>材料名称</th><th>关联院校</th><th>状态</th><th>云盘外链</th><th>备注</th><th></th></tr></thead><tbody>${e.map(t => {
+              const e = i[t.status] || ["未开始", "plain"],
+                d = (t.applicationIds || []).map(t => s.find(e => e.id === t)?.name).filter(Boolean);
+              return `<tr><td class="td-main">${a(t.title)}</td><td class="small">${a(d.length ? d.join("、") : "通用")}</td><td><span class="pill ${e[1]}">${e[0]}</span></td><td>${S(t.link) ? `<a href="${a(S(t.link))}" target="_blank" rel="noopener noreferrer">打开链接 ${I("external")}</a>` : '<span class="muted2">—</span>'}</td><td class="small">${a(t.note || "")}</td><td>${!ro ? `<button class="btn sm ghost" data-act="diy-mat-edit" data-id="${a(t.id)}">${I("edit")}</button>` : ""}</td></tr>`;
+            }).join("") || `<tr><td colspan="6">${Me("还没有登记任何外链材料")}</td></tr>`}</tbody></table></div></section>`;
           }(s);
           break;
         case "library":
-          n = function (t, e) {
-            const s = ca(),
-              i = e ? s.find(t => t.id === e) : null;
-            if (i && ua.school(t, i.id)) {
-              const e = pt({
-                schoolId: i.id,
-                level: t.level,
-                majorId: t.majorId
-              });
-              return `<div class="page-head"><div><h2>${a(i.en)}<em>${a(i.zh)}</em></h2><p>${a(i.system || "")} · ${a(wa(t.level))} · ${a(ot(t.majorId))}</p></div><div class="page-actions"><button class="btn" data-act="go" data-href="#/library">返回院校库</button><button class="btn primary" data-act="diy-app-new" data-school="${i.id}">${I("plus")} 加入我的申请</button></div></div>\n      <section class="panel"><div class="panel-body diy-req">${e.length ? Object.entries(e.reduce((t, e) => ((t[e.cat] ||= []).push(e), t), {})).map(([t, e]) => `<h4>${a(lt(t))}</h4>${e.map(t => `<div>${y(t.zh || "")}</div>`).join("")}`).join("") : "暂无与你的层次 / 专业匹配的要求"}</div></section>`;
-            }
-            return `<div class="page-head"><div><h2>院校要求库<em>Requirements</em></h2><p>已开通 ${ua.openSchools(t).length} 所 · 灰色院校可联系顾问开通</p></div></div>\n    <section class="panel"><div class="panel-body">${s.map(e => ua.school(t, e.id) ? `<button class="diy-pick" data-act="go" data-href="#/library/${e.id}"><span class="abbr">${a(e.abbr || "")}</span><span style="flex:1"><b>${a(e.en)}</b><br><span class="tiny muted2">${a(e.zh)} · ${a(e.country || "")}</span></span><span class="pill ok">已开通</span></button>` : `<button class="diy-pick locked" data-act="diy-lock" data-feature="school" data-ref="${e.id}"><span class="abbr">${a(e.abbr || "")}</span><span style="flex:1"><b>${a(e.en)}</b><br><span class="tiny">${a(e.zh)} · ${a(e.country || "")}</span></span>${Qs()}</button>`).join("")}</div></section>`;
-          }(s, i.a);
+          n = diyLibraryPage(s, i.a);
+          break;
+        case "ai":
+          n = diyAiPage(s);
           break;
         case "report":
-          n = ua.report(s) ? function (t) {
-            const e = ea.of("apps", t.id),
-              s = ea.of("tasks", t.id),
-              i = s.filter(t => "done" === t.status).length,
-              d = ga(t),
-              n = e.filter(t => t.deadline && u(t.deadline) >= 0).sort((t, e) => $(t.deadline, e.deadline))[0];
-            return `<div class="page-head diy-noprint"><div><h2>进度报告<em>Report</em></h2><p>可打印 / 另存为 PDF 发给家长</p></div><div class="page-actions"><button class="btn primary" data-act="print">${I("download")} 打印 / 导出 PDF</button></div></div>\n    <section class="panel"><div class="panel-body" style="padding:26px 30px">\n      <div class="tiny" style="letter-spacing:.1em;color:var(--focus);font-weight:800">申请进度报告</div><h2 style="margin:6px 0 2px;color:var(--accent)">${a(t.name)} · ${a(t.season || "")} ${a(ot(t.majorId))}${a(wa(t.level))}</h2><div class="tiny muted2">生成于 ${p(l())} · 枫琴申请工作站</div>\n      <div class="grid stats mt16">${Je("申请院校", e.length, "")}${Je("任务完成", `${i} / ${s.length}`, "")}${Je("最近截止", n ? p(n.deadline).slice(5) : "—", n ? n.name : "")}${Je("需要注意", d.filter(t => "info" !== t.level).length, "")}</div>\n      <h3 class="mt16" style="color:var(--accent)">各院校进度</h3>\n      <div class="table-wrap"><table><thead><tr><th>院校</th><th>截止</th><th>阶段</th><th>下一步</th></tr></thead><tbody>${e.map(t => {
-              const e = s.filter(e => e.appId === t.id && "done" !== e.status).sort((t, e) => $(t.due, e.due))[0];
-              return `<tr><td class="td-main">${a(t.name)}</td><td>${p(t.deadline)}</td><td>${Js[t.stage || 0]}</td><td class="small">${e ? a(e.title) + (e.due ? "（" + p(e.due) + "）" : "") : "—"}</td></tr>`;
-            }).join("")}</tbody></table></div>\n      <h3 class="mt16" style="color:var(--accent)">需要注意</h3><div class="small" style="line-height:1.9">${d.filter(t => "info" !== t.level).map(t => "· " + a(t.text)).join("<br>") || "暂无"}</div>\n      <p class="tiny muted2 mt16">本报告根据学生在枫琴申请工作站中的记录自动生成；院校要求以各校官网为准。</p>\n    </div></section>`;
-          }(s) : Ia(s), ua.report(s) || setTimeout(() => Oa("report"), 0);
+          n = diyReportPage(s);
+          break;
+        case "membership":
+          n = diyMembershipPage(s);
           break;
         case "profile":
           n = function (t) {
             const e = pa(t);
-            return `<div class="page-head"><div><h2>我的资料<em>Profile</em></h2><p>手机号 ${a(t.phone.slice(0, 3) + "****" + t.phone.slice(-4))}（登录账号，不可修改）</p></div></div>\n    <div class="grid cols-main"><section class="panel"><div class="panel-head"><div><h3>${I("user")} 基本信息</h3></div><button class="btn sm primary" data-act="diy-profile-edit">${I("edit")} 编辑</button></div><div class="panel-body">\n      ${[["姓名", t.name], ["申请层次", wa(t.level)], ["申请季", t.season], ["专业方向", ot(t.majorId)], ["目前学校 / 专业", t.currentSchool], ["目标国家", t.countries], ["语言成绩", t.lang]].map(([t, e]) => `<div class="diy-kv"><span>${t}</span><b>${a(e || "—")}</b></div>`).join("")}</div></section>\n    <div class="stack">\n      <section class="panel"><div class="panel-head"><div><h3>${I("shield")} 我的权限</h3></div></div><div class="panel-body small" style="line-height:1.9">院校库：已开通 <b>${ua.openSchools(t).length}</b> 所<br>任务模板：已开通 <b>${Ys.filter(e => ua.template(t, e.id)).length}</b> 个<br>进度报告：${ua.report(t) ? '<b style="color:var(--ok)">已开通</b>' : "未开通"}\n        ${e.length ? `<div class="mt16" style="color:var(--warn)">已申请开通（等待枫琴处理）：${e.map(t => a((t => "school" === t.kind ? t.ref ? dt(t.ref)?.en || t.ref : "手动添加院校的要求" : "template" === t.kind ? Ys.find(e => e.id === t.ref)?.title || t.ref : "report" === t.kind ? "进度报告" : "service" === t.kind ? "咨询申请服务" : "院校要求库")(t))).join("、")}</div>` : ""}</div></section>\n      <section class="panel"><div class="panel-head"><div><h3>账号安全</h3></div></div><div class="panel-body stack tight"><button class="btn" data-act="diy-pw">修改密码</button><button class="btn danger" data-act="diy-delete-self">注销账号（删除我的全部数据）</button></div></section>\n    </div></div>`;
+            return `<div class="page-head"><div><h2>我的资料<em>Profile</em></h2><p>手机号 ${a(diyMaskPhone(t))}（登录账号，不可修改）</p></div><div class="page-actions"><button class="btn" data-act="diy-export">${I("download")} 导出全部数据 JSON</button><button class="btn primary" data-act="go" data-href="#/membership">会员与兑换码</button></div></div>
+            <div class="grid cols-main"><section class="panel"><div class="panel-head"><div><h3>${I("user")} 基本申请画像</h3><p>用于匹配院校库要求层次与语言分档比对</p></div>${!ro ? `<button class="btn sm primary" data-act="diy-profile-edit">${I("edit")} 编辑</button>` : ""}</div><div class="panel-body">
+              ${[["姓名", t.name], ["申请层次", wa(t.level)], ["申请季", t.season], ["主申专业方向", ot(t.majorId)], ["目前学校 / 专业", t.currentSchool], ["目标国家 / 地区", t.countries], ["当前语言成绩", t.lang]].map(([t, e]) => `<div class="diy-kv"><span>${t}</span><b>${a(e || "—")}</b></div>`).join("")}</div></section>
+            <div class="stack">
+              <section class="panel"><div class="panel-head"><div><h3>${I("shield")} 会员权益概览</h3></div><span class="diy-badge ${pm.cls}">${a(pm.name)}</span></div><div class="panel-body small" style="line-height:1.9">
+                有效期：<b>${ent.expiresAt ? p(ent.expiresAt) + (ent.readOnly ? "（已到期 · 只读保护）" : `（剩 ${ent.daysLeft} 天）`) : "永久基础免费"}</b><br>
+                申请院校上限：<b>${ro ? "只读保留" : ent.appLimit + " 所"}</b> · 院校库详查：<b>${ent.allSchools ? "全库已开" : `${ua.openSchools(t).length} / ${ent.schoolQuota} 所`}</b><br>
+                曲目/推荐人/文书历史版本：<b>${ent.hasRepertoire ? "已全部开放" : "进阶版 ¥899+ 开放"}</b><br>
+                AI 助手周期额度：<b>Flash ${ent.aiFlashLimit} 次 / Pro ${ent.aiProLimit} 次</b>
+                ${e.length ? `<div class="mt16" style="color:var(--warn)">待顾问处理的联系请求：${e.map(t => a("voucher" === t.kind ? "专家体检券预约" : "service" === t.kind ? "会员/全案咨询" : t.kind)).join("、")}</div>` : ""}
+              </div></section>
+              <section class="panel"><div class="panel-head"><div><h3>账号与数据安全</h3></div></div><div class="panel-body stack tight"><button class="btn" data-act="diy-pw">修改登录密码</button><button class="btn" data-act="diy-export">导出本人全量申请备份 (JSON)</button><button class="btn danger" data-act="diy-delete-self">注销账号（彻底删除我的全部数据）</button></div></section>
+            </div></div>`;
           }(s);
       }
     } catch (t) {
@@ -689,48 +1256,95 @@
     }
     const o = "app" === i.name ? "apps" : i.name,
       r = function (t) {
-        const e = ea.of("tasks", t.id).filter(t => "done" !== t.status),
-          s = ua.openSchools(t).length < ca().length;
-        return [["home", "home", "工作台"], ["apps", "book", "我的申请", ea.of("apps", t.id).length], ["tasks", "checksq", "任务", e.length], ["timeline", "calendar", "时间线"], ["docs", "file", "文书"], ["files", "folder", "文件库"], ["library", "search", "院校要求库", "", s], ["report", "report", "进度报告", "", !ua.report(t)], ["profile", "user", "我的资料"]];
+        const e = ea.of("tasks", t.id).filter(t => !["done", "na"].includes(t.status)).length,
+          s = ua.openSchools(t).length;
+        return [
+          ["home", "home", "工作台"],
+          ["apps", "book", "我的申请", ea.of("apps", t.id).length],
+          ["tasks", "checksq", "任务", e],
+          ["timeline", "calendar", "时间线"],
+          ["recommenders", "users", "推荐人矩阵", ent.hasRecommenders ? ea.of("recommenders", t.id).length : "🔒"],
+          ["docs", "file", "文书", ea.of("docs", t.id).length],
+          ["files", "folder", "材料外链库"],
+          ["library", "search", "院校要求库", ent.allSchools ? "全库" : `${s}/${ent.schoolQuota}`],
+          ["ai", "message", "AI 申请助手"],
+          ["report", "report", "进度报告"],
+          ["membership", "award", "会员与兑换码", ent.hasVoucher && "available" === ent.voucherState?.status ? "券" : ""],
+          ["profile", "user", "我的资料"]
+        ];
       }(s),
       c = (r.find(t => t[0] === o) || [])[2] || "工作台";
-    d.innerHTML = `<div class="shell">\n    <aside class="sidebar">\n      <div class="brand"><img src="${e}" alt="Fantasme"><div><div class="brand-title">枫琴申请工作站</div><div class="brand-en">Admissions Workspace</div></div></div>\n      <nav class="nav">${r.map(([t, e, s, i, d]) => d ? `<button class="nav-btn diy-locked" data-act="diy-lock" data-feature="${"report" === t ? "report" : "library"}" data-go="#/${t}">${I(e)}${a(s)}${Qs()}</button>` : `<button class="nav-btn ${o === t ? "active" : ""}" data-act="go" data-href="#/${t}">${I(e)}${a(s)}${i ? `<span class="nav-count">${i}</span>` : ""}</button>`).join("")}\n        <button class="nav-btn diy-service" data-act="diy-lock" data-feature="service">${I("award")}咨询${a(ea.cfg.serviceTitle.replace(/^枫琴/, "枫琴"))}</button>\n      </nav>\n      <div class="side-bottom">\n        <div class="me">${Ve(s.name)}<div><b>${a(s.name)}</b><span>DIY 免费版</span></div><span class="spacer"></span><button class="btn icon ghost" data-act="diy-logout" title="退出登录">${I("logout")}</button></div>\n        <div class="tiny muted2">${j} · DIY 免费版${t ? "" : " · 本地预览"}</div>\n      </div>\n    </aside>\n    <main class="main">\n      <header class="topbar"><div class="row" style="gap:10px;min-width:0"><button class="btn icon mobile-toggle" data-act="toggle-nav" aria-label="菜单">☰</button><div class="crumbs"><span class="cur">${a("app" === i.name ? "院校详情" : c)}</span></div></div>\n        <div class="top-actions"><span class="diy-badge">DIY 免费版</span></div></header>\n      <div class="content">${n}</div>\n    </main></div>`, document.body.classList.remove("nav-open");
+    d.innerHTML = `<div class="shell">
+    <aside class="sidebar">
+      <div class="brand"><img src="${e}" alt="Fantasme"><div><div class="brand-title">枫琴申请工作站</div><div class="brand-en">DIY Workspace 2.0</div></div></div>
+      <nav class="nav">${r.map(([t, e, s, i]) => `<button class="nav-btn ${o === t ? "active" : ""}" data-act="go" data-href="#/${t}">${I(e)}${a(s)}${i ? `<span class="nav-count">${a(i)}</span>` : ""}</button>`).join("")}
+        <button class="nav-btn diy-service" data-act="go" data-href="#/membership">${I("award")}${"escort_1299" === ent.planEffective ? "护航体检券与全案抵扣" : "兑换码 / 升级会员权益"}</button>
+      </nav>
+      <div class="side-bottom">
+        <div class="me">${Ve(s.name)}<div><b>${a(s.name)}</b><span>${a(pm.name)}</span></div><span class="spacer"></span><button class="btn icon ghost" data-act="diy-logout" title="退出登录">${I("logout")}</button></div>
+        <div class="tiny muted2">${j} · ${a(pm.short)}${t ? "" : " · 本地演示"}</div>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><div class="row" style="gap:10px;min-width:0"><button class="btn icon mobile-toggle" data-act="toggle-nav" aria-label="菜单">☰</button><div class="crumbs"><span class="cur">${a("app" === i.name ? "院校工作台" : c)}</span></div></div>
+        <div class="top-actions"><button class="btn sm" data-act="diy-ai-open">AI 助手</button><button class="diy-badge ${pm.cls}" style="border:0;cursor:pointer" data-act="go" data-href="#/membership">${a(pm.name)}</button></div></header>
+      <div class="content">${diyTopBanner(s, ent)}${n}</div>
+    </main></div>`, document.body.classList.remove("nav-open");
   }
   function Ia(t) {
     const e = ea.of("apps", t.id),
-      i = ea.of("tasks", t.id).filter(t => "done" !== t.status),
+      s = diyEnt(t),
+      i = ea.of("tasks", t.id).filter(t => !["done", "na"].includes(t.status)),
       d = ga(t),
-      n = d.filter(t => "err" === t.level).length,
-      o = d.filter(t => "warn" === t.level).length,
-      r = e.filter(e => !ua.school(t, e.schoolId)),
-      c = (ca().length, ua.openSchools(t).length),
-      m = [...e.filter(t => t.deadline).map(t => ({
-        date: t.deadline,
-        t: t.name + " 截止",
-        s: t.system || "申请截止",
-        href: "#/app/" + t.id
-      })), ...i.filter(t => t.due).map(t => ({
-        date: t.due,
-        t: t.title,
-        s: $a(ea.d.apps.find(e => e.id === t.appId)),
-        href: "#/tasks"
-      }))].filter(t => {
+      n = d.filter(t => "sure" === t.cert && ("err" === t.level || "warn" === t.level)).length,
+      o = d.filter(t => "check" === t.cert).length,
+      r = ua.openSchools(t).length,
+      m = [
+        ...e.flatMap(e => diyPartsOf(t, e).filter(t => t.deadline?.date).map(t => ({
+          date: t.deadline.date,
+          t: `${e.name} · ${t.label}截止`,
+          s: `${t.platformName} · ${t.deadline.verified ? "已核实" : "待核实"}`,
+          href: "#/app/" + e.id
+        }))),
+        ...i.filter(t => diyTaskDue(t)).map(t => ({
+          date: diyTaskDue(t),
+          t: t.title,
+          s: $a(ea.d.apps.find(e => e.id === (t.appId || t.applicationId))),
+          href: "#/tasks"
+        }))
+      ].filter(t => {
         const e = u(t.date);
-        return e >= 0 && e <= 30;
+        return null !== e && e >= 0 && e <= 30;
       }).sort((t, e) => $(t.date, e.date)),
-      b = r.length ? `<div class="diy-cover" style="border-top:1px solid var(--line)"><div class="diy-blur"><div class="item"><div class="mark warn">${I("clock")}</div><div class="main"><div class="title">预录像曲目要求与当前曲目单不一致</div><div class="meta">院校库核对</div></div></div><div class="item"><div class="mark warn">${I("clock")}</div><div class="main"><div class="title">需在两个申请系统分别提交</div><div class="meta">院校库核对</div></div></div></div><div class="diy-cover-msg"><div><b style="color:var(--accent)">另有 ${r.length} 所院校的提醒未显示</b><br><span class="muted">这些院校还没有开通院校库，系统无法核对要求和截止日期</span><br><button class="linkbtn" data-act="diy-lock" data-feature="library">联系顾问开通</button></div></div></div>` : "";
-    return `<div class="page-head"><div><h2>${Ye()}，${a(t.name)}<em>DIY</em></h2><p>${p(l())} · 你的风险、待办与申请进度</p></div>\n    <div class="page-actions"><button class="btn" data-act="diy-task-new">${I("plus")} 新建任务</button><button class="btn primary" data-act="diy-app-new">${I("plus")} 添加院校</button></div></div>\n    <div class="grid stats">\n      ${Je("申请院校", e.length, `${e.length - r.length} 所院校库 · ${r.length} 所手动`, {
-      href: "#/apps"
-    })}\n      ${Je("风险预警", n + o, n ? `其中 ${n} 条紧急` : "没有紧急事项", {
-      cls: n ? "err" : o ? "warn" : ""
-    })}\n      ${Je("进行中任务", i.length, `本周到期 ${i.filter(t => t.due && u(t.due) <= 7).length} 项`, {
-      href: "#/tasks"
-    })}\n      <button class="stat" data-act="diy-lock" data-feature="library"><div class="stat-label">院校库已开通</div><div class="stat-val" style="color:var(--focus)">${c} <span style="font-size:14px;color:var(--muted2);font-weight:500">所</span></div><div class="stat-foot" style="color:var(--focus);font-weight:700">联系顾问开通更多院校</div></button>\n    </div>\n    <div class="grid cols-main"><div class="stack">\n      <section class="panel"><div class="panel-head"><div><h3>${I("alert")} 风险预警</h3><p>由截止日期、提交状态、任务与语言成绩自动计算</p></div><span class="row">${n ? `<span class="pill err">${n} 紧急</span>` : ""}${o ? `<span class="pill warn">${o} 注意</span>` : ""}</span></div>\n        <div class="list">${d.map(ya).join("") || Me("暂无风险", "截止日期和任务都在正常范围内")}</div>${b}</section>\n      <section class="panel"><div class="panel-head"><div><h3>${I("checksq")} 近期任务</h3><p>按截止日期排序</p></div><button class="btn sm" data-act="go" data-href="#/tasks">全部任务 ${I("arrow")}</button></div>${xa(0, i.slice().sort((t, e) => $(t.due, e.due)).slice(0, 6))}</section>\n    </div><div class="stack">\n      <div class="diy-promo" style="display:block"><div class="row" style="gap:14px;align-items:center;flex-wrap:wrap"><div style="flex:1 1 200px"><div class="tiny" style="opacity:.8">${a(ea.cfg.serviceTitle)}</div><b>专属顾问 + 文书老师，全程陪你申请</b><p>${a(ea.cfg.serviceText)}</p></div>${ba()}</div>\n        <button type="button" class="diy-shot" data-act="diy-shot" aria-label="查看大图"><img src="${s}" alt="枫琴顾问端的学生申请总览"></button><div class="cap">枫琴顾问端 · 学生申请总览（演示数据）。顾问同时跟进每所院校的提交平台、录像考试、文书与推荐信。</div></div>\n      <section class="panel"><div class="panel-head"><div><h3>${I("calendar")} 未来 30 天关键日期</h3><p>院校截止与任务到期</p></div></div>\n        <div class="list">${m.slice(0, 8).map(t => `<div class="item click" data-act="go" data-href="${t.href}"><div class="mark ${u(t.date) <= 7 ? "warn" : ""}">${I("clock")}</div><div class="main"><div class="title">${a(t.t)}</div><div class="meta">${a(t.s)}</div></div><div class="side"><b class="small ${h(t.date)}">${p(t.date)}</b><span class="tiny muted2">${v(t.date)}</span></div></div>`).join("") || Me("未来 30 天没有关键日期")}</div></section>\n    </div></div>`;
+      showVoucherPrompt = s.hasVoucher && "available" === s.voucherState?.status && !s.readOnly;
+    return `<div class="page-head"><div><h2>${Ye()}，${a(t.name)}<em>${a(diyPlanMeta(s).short)}</em></h2><p>${p(l())} · 区分「确定风险」与「待官网核实项」，不遗漏音乐院校双平台与曲目细节</p></div>
+    <div class="page-actions"><button class="btn" data-act="diy-share-card">选校分享卡</button><button class="btn" data-act="diy-ai-card" data-kind="check">AI 全面体检</button>${!s.readOnly ? `<button class="btn primary" data-act="diy-app-new">${I("plus")} 添加院校</button>` : ""}</div></div>
+    <div class="grid stats">
+      ${Je("申请院校", `${e.length} / ${s.readOnly ? "只读" : s.appLimit}`, `${e.filter(e => ua.school(t, e.schoolId)).length} 所已连院校库`, { href: "#/apps" })}
+      ${Je("确定风险 / 待核实", `${n} / ${o}`, n ? `${n} 项确定风险需立即处理` : "无确定逾期或硬性差距", { cls: n ? "err" : o ? "warn" : "" })}
+      ${Je("待办任务", i.length, `7 天内到期 ${i.filter(t => diyTaskDue(t) && u(diyTaskDue(t)) <= 7).length} 项`, { href: "#/tasks" })}
+      ${Je("院校库详查额度", s.allSchools ? "全库已开" : `${r} / ${s.schoolQuota}`, s.allSchools ? "含英文原文与考点" : `还可免费永久解锁 ${Math.max(0, s.schoolQuota - r)} 所`, { href: "#/library" })}
+    </div>
+    <div class="grid cols-main"><div class="stack">
+      <section class="panel"><div class="panel-head"><div><h3>${I("alert")} 风险与核实清单</h3><p><span class="pill warn" style="margin-right:4px">确定项</span>为逾期/已核实截止/已选分档差距；<span class="pill plain" style="margin:0 4px">待核实</span>提示你对照官网确认</p></div></div>
+        <div class="list">${d.map(ya).join("") || Me("一切正常", "目前没有逾期任务或紧急截止事项")}</div></section>
+      <section class="panel"><div class="panel-head"><div><h3>${I("checksq")} 近期优先任务</h3></div><button class="btn sm" data-act="go" data-href="#/tasks">全部任务 ${I("arrow")}</button></div>${xa(0, i.slice().sort((t, e) => $(diyTaskDue(t), diyTaskDue(e))).slice(0, 6))}</section>
+    </div><div class="stack">
+      ${showVoucherPrompt ? `<div class="card" style="border-color:#D97706;background:#FFFDF7"><div class="row between"><span class="diy-badge vip">护航版专家体检券可用</span><span class="tiny muted2">限核销 1 次</span></div><h3 style="margin:8px 0 4px;color:var(--accent)">卡在曲目搭配或核心文书定方向？</h3><p class="small muted">预约枫琴资深导师做 1 次人工深度把关；若后续决定转入枫琴全案，护航版 ¥1,299 可 100% 全额抵扣且当前申请记录 1:1 无损迁入。</p><button class="btn sm primary mt8" data-act="diy-voucher-modal">预约资深导师体检</button></div>` : `<div class="diy-promo" style="display:block"><div class="row" style="gap:14px;align-items:center;flex-wrap:wrap"><div style="flex:1 1 200px"><div class="tiny" style="opacity:.85">DIY 2.0 会员与全案无缝衔接</div><b>从自助管理到导师护航，数据零丢失升级</b><p>启航版 ¥599 解锁整座院校库与双平台提交；进阶版 ¥899 开放曲目单、推荐人矩阵与文书多版本；护航版 ¥1,299 含人工专家体检券并支持 100% 全额抵扣转正。</p><div class="row mt8" style="gap:8px"><button class="btn sm" data-act="go" data-href="#/membership">查看会员与兑换码</button></div></div>${ba()}</div></div>`}
+      <section class="panel"><div class="panel-head"><div><h3>${I("calendar")} 未来 30 天关键节点</h3></div><button class="btn sm" data-act="go" data-href="#/timeline">时间线 ${I("arrow")}</button></div>
+        <div class="list">${m.slice(0, 8).map(t => `<div class="item click" data-act="go" data-href="${a(t.href)}"><div class="mark ${u(t.date) <= 7 ? "warn" : ""}">${I("clock")}</div><div class="main"><div class="title">${a(t.t)}</div><div class="meta">${a(t.s)}</div></div><div class="side"><b class="small ${h(t.date)}">${p(t.date)}</b><span class="tiny muted2">${v(t.date)}</span></div></div>`).join("") || Me("未来 30 天没有紧急节点")}</div></section>
+    </div></div>`;
   }
   const wa = t => (us.find(e => e[0] === t) || [, t || ""])[1];
   function xa(t, e) {
+    const s = ha(),
+      i = diyEnt(s).readOnly;
     return e.length ? `<div class="table-wrap"><table><thead><tr><th style="width:34px"></th><th>任务</th><th>院校</th><th>截止</th><th>状态</th><th></th></tr></thead><tbody>${e.map(t => {
-      const e = ea.d.apps.find(e => e.id === t.appId);
-      return `<tr><td><input type="checkbox" data-act="diy-task-done" data-id="${t.id}" ${"done" === t.status ? "checked" : ""} aria-label="完成"></td><td><div class="td-main" style="${"done" === t.status ? "text-decoration:line-through;color:var(--muted2)" : ""}">${a(t.title)}</div><div class="td-sub">${a(t.src || "")}</div></td><td class="small">${a(e ? e.name : "所有院校共用")}</td><td>${b(t.due)}</td>\n      <td><select class="select" data-act="diy-task-status" data-id="${t.id}">${Object.entries(Ws).map(([e, s]) => `<option value="${e}" ${t.status === e ? "selected" : ""}>${s}</option>`).join("")}</select></td>\n      <td><button class="btn sm ghost" data-act="diy-task-edit" data-id="${t.id}">${I("edit")}</button></td></tr>`;
+      const e = ea.d.apps.find(e => e.id === (t.appId || t.applicationId)),
+        s = diyTaskDue(t),
+        d = ["done", "na"].includes(t.status);
+      return `<tr><td><input type="checkbox" data-act="diy-task-done" data-id="${a(t.id)}" ${"done" === t.status ? "checked" : ""} ${i ? "disabled" : ""} aria-label="完成"></td><td><div class="td-main" style="${d ? "text-decoration:line-through;color:var(--muted2)" : ""}">${a(t.title)}</div><div class="td-sub">${a(t.src || (t.ai ? "AI 建议采纳" : ""))}${t.note ? " · " + a(t.note) : ""}</div></td><td class="small">${a(e ? e.name : "所有院校共用")}</td><td>${b(s)}</td>
+      <td><select class="select" data-act="diy-task-status" data-id="${a(t.id)}" ${i ? "disabled" : ""}>${Object.entries(Ws).map(([e, s]) => `<option value="${e}" ${t.status === e ? "selected" : ""}>${s}</option>`).join("")}</select></td>
+      <td>${i ? "" : `<button class="btn sm ghost" data-act="diy-task-edit" data-id="${a(t.id)}">${I("edit")}</button>`}</td></tr>`;
     }).join("")}</tbody></table></div>` : `<div class="panel-body">${Me("暂无任务")}</div>`;
   }

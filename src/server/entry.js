@@ -26,7 +26,7 @@ function applicationAssets(env) {
 const worker = {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname.startsWith("/api/ai/")) return fqaiRoute(request, env, url);
+    if (url.pathname.startsWith("/api/ai/") || url.pathname.startsWith("/api/diy/ai/")) return fqaiRoute(request, env, url);
     if (url.pathname === "/__portal") {
       let site = String(env.SITE_URL || "").replace(/\/+$/, "");
       if (!site) {
@@ -44,6 +44,7 @@ const worker = {
       FILE_DAILY_UPLOAD_BYTES: env.FILE_DAILY_UPLOAD_BYTES,
       BOARD_V12_ENABLED: env.BOARD_V12_ENABLED,
       ASSISTANT_BRIDGE_SECRET: env.ASSISTANT_BRIDGE_SECRET,
+      DIY_CODE_ENV: env.DIY_CODE_ENV,
       ASSETS: applicationAssets(env),
       SETUP_KEY: env.APPLY_SETUP_KEY,
       PBKDF2_ITERATIONS: env.PBKDF2_ITERATIONS,
