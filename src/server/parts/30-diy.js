@@ -82,6 +82,8 @@ var Ht = ["CREATE TABLE IF NOT EXISTS diy_accounts (id TEXT PRIMARY KEY, phone T
 function Gn(t) {
   return {
     qr: "",
+    shopUrl: "",
+    shopLabel: "",
     freeSchools: (t?.schools || []).slice().sort((i, n) => (i.order || 0) - (n.order || 0)).slice(0, 3).map(i => i.id),
     freeTemplates: ["dt-ps", "dt-ref", "dt-submit"],
     freeSchoolQuota: 15,
@@ -115,6 +117,7 @@ function it(t) {
     currentSchool: e.currentSchool || "",
     countries: e.countries || "",
     lang: e.lang || "",
+    onboarding: e.onboarding && typeof e.onboarding === "object" && !Array.isArray(e.onboarding) ? e.onboarding : null,
     grants: Object.assign({
       schools: [],
       templates: [],
@@ -185,11 +188,27 @@ async function Vt(t, e, i, n, o) {
       M = {
         level: ["UG", "PG"].includes(S.level) ? S.level : "PG",
         majorId: k.includes(S.majorId) ? S.majorId : k[0] || "",
-        season: U(S.season, 30)
+        season: U(S.season, 30),
+        onboarding: { step: 1, appId: "", skipped: !1, dismissed: !1, tasksDone: !1, aiDone: !1, completedAt: "" }
       },
       P = await H(S.password),
-      R = "diy-" + fe(9).replace(/[^A-Za-z0-9]/g, "").slice(0, 12);
-    return await e.DB.batch([e.DB.prepare("INSERT INTO diy_accounts (id, phone, name, pw_hash, pw_salt, active, must_change, profile, grants, requests, created_at, last_login) VALUES (?,?,?,?,?,1,0,?,?,?,?,NULL)").bind(R, E, m, P.hash, P.salt, JSON.stringify(M), JSON.stringify({plan:"free",cycle_key:"free",unlocked_school_ids:c.freeSchools||[]}), "[]", _e()), e.DB.prepare("INSERT INTO login_attempts (key, count, locked_until, updated_at) VALUES (?,?,0,?) ON CONFLICT(key) DO UPDATE SET count = excluded.count, updated_at = excluded.updated_at").bind(l, A + 1, A ? T.updated_at : v)]), await d(e, "diy:" + R, "diy-register", "diy", R, E.slice(0, 3) + "****" + E.slice(-4)), r({
+      R = "diy-" + fe(9).replace(/[^A-Za-z0-9]/g, "").slice(0, 12),
+      nowIso = _e();
+    if (S.autoLogin === !0) {
+      let tok = fe();
+      return await e.DB.batch([
+        e.DB.prepare("INSERT INTO diy_accounts (id, phone, name, pw_hash, pw_salt, active, must_change, profile, grants, requests, created_at, last_login) VALUES (?,?,?,?,?,1,0,?,?,?,?,?)").bind(R, E, m, P.hash, P.salt, JSON.stringify(M), JSON.stringify({plan:"free",cycle_key:"free",unlocked_school_ids:c.freeSchools||[]}), "[]", nowIso, nowIso),
+        e.DB.prepare("INSERT INTO login_attempts (key, count, locked_until, updated_at) VALUES (?,?,0,?) ON CONFLICT(key) DO UPDATE SET count = excluded.count, updated_at = excluded.updated_at").bind(l, A + 1, A ? T.updated_at : v),
+        e.DB.prepare("DELETE FROM diy_sessions WHERE expires_at < ?").bind(v),
+        e.DB.prepare("INSERT INTO diy_sessions (token_hash, acct, expires_at, created_at) VALUES (?,?,?,?)").bind(await ge(tok), R, v + ze * 36e5, v)
+      ]), await d(e, "diy:" + R, "diy-register", "diy", R, E.slice(0, 3) + "****" + E.slice(-4)), r({
+        ok: !0,
+        autoLogin: !0
+      }, 200, {
+        "Set-Cookie": et(tok, ze * 3600)
+      });
+    }
+    return await e.DB.batch([e.DB.prepare("INSERT INTO diy_accounts (id, phone, name, pw_hash, pw_salt, active, must_change, profile, grants, requests, created_at, last_login) VALUES (?,?,?,?,?,1,0,?,?,?,?,NULL)").bind(R, E, m, P.hash, P.salt, JSON.stringify(M), JSON.stringify({plan:"free",cycle_key:"free",unlocked_school_ids:c.freeSchools||[]}), "[]", nowIso), e.DB.prepare("INSERT INTO login_attempts (key, count, locked_until, updated_at) VALUES (?,?,0,?) ON CONFLICT(key) DO UPDATE SET count = excluded.count, updated_at = excluded.updated_at").bind(l, A + 1, A ? T.updated_at : v)]), await d(e, "diy:" + R, "diy-register", "diy", R, E.slice(0, 3) + "****" + E.slice(-4)), r({
       ok: !0
     });
   }
@@ -247,6 +266,8 @@ async function Vt(t, e, i, n, o) {
       lockedTemplates: ce.length - S.length,
       config: {
         qr: c.qr,
+        shopUrl: Ft(c.shopUrl),
+        shopLabel: U(c.shopLabel, 40),
         serviceTitle: c.serviceTitle,
         serviceText: c.serviceText,
         freeSchools: c.freeSchools,
@@ -290,6 +311,14 @@ async function fqDiyLegacyAdmin(t, e, i, n, o, r) {
       if (l.length > 6e5) throw new a(400, "\u4E8C\u7EF4\u7801\u56FE\u7247\u8BF7\u5C0F\u4E8E 400 KB");
       h.qr = l;
     }
+    if ("shopUrl" in c) {
+      let l = String(c.shopUrl || "").trim();
+      if (l) {
+        fqDiyUrls(l, "shopUrl");
+        h.shopUrl = l.slice(0, 500);
+      } else h.shopUrl = "";
+    }
+    if ("shopLabel" in c) h.shopLabel = U(c.shopLabel, 40);
     if ("freeSchoolQuota" in c && c.freeSchoolQuota !== "" && c.freeSchoolQuota !== null && c.freeSchoolQuota !== undefined) {
       h.freeSchoolQuota = fqDiyInt(Number(c.freeSchoolQuota), 1, 30, 15);
     }
@@ -463,12 +492,32 @@ async function fqDiyMemberRoute(request,env,path,method,acct,cfg,head,o) {
     return o.json({ok:true,me:fqDiyAccount(saved,cfg)});
   }
   if(path==='/profile'&&method==='POST'){
-    const body=fqDiyObject(await o.body(request)),row=await fqDiyRaw(env,acct.id),profile={...tt(row.profile,{})};
-    if(fqDiyEntitlements(cfg,it(row)).readOnly)throw new I(403,'会员已到期，当前只读',{expired:true});
-    const name=U(body.name,40);if(!name)throw new I(400,'请填写姓名');
-    profile.level=['UG','PG'].includes(body.level)?body.level:acct.level;profile.majorId=(head?.taxonomy?.majors||[]).some(major=>major.id===body.majorId)?body.majorId:acct.majorId;
-    for(const [key,max] of [['season',30],['currentSchool',120],['countries',80],['lang',2000]])if(Object.hasOwn(body,key))profile[key]=U(body[key],max);
-    const saved=await fqDiyTxn(env,row,{name,profile},'diy:'+acct.id,'profile');return o.json({ok:true,me:fqDiyAccount(saved,cfg)});
+    const body=fqDiyObject(await o.body(request));
+    for(let attempt=0;attempt<3;attempt++){
+      const row=await fqDiyRaw(env,acct.id),fresh=it(row),profile={...tt(row.profile,{})};
+      if(fqDiyEntitlements(cfg,fresh).readOnly)throw new I(403,'会员已到期，当前只读',{expired:true});
+      const name=Object.hasOwn(body,'name')?U(body.name,40):fresh.name;if(!name)throw new I(400,'请填写姓名');
+      profile.level=['UG','PG'].includes(body.level)?body.level:fresh.level;profile.majorId=(head?.taxonomy?.majors||[]).some(major=>major.id===body.majorId)?body.majorId:fresh.majorId;
+      for(const [key,max] of [['season',30],['currentSchool',120],['countries',80],['lang',2000]])if(Object.hasOwn(body,key))profile[key]=U(body[key],max);
+      if(Object.hasOwn(body,'onboarding')){
+        if(body.onboarding===null){delete profile.onboarding;}
+        else{
+          const ob=fqDiyObject(body.onboarding),prev=profile.onboarding&&typeof profile.onboarding==='object'&&!Array.isArray(profile.onboarding)?profile.onboarding:{};
+          profile.onboarding={
+            step:fqDiyInt(ob.step===undefined?prev.step||1:Number(ob.step),1,5,1),
+            appId:ob.appId===undefined?(prev.appId||''):(typeof ob.appId==='string'&&(!ob.appId||Dn.test(ob.appId))?ob.appId:''),
+            skipped:ob.skipped===undefined?!!prev.skipped:!!ob.skipped,
+            dismissed:ob.dismissed===undefined?!!prev.dismissed:!!ob.dismissed,
+            tasksDone:ob.tasksDone===undefined?!!prev.tasksDone:!!ob.tasksDone,
+            aiDone:ob.aiDone===undefined?!!prev.aiDone:!!ob.aiDone,
+            completedAt:ob.completedAt===undefined?(prev.completedAt||''):U(ob.completedAt,40)
+          };
+        }
+      }
+      let saved;
+      try{saved=await fqDiyTxn(env,row,{name,profile},'diy:'+acct.id,'profile');}catch(error){if(error.status===409&&attempt<2)continue;throw error;}
+      return o.json({ok:true,me:fqDiyAccount(saved,cfg)});
+    }
   }
   if(path==='/delete-self'&&method==='POST'){
     const row=await fqDiyRaw(env,acct.id);
