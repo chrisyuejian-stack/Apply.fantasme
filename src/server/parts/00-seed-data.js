@@ -557,6 +557,200 @@ var Ye = {
         p: "\u5B98\u7F51\u672A\u516C\u5E03 2027/28 \u622A\u6B62\u65E5\u671F\uFF0C\u4EE5 UCAS \u65E5\u5386\u4E3A\u51C6",
         pen: "Not yet published; follow the UCAS calendar"
       }]
+    }, {
+      id: "berklee",
+      order: 10,
+      country: "US",
+      abbr: "Berklee",
+      zh: "伯克利音乐学院",
+      en: "Berklee College of Music",
+      city_zh: "波士顿",
+      city_en: "Boston",
+      web: "https://www.berklee.edu",
+      system: "Berklee Online Application Portal",
+      china: "支持线上实时面试（Online Live Audition & Interview）及亚洲巡回现场考点（以当年官网公布城市为准）",
+      verified: "2026-10-15",
+      cycle: "2027 Entry",
+      offers: {
+        UG: ["popvoice", "popinst", "songwriting", "production", "musictech", "piano", "voice", "violin", "viola", "cello", "doublebass"],
+        PG: ["popvoice", "popinst", "songwriting", "production", "musictech", "piano", "voice", "violin", "cello", "doublebass"]
+      },
+      notOffered: {
+        "ALL:collab": "未单设古典钢琴伴奏（Collaborative Piano）学位，键盘申请人可报考 Contemporary Performance、Jazz Composition 或商业演出方向。"
+      },
+      deadlines: [{
+        lv: "UG",
+        mj: ["*"],
+        d: "2026-11-01",
+        p: "本科早申 Early Action",
+        pen: "Undergraduate Early Action"
+      }, {
+        lv: "UG",
+        mj: ["*"],
+        d: "2027-01-15",
+        p: "本科常规批次 Regular Action",
+        pen: "Undergraduate Regular Action"
+      }, {
+        lv: "PG",
+        mj: ["*"],
+        d: "2027-01-15",
+        p: "研究生常规截止（波士顿 / 纽约 / 瓦伦西亚校区）",
+        pen: "Graduate Priority Deadline"
+      }]
+    }, {
+      id: "juilliard",
+      order: 11,
+      country: "US",
+      abbr: "Juilliard",
+      zh: "茱莉亚学院",
+      en: "The Juilliard School",
+      city_zh: "纽约",
+      city_en: "New York",
+      web: "https://www.juilliard.edu",
+      system: "Juilliard Application Portal（含预审视频上传）",
+      china: "无中国大陆现场复试考点；通过预审视频筛选后须赴纽约本校参加现场终审面试",
+      verified: "2026-10-15",
+      cycle: "2027 Entry",
+      offers: {
+        UG: ["piano", "voice", "violin", "viola", "cello", "doublebass"],
+        PG: ["piano", "collab", "voice", "violin", "viola", "cello", "doublebass"]
+      },
+      notOffered: {
+        "UG:collab": "本科阶段不设钢琴伴奏学位，仅研究生阶段开设 MM in Collaborative Piano。",
+        "ALL:@pop": "茱莉亚学院音乐部聚焦古典与爵士表演，未开设流行演唱、词曲创作或流行音乐制作方向。"
+      },
+      deadlines: [{
+        lv: "ALL",
+        mj: ["*"],
+        d: "2026-12-01",
+        p: "主网申与预审视频统一截止",
+        pen: "Application & Prescreening Deadline"
+      }]
+    }, {
+      id: "nec",
+      order: 12,
+      country: "US",
+      abbr: "NEC",
+      zh: "新英格兰音乐学院",
+      en: "New England Conservatory",
+      city_zh: "波士顿",
+      city_en: "Boston",
+      web: "https://necmusic.edu",
+      system: "NEC Application Portal · Acceptd",
+      china: "初审提交预审录像，通过后赴波士顿参加现场复试（部分方向视当年政策安排线上）",
+      verified: "2026-10-15",
+      cycle: "2027 Entry",
+      offers: {
+        UG: ["piano", "voice", "violin", "viola", "cello", "doublebass"],
+        PG: ["piano", "collab", "voice", "violin", "viola", "cello", "doublebass"]
+      },
+      related: {
+        UG: ["popvoice", "popinst", "songwriting"],
+        PG: ["popvoice", "popinst", "songwriting"]
+      },
+      notOffered: {
+        "UG:collab": "本科不设钢琴伴奏方向，仅研究生阶段开设 MM / GD Collaborative Piano。",
+        "ALL:@pop": "未设纯商业流行学位，现代音乐与跨风格即兴申请人可关注 Contemporary Musical Arts (CMA) 系。"
+      },
+      deadlines: [{
+        lv: "ALL",
+        mj: ["*"],
+        d: "2026-12-01",
+        p: "网申与预审视频截止",
+        pen: "Application & Prescreening Deadline"
+      }]
+    }, {
+      id: "msm",
+      order: 13,
+      country: "US",
+      abbr: "MSM",
+      zh: "曼哈顿音乐学院",
+      en: "Manhattan School of Music",
+      city_zh: "纽约",
+      city_en: "New York",
+      web: "https://www.msmnyc.edu",
+      system: "MSM Admissions Portal",
+      china: "初审提交预审视频，复试于纽约本校举行（2 月底至 3 月初 Audition Week）",
+      verified: "2026-10-15",
+      cycle: "2027 Entry",
+      offers: {
+        UG: ["piano", "voice", "violin", "viola", "cello", "doublebass"],
+        PG: ["piano", "collab", "voice", "violin", "viola", "cello", "doublebass"]
+      },
+      related: {
+        UG: ["popvoice", "popinst", "songwriting"],
+        PG: ["popvoice", "popinst", "songwriting"]
+      },
+      notOffered: {
+        "UG:collab": "本科不设钢琴伴奏方向，仅研究生开设 MM / PSD in Collaborative Piano。"
+      },
+      deadlines: [{
+        lv: "ALL",
+        mj: ["*"],
+        d: "2026-12-01",
+        p: "网申与预审视频统一截止",
+        pen: "Application & Prescreening Deadline"
+      }]
+    }, {
+      id: "curtis",
+      order: 14,
+      country: "US",
+      abbr: "Curtis",
+      zh: "柯蒂斯音乐学院",
+      en: "Curtis Institute of Music",
+      city_zh: "费城",
+      city_en: "Philadelphia",
+      web: "https://www.curtis.edu",
+      system: "Curtis Application · Acceptd",
+      china: "全部录取学生享全额学费奖学金；通过预审录像后须赴费城本校参加现场复试",
+      verified: "2026-10-15",
+      cycle: "2027 Entry",
+      offers: {
+        UG: ["piano", "voice", "violin", "viola", "cello", "doublebass"],
+        PG: ["piano", "voice", "violin", "viola", "cello", "doublebass"]
+      },
+      notOffered: {
+        "ALL:@pop": "柯蒂斯为纯古典精英表演音乐学院，未开设任何流行、词曲或音乐制作专业。"
+      },
+      deadlines: [{
+        lv: "ALL",
+        mj: ["*"],
+        d: "2026-12-03",
+        p: "网申与预审视频截止",
+        pen: "Application & Prescreening Deadline"
+      }]
+    }, {
+      id: "peabody",
+      order: 15,
+      country: "US",
+      abbr: "Peabody",
+      zh: "约翰霍普金斯皮博迪音乐学院",
+      en: "Peabody Institute of The Johns Hopkins University",
+      city_zh: "巴尔的摩",
+      city_en: "Baltimore",
+      web: "https://peabody.jhu.edu",
+      system: "Peabody JHU Portal · Acceptd",
+      china: "初审提交预审视频 / 作品集，复试于巴尔的摩校区或指定线上安排进行",
+      verified: "2026-10-15",
+      cycle: "2027 Entry",
+      offers: {
+        UG: ["piano", "voice", "violin", "viola", "cello", "doublebass", "production", "musictech"],
+        PG: ["piano", "collab", "voice", "violin", "viola", "cello", "doublebass", "production", "musictech"]
+      },
+      related: {
+        UG: ["popinst", "songwriting"],
+        PG: ["popinst", "songwriting"]
+      },
+      notOffered: {
+        "UG:collab": "本科不设钢琴伴奏方向，仅研究生开设 MM / DMA Ensemble Arts。"
+      },
+      deadlines: [{
+        lv: "ALL",
+        mj: ["*"],
+        d: "2026-12-01",
+        p: "常规申请与预审材料截止",
+        pen: "Regular Decision & Prescreening Deadline"
+      }]
     }],
     records: [{
       id: "rcm-ug-academic",
@@ -5541,6 +5735,268 @@ Leeds Conservatoire does not charge audition fees for any Undergraduate or Postg
       verified: "2026-09-21",
       note: "",
       updated: "2026-10-16"
+    }, {
+      id: "berklee-academic",
+      school: "berklee",
+      country: "US",
+      level: "ALL",
+      majors: ["*"],
+      cat: "academic",
+      order: 1,
+      prog: "Bachelor of Music (BM) · Master of Music (MM) / MA",
+      zh: "- **本科（BM）**：须完成高中阶段学业并提交正式中英文成绩单（国际学历按官方指定认证要求提交，如 ECE / SpanTran 等）；自动纳入伯克利奖学金评估\n- **研究生（MM / MA）**：须持有认可院校颁发的学士学位（音乐或紧密相关专业），提交完整大学成绩单与个人陈述 / 简历",
+      en: "Undergraduate applicants must submit official secondary school transcripts (with credential evaluation for international transcripts as required by Berklee Admissions). Graduate applicants must hold an accredited bachelor's degree in music or a related discipline.",
+      enType: "summary",
+      src: ["https://www.berklee.edu/admissions/undergraduate", "https://www.berklee.edu/admissions/graduate"],
+      verified: "2026-10-15",
+      note: "",
+      updated: "2026-10-15"
+    }, {
+      id: "berklee-english",
+      school: "berklee",
+      country: "US",
+      level: "ALL",
+      majors: ["*"],
+      cat: "english",
+      order: 2,
+      prog: "Undergraduate & Graduate English Proficiency",
+      zh: "- **本科建议达标线**：**IELTS Academic 总分 6.0 或以上**；或 **TOEFL iBT 72 分或以上**；或 Duolingo 110+\n- **研究生建议达标线**：**IELTS Academic 总分 6.5 或以上**；或 **TOEFL iBT 80–100 分**（视波士顿 / 纽约 / 瓦伦西亚具体硕士项目而定）\n- 非英语母语申请人均须在截止日前提交有效语言成绩",
+      en: "Recommended minimums for undergraduate admission: TOEFL iBT 72 or higher, IELTS Academic 6.0 or higher, or Duolingo English Test 110+. Graduate programs typically require IELTS 6.5+ or TOEFL iBT 80–100 depending on campus and major.",
+      enType: "summary",
+      src: ["https://www.berklee.edu/admissions/undergraduate/supporting-materials"],
+      ielts: [{ p: "本科 BM 建议线", pen: "BM Recommended", o: "6.0", m: "5.5" }, { p: "硕士 MM / MA 建议线", pen: "Graduate Recommended", o: "6.5", m: "6.0" }],
+      verified: "2026-10-15",
+      note: "",
+      updated: "2026-10-15"
+    }, {
+      id: "berklee-aud-performance",
+      school: "berklee",
+      country: "US",
+      level: "ALL",
+      majors: ["popvoice", "popinst", "piano", "voice", "violin", "viola", "cello", "doublebass"],
+      cat: "audition",
+      order: 3,
+      prog: "流行演唱 / 现代器乐 / 爵士与古典演奏实时试音与面试",
+      zh: "- **自选准备曲目（Prepared Piece）**：准备 1–2 首最能代表个人艺术风格与技术实力的作品（3–5 分钟，鼓励流行、R&B、Soul、爵士、摇滚、原创或古典曲目；流行演唱可使用无主唱高质量伴奏或自弹自唱）\n- **即兴演奏 / 演唱（Improvisation）**：在标准布鲁斯、爵士或流行和声进行上进行即兴发挥\n- **练耳与节奏模唱（Call & Response）**：旋律、和弦色彩与复杂节奏型听辨模唱\n- **视奏 / 视唱（Sight-Reading）**：现场简短谱例视唱或视奏\n- **英文招生面试（Interview）**：约 15 分钟，围绕音乐成长经历、艺术目标、为何选择伯克利及学习规划展开交流",
+      en: "The Berklee audition and interview consists of: (1) A prepared piece of your choice (3–5 minutes) showcasing your musical strengths; (2) Improvisation over a Blues or standard chord progression; (3) Melodic, harmonic, and rhythmic ear-training exercises; (4) Sight-reading; and (5) A 15-minute admissions interview in English.",
+      enType: "summary",
+      src: ["https://www.berklee.edu/admissions/undergraduate/audition-and-interview"],
+      verified: "2026-10-15",
+      note: "",
+      updated: "2026-10-15"
+    }, {
+      id: "berklee-port-songprod",
+      school: "berklee",
+      country: "US",
+      level: "ALL",
+      majors: ["songwriting", "production", "musictech"],
+      cat: "portfolio",
+      order: 4,
+      prog: "词曲创作 / 音乐制作与工程 (MP&E / EPD) / 音乐科技",
+      zh: "- **本科阶段**：所有本科申请人首先均须以一门主修乐器或声乐完成伯克利标准试音与英文面试（入学后再申报 Songwriting / MP&E / EPD 等专业分流），建议在补充材料中附上 2–3 首个人代表原创词曲或混音制作音频与工程说明\n- **研究生阶段（如纽约 NYC 词曲制作 / 波士顿或瓦伦西亚音乐制作科技硕士）**：须提交 **3 首风格各异的原创作品集或完整制作混音成品**（附创作分工说明、DAW 工程技术阐述及英文视频陈述）并参加专业线上面试",
+      en: "All undergraduate applicants audition on a principal instrument or voice, and may submit optional original compositions or production work. Graduate applicants in Songwriting, Music Production, and Technology must submit a portfolio of original tracks/productions with technical notes plus a faculty interview.",
+      enType: "summary",
+      src: ["https://www.berklee.edu/admissions/graduate"],
+      verified: "2026-10-15",
+      note: "",
+      updated: "2026-10-15"
+    }, {
+      id: "berklee-process",
+      school: "berklee",
+      country: "US",
+      level: "ALL",
+      majors: ["*"],
+      cat: "process",
+      order: 5,
+      prog: "申请批次与奖学金自动评估",
+      zh: "- **本科早申（Early Action）**：11 月 1 日截止（1 月底公布结果）；**常规批次（Regular Action）**：1 月 15 日截止（3 月底公布结果）\n- 所有完成试音与面试的国际申请人均**自动纳入伯克利总统奖学金及成就奖学金（Merit-based Scholarship）评估**，无需单独另填奖学金表",
+      en: "Undergraduate Early Action deadline: November 1; Regular Action deadline: January 15. All auditioning applicants are automatically considered for Berklee merit-based scholarships.",
+      enType: "summary",
+      src: ["https://www.berklee.edu/admissions/undergraduate/deadlines"],
+      verified: "2026-10-15",
+      note: "",
+      updated: "2026-10-15"
+    }, {
+      id: "juilliard-academic",
+      school: "juilliard",
+      country: "US",
+      level: "ALL",
+      majors: ["*"],
+      cat: "academic",
+      order: 1,
+      prog: "Bachelor of Music (BM) · Master of Music (MM)",
+      zh: "- **本科（BM）**：高中毕业学历及完整成绩单，提交英文命题申请文书（Artistic Essay）与艺术简历\n- **硕士（MM）**：认可院校本科学位及正式成绩单，提交个人艺术陈述与两封推荐信（艺术推荐 + 学术/综合推荐）",
+      en: "BM applicants must hold a high school diploma with official transcripts and artistic essays. MM applicants must hold an accredited bachelor's degree, transcripts, resume, and letters of recommendation.",
+      enType: "summary",
+      src: ["https://www.juilliard.edu/music/admissions"],
+      verified: "2026-10-15",
+      note: "",
+      updated: "2026-10-15"
+    }, {
+      id: "juilliard-english",
+      school: "juilliard",
+      country: "US",
+      level: "ALL",
+      majors: ["*"],
+      cat: "english",
+      order: 2,
+      prog: "English Language Requirements (BM & MM)",
+      zh: "- **本科（BM）**：**TOEFL iBT 73 分**（写作不低于 21）或 **IELTS Academic 6.0**\n- **硕士（MM）**：**TOEFL iBT 89 分**（写作不低于 21）或 **IELTS Academic 6.5**\n- 官方语言成绩须在申请规定期限前直寄送达招生办",
+      en: "Undergraduate minimum: TOEFL iBT 73 or IELTS 6.0. Master of Music minimum: TOEFL iBT 89 or IELTS 6.5.",
+      enType: "summary",
+      src: ["https://www.juilliard.edu/arm/music/application/college/english-language-requirements"],
+      ielts: [{ p: "本科 BM", pen: "BM", o: "6.0", m: "5.5" }, { p: "硕士 MM", pen: "MM", o: "6.5", m: "6.0" }],
+      verified: "2026-10-15",
+      note: "",
+      updated: "2026-10-15"
+    }, {
+      id: "juilliard-aud-classical",
+      school: "juilliard",
+      country: "US",
+      level: "ALL",
+      majors: ["@classical"],
+      cat: "audition",
+      order: 3,
+      prog: "预审录像（Prescreening）与纽约现场终审曲目要求",
+      zh: "- **预审与现场两轮制**：绝大多数古典器乐与声乐方向均须在 **12 月 1 日前上传无剪辑一镜到底预审视频（Unedited single-take per movement/work）**，通过预审后于次年 2–3 月赴纽约林肯中心参加现场终审\n- **曲目跨度要求极严**：以钢琴与弦乐为例，通常须完整覆盖巴洛克重要复调（如巴赫平均律/组曲/无伴奏）、完整古典大型奏鸣曲（注意每年官网列出的排除曲号）、浪漫派大型代表作或高难度炫技练习曲，以及一首有分量的 20/21 世纪现当代作品；声乐须含意、法、德、英多语种艺术歌曲与咏叹调\n- 除指定现当代复杂谱例外，独奏曲目普遍要求**全程背谱演奏**",
+      en: "Most classical majors require prescreening video submission by December 1 (unedited single takes), followed by live auditions in New York in February/March for invited applicants. Repertoire must span Baroque, complete Classical sonata/concerto (observing excluded works), Romantic major works/etudes, and 20th/21st-century compositions, performed from memory.",
+      enType: "summary",
+      src: ["https://www.juilliard.edu/music/admissions"],
+      verified: "2026-10-15",
+      note: "",
+      updated: "2026-10-15"
+    }, {
+      id: "nec-english",
+      school: "nec",
+      country: "US",
+      level: "ALL",
+      majors: ["*"],
+      cat: "english",
+      order: 1,
+      prog: "Academic & English Requirements (BM / MM / GD)",
+      zh: "- **本科（BM）**：**IELTS Academic 6.0** 或 **TOEFL iBT 61**\n- **硕士（MM）与研究生文凭（GD）**：**IELTS Academic 6.5** 或 **TOEFL iBT 79**\n- 须提交正式中英文成绩单、艺术简历、曲目总表（Repertoire List）及 2 封推荐信",
+      en: "BM minimum: TOEFL iBT 61 or IELTS 6.0. MM/GD minimum: TOEFL iBT 79 or IELTS 6.5. Official transcripts, repertoire list, artistic resume, and two recommendations required.",
+      enType: "summary",
+      src: ["https://necmusic.edu/admissions"],
+      ielts: [{ p: "本科 BM", pen: "BM", o: "6.0", m: "5.5" }, { p: "硕士 MM / GD", pen: "MM / GD", o: "6.5", m: "6.0" }],
+      verified: "2026-10-15",
+      note: "",
+      updated: "2026-10-15"
+    }, {
+      id: "nec-audition",
+      school: "nec",
+      country: "US",
+      level: "ALL",
+      majors: ["*"],
+      cat: "audition",
+      order: 2,
+      prog: "12 月 1 日预审视频与波士顿复试要求",
+      zh: "- **12 月 1 日前**同步完成网申与预审视频提交（单首/单乐章一镜到底，严禁音频后期修饰）\n- 古典演奏专业须涵盖巴洛克、古典、浪漫及近现代四个时期对比曲目并背谱；当代即兴（CMA）方向侧重个人编曲风格、跨流派即兴能力与现场耳音互动",
+      en: "Application and prescreening recordings due December 1. Classical majors require memorized contrasting works across Baroque, Classical, Romantic, and contemporary eras; CMA applicants demonstrate improvisation and stylistic versatility.",
+      enType: "summary",
+      src: ["https://necmusic.edu/admissions/auditions"],
+      verified: "2026-10-15",
+      note: "",
+      updated: "2026-10-15"
+    }, {
+      id: "msm-english",
+      school: "msm",
+      country: "US",
+      level: "ALL",
+      majors: ["*"],
+      cat: "english",
+      order: 1,
+      prog: "English & Academic Requirements (BM / MM / PSD)",
+      zh: "- **直录语言要求**：**IELTS Academic 总分 6.0** 或 **TOEFL iBT 79 分**（部分博士 DMA / 伴奏方向要求更高）\n- 若专业面试表现优异但语言略差小分，可关注曼哈顿夏季语言衔接项目（Summer English Study）政策\n- 须在 **12 月 1 日前**提交成绩单、个人文书、两封推荐信与预审录像",
+      en: "Direct entry typically requires IELTS Academic 6.0 or TOEFL iBT 79 (higher for DMA and select majors). Application, transcripts, recommendations, and prescreening videos are due December 1.",
+      enType: "summary",
+      src: ["https://www.msmnyc.edu/admissions/international-applicants/"],
+      ielts: [{ p: "BM / MM 常规直录", pen: "BM / MM Direct", o: "6.0", m: "5.5" }],
+      verified: "2026-10-15",
+      note: "",
+      updated: "2026-10-15"
+    }, {
+      id: "msm-audition",
+      school: "msm",
+      country: "US",
+      level: "ALL",
+      majors: ["*"],
+      cat: "audition",
+      order: 2,
+      prog: "预审录像与纽约 Audition Week 终审",
+      zh: "- 预审视频于 **12 月 1 日截止**，每首曲目须独立录制、镜头清晰展现手部与全身演奏姿态，不得剪辑拼接\n- 通过预审后于次年 2 月下旬至 3 月初参加曼哈顿音乐学院 Audition Week 终审及乐理/视唱摸底测试",
+      en: "Prescreening videos must be uploaded by December 1 with unedited single takes clearly showing hands and posture. Invited finalists audition during MSM Audition Week in late February / early March.",
+      enType: "summary",
+      src: ["https://www.msmnyc.edu/admissions/apply/prescreening-and-audition-procedures/"],
+      verified: "2026-10-15",
+      note: "",
+      updated: "2026-10-15"
+    }, {
+      id: "curtis-english",
+      school: "curtis",
+      country: "US",
+      level: "ALL",
+      majors: ["@classical"],
+      cat: "english",
+      order: 1,
+      prog: "全额学费奖学金制 · 学术与语言要求",
+      zh: "- 柯蒂斯音乐学院对所有录取学生提供**全额学费奖学金（Full-Tuition Scholarship）**，录取完全基于艺术水准与培养潜力\n- **本科学位（BM）与硕士（MM）非英语母语要求**：**TOEFL iBT 79 分或 IELTS Academic 6.5**（文凭类 Diploma 视年龄与学位申报情况核对当年官网简章）",
+      en: "Curtis provides full-tuition scholarships to all admitted students based solely on artistic merit. Bachelor and Master of Music degree candidates require TOEFL iBT 79 or IELTS 6.5.",
+      enType: "summary",
+      src: ["https://www.curtis.edu/admissions/"],
+      ielts: [{ p: "BM / MM 学位线", pen: "BM / MM Degree", o: "6.5", m: "6.0" }],
+      verified: "2026-10-15",
+      note: "",
+      updated: "2026-10-15"
+    }, {
+      id: "curtis-audition",
+      school: "curtis",
+      country: "US",
+      level: "ALL",
+      majors: ["@classical"],
+      cat: "audition",
+      order: 2,
+      prog: "预审视频与费城现场多轮复试",
+      zh: "- 网申与预审视频通常在 **12 月初截止**，曲目体量极大（如钢琴、小提琴常需准备完整巴赫大型作品、整套贝多芬/莫扎特奏鸣曲、全套大型协奏曲及多首浪漫派代表作）\n- 通过预审后必须本人亲赴费城参加现场初试与复试（Live Callback），不接受纯线上终审代替",
+      en: "Prescreening recordings are due in early December with extensive full-work repertoire requirements. Invited applicants must audition in person in Philadelphia.",
+      enType: "summary",
+      src: ["https://www.curtis.edu/admissions/audition-information/"],
+      verified: "2026-10-15",
+      note: "",
+      updated: "2026-10-15"
+    }, {
+      id: "peabody-english",
+      school: "peabody",
+      country: "US",
+      level: "ALL",
+      majors: ["*"],
+      cat: "english",
+      order: 1,
+      prog: "Academic & English Proficiency (BM / MM / MA)",
+      zh: "- 隶属约翰霍普金斯大学（Johns Hopkins University），兼具顶尖音乐学院专业训练与常春藤盟校级综合大学学术资源\n- **语言直录线**：**IELTS Academic 总分 6.5** 或 **TOEFL iBT 79 分**\n- 常规网申、两至三封推荐信与预审材料统一于 **12 月 1 日截止**",
+      en: "Part of The Johns Hopkins University. International applicants require IELTS Academic 6.5 or TOEFL iBT 79. Regular decision applications and prescreening media close December 1.",
+      enType: "summary",
+      src: ["https://peabody.jhu.edu/audition-apply/international-applicants/"],
+      ielts: [{ p: "BM / MM / MA 直录", pen: "BM / MM / MA", o: "6.5", m: "6.0" }],
+      verified: "2026-10-15",
+      note: "",
+      updated: "2026-10-15"
+    }, {
+      id: "peabody-audition",
+      school: "peabody",
+      country: "US",
+      level: "ALL",
+      majors: ["@classical", "production", "musictech"],
+      cat: "audition",
+      order: 2,
+      prog: "古典演奏预审 / 音乐科技与录音艺术作品集要求",
+      zh: "- **古典器乐与声乐**：12 月 1 日前上传无剪辑预审视频（涵盖巴洛克、古典完整奏鸣曲/协奏曲乐章、浪漫与现当代作品），入围后参加 2 月复试\n- **Computer Music / Recording Arts & Sciences（音乐制作科技与录音工程）**：须提交 **3–4 件代表性电子音乐创作、声音设计或多轨混音工程作品集**（附详细技术制作报告）并参加系主任技术面试，本科录音工程方向还需兼具一项器乐/声乐试音能力",
+      en: "Classical performance majors upload unedited prescreening videos by December 1. Computer Music and Recording Arts applicants submit 3–4 original compositions/engineering portfolios with technical documentation plus a faculty interview.",
+      enType: "summary",
+      src: ["https://peabody.jhu.edu/audition-apply/audition-requirements/"],
+      verified: "2026-10-15",
+      note: "",
+      updated: "2026-10-15"
     }]
   }
 };

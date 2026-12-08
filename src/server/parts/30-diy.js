@@ -79,22 +79,52 @@ var Ht = ["CREATE TABLE IF NOT EXISTS diy_accounts (id TEXT PRIMARY KEY, phone T
   },
   xn = t => typeof Ln === "function" ? Ln(t) : ((String(t || "").match(/[A-Za-z0-9À-ÖØ-öø-ÿ]+(?:['’-][A-Za-z0-9À-ÖØ-öø-ÿ]+)*/g) || []).length + (String(t || "").match(/[㐀-鿿豈-﫿぀-ヿ가-힯]/g) || []).length),
   et = (t, e) => `${Kt}=${t}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${e}`;
+var fqDiyDefaultMajorSchools = {
+  popvoice: ["berklee", "leeds", "rncm", "trinity", "guildhall", "rbc"],
+  popinst: ["berklee", "leeds", "rncm", "trinity", "guildhall", "rbc"],
+  songwriting: ["berklee", "leeds", "rncm", "guildhall", "trinity", "msm"],
+  production: ["berklee", "peabody", "leeds", "rbc", "guildhall", "rncm"],
+  musictech: ["berklee", "peabody", "leeds", "rbc", "guildhall", "rwcmd"],
+  piano: ["juilliard", "rcm", "ram", "curtis", "nec", "msm", "guildhall", "rncm"],
+  voice: ["juilliard", "rcm", "ram", "curtis", "msm", "nec", "guildhall", "rncm"],
+  collab: ["juilliard", "rcm", "ram", "nec", "msm", "peabody", "guildhall", "rncm"],
+  violin: ["juilliard", "curtis", "rcm", "ram", "nec", "msm", "peabody", "guildhall"],
+  viola: ["juilliard", "curtis", "rcm", "ram", "nec", "msm", "peabody", "guildhall"],
+  cello: ["juilliard", "curtis", "rcm", "ram", "nec", "msm", "peabody", "guildhall"],
+  doublebass: ["juilliard", "curtis", "rcm", "ram", "nec", "msm", "peabody", "guildhall"]
+};
 function Gn(t) {
   return {
+    quotaModelVersion: 2,
     qr: "",
+    advisorWechat: "",
     shopUrl: "",
     shopLabel: "",
-    freeSchools: (t?.schools || []).slice().sort((i, n) => (i.order || 0) - (n.order || 0)).slice(0, 3).map(i => i.id),
+    freeSchools: [],
     freeTemplates: ["dt-ps", "dt-ref", "dt-submit"],
-    freeSchoolQuota: 15,
+    freeSchoolQuota: 3,
+    starterSchoolQuota: 5,
+    proSchoolQuota: 8,
+    escortSchoolQuota: 0,
+    majorSchools: Object.assign({}, fqDiyDefaultMajorSchools),
     openRegister: !0,
     serviceTitle: "\u67AB\u7434\u82F1\u7F8E\u97F3\u4E50\u7559\u5B66\u7533\u8BF7\u670D\u52A1",
     serviceText: "\u4E13\u5C5E\u987E\u95EE + \u6587\u4E66\u8001\u5E08\u5168\u7A0B\u966A\u8DD1\uFF1A\u9009\u6821\u5B9A\u4F4D\u3001\u6587\u4E66\u9010\u7A3F\u4FEE\u6539\u3001\u66F2\u76EE\u4E0E\u5F55\u50CF\u6307\u5BFC\u3001\u9762\u8BD5\u8F85\u5BFC\u3002"
   };
 }
 async function nt(t, e) {
-  let i = await t.DB.prepare("SELECT value FROM meta WHERE key = 'diy:config'").first();
-  return Object.assign(Gn(e), i ? JSON.parse(i.value) : {});
+  let i = await t.DB.prepare("SELECT value FROM meta WHERE key = 'diy:config'").first(),
+    n = Gn(e);
+  if (!i || !i.value) return n;
+  let o = JSON.parse(i.value),
+    r = Object.assign({}, n, o);
+  r.majorSchools = Object.assign({}, fqDiyDefaultMajorSchools, o.majorSchools && typeof o.majorSchools === "object" && !Array.isArray(o.majorSchools) ? o.majorSchools : {});
+  if (!o.quotaModelVersion) {
+    if (Number(o.freeSchoolQuota) === 15 || o.freeSchoolQuota === undefined) r.freeSchoolQuota = 3;
+    let s = (e?.schools || []).slice().sort((a, d) => (a.order || 0) - (d.order || 0)).slice(0, 3).map(a => a.id);
+    if (Array.isArray(o.freeSchools) && o.freeSchools.length === 3 && o.freeSchools.every((a, d) => a === s[d])) r.freeSchools = [];
+  }
+  return r;
 }
 var tt = (t, e) => {
   try {
@@ -115,8 +145,12 @@ function it(t) {
     majorId: e.majorId || "",
     season: e.season || "",
     currentSchool: e.currentSchool || "",
+    grade: e.grade || "",
     countries: e.countries || "",
     lang: e.lang || "",
+    wechat: e.wechat || "",
+    wechatAdded: !!e.wechatAdded,
+    budgetNote: e.budgetNote || "",
     onboarding: e.onboarding && typeof e.onboarding === "object" && !Array.isArray(e.onboarding) ? e.onboarding : null,
     grants: Object.assign({
       schools: [],
@@ -189,6 +223,7 @@ async function Vt(t, e, i, n, o) {
         level: ["UG", "PG"].includes(S.level) ? S.level : "PG",
         majorId: k.includes(S.majorId) ? S.majorId : k[0] || "",
         season: U(S.season, 30),
+        wechat: U(S.wechat, 60),
         onboarding: { step: 1, appId: "", skipped: !1, dismissed: !1, tasksDone: !1, aiDone: !1, completedAt: "" }
       },
       P = await H(S.password),
@@ -252,7 +287,7 @@ async function Vt(t, e, i, n, o) {
   if (f === "/bootstrap" && n === "GET") {
     const l=(u?.schools||[]).map(school=>{
       if(qt(c,y,school.id)) {const result={...school,open:true};delete result.recordCount;return result;}
-      return {id:school.id,abbr:school.abbr,en:school.en,zh:school.zh,country:school.country,order:school.order,recordCount:school.recordCount,open:false};
+      return {id:school.id,abbr:school.abbr,en:school.en,zh:school.zh,country:school.country,city_zh:school.city_zh,system:school.system,majors:school.majors,levels:school.levels,order:school.order,offers:school.offers,related:school.related,notOffered:school.notOffered,recordCount:school.recordCount,open:false};
     });
     const v=[];
     let T = (await e.DB.prepare("SELECT tbl, data FROM diy_records WHERE acct = ?").bind(y.id).all()).results,
@@ -266,12 +301,17 @@ async function Vt(t, e, i, n, o) {
       lockedTemplates: ce.length - S.length,
       config: {
         qr: c.qr,
+        advisorWechat: U(c.advisorWechat, 60),
         shopUrl: Ft(c.shopUrl),
         shopLabel: U(c.shopLabel, 40),
         serviceTitle: c.serviceTitle,
         serviceText: c.serviceText,
         freeSchools: c.freeSchools,
-        freeSchoolQuota: Math.min(30, Math.max(1, Number(c.freeSchoolQuota) || 15)),
+        freeSchoolQuota: Math.min(100, Math.max(1, Number(c.freeSchoolQuota) || 3)),
+        starterSchoolQuota: Math.min(100, Math.max(1, Number(c.starterSchoolQuota) || 5)),
+        proSchoolQuota: Math.min(100, Math.max(1, Number(c.proSchoolQuota) || 8)),
+        escortSchoolQuota: Math.max(0, Math.min(500, Math.floor(Number(c.escortSchoolQuota) || 0))),
+        majorSchools: c.majorSchools || fqDiyDefaultMajorSchools,
         freeTemplates: c.freeTemplates.filter(E => S.some(m => m.id === E))
       },
       reqdb: {
@@ -304,13 +344,16 @@ async function fqDiyLegacyAdmin(t, e, i, n, o, r) {
     let c = await d(t),
       h = await nt(e, f),
       y = new Set((f?.schools || []).map(l => l.id)),
-      w = new Set(ce.map(l => l.id));
+      w = new Set(ce.map(l => l.id)),
+      mIds = new Set((f?.taxonomy?.majors || []).map(l => l.id));
+    h.quotaModelVersion = 2;
     if ("qr" in c) {
       let l = String(c.qr || "");
       if (l && !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(l)) throw new a(400, "\u4E8C\u7EF4\u7801\u56FE\u7247\u683C\u5F0F\u4E0D\u5BF9");
       if (l.length > 6e5) throw new a(400, "\u4E8C\u7EF4\u7801\u56FE\u7247\u8BF7\u5C0F\u4E8E 400 KB");
       h.qr = l;
     }
+    if ("advisorWechat" in c) h.advisorWechat = U(c.advisorWechat, 60);
     if ("shopUrl" in c) {
       let l = String(c.shopUrl || "").trim();
       if (l) {
@@ -320,7 +363,25 @@ async function fqDiyLegacyAdmin(t, e, i, n, o, r) {
     }
     if ("shopLabel" in c) h.shopLabel = U(c.shopLabel, 40);
     if ("freeSchoolQuota" in c && c.freeSchoolQuota !== "" && c.freeSchoolQuota !== null && c.freeSchoolQuota !== undefined) {
-      h.freeSchoolQuota = fqDiyInt(Number(c.freeSchoolQuota), 1, 30, 15);
+      h.freeSchoolQuota = fqDiyInt(Number(c.freeSchoolQuota), 1, 100, 3);
+    }
+    if ("starterSchoolQuota" in c && c.starterSchoolQuota !== "" && c.starterSchoolQuota !== null && c.starterSchoolQuota !== undefined) {
+      h.starterSchoolQuota = fqDiyInt(Number(c.starterSchoolQuota), 1, 100, 5);
+    }
+    if ("proSchoolQuota" in c && c.proSchoolQuota !== "" && c.proSchoolQuota !== null && c.proSchoolQuota !== undefined) {
+      h.proSchoolQuota = fqDiyInt(Number(c.proSchoolQuota), 1, 100, 8);
+    }
+    if ("escortSchoolQuota" in c && c.escortSchoolQuota !== "" && c.escortSchoolQuota !== null && c.escortSchoolQuota !== undefined) {
+      h.escortSchoolQuota = fqDiyInt(Number(c.escortSchoolQuota), 0, 500, 0);
+    }
+    if ("majorSchools" in c && c.majorSchools && typeof c.majorSchools === "object" && !Array.isArray(c.majorSchools)) {
+      let nextMaj = Object.assign({}, h.majorSchools || fqDiyDefaultMajorSchools);
+      for (let [mk, arr] of Object.entries(c.majorSchools)) {
+        if ((mIds.size === 0 || mIds.has(mk)) && Array.isArray(arr)) {
+          nextMaj[mk] = [...new Set(arr.filter(sid => typeof sid === "string" && y.has(sid)))].slice(0, 20);
+        }
+      }
+      h.majorSchools = nextMaj;
     }
     return Array.isArray(c.freeSchools) && (h.freeSchools = c.freeSchools.filter(l => y.has(l))), Array.isArray(c.freeTemplates) && (h.freeTemplates = c.freeTemplates.filter(l => w.has(l))), "openRegister" in c && (h.openRegister = !!c.openRegister), "serviceTitle" in c && (h.serviceTitle = U(c.serviceTitle, 60) || "\u67AB\u7434\u82F1\u7F8E\u97F3\u4E50\u7559\u5B66\u7533\u8BF7\u670D\u52A1"), "serviceText" in c && (h.serviceText = U(c.serviceText, 300)), await e.DB.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('diy:config', ?)").bind(JSON.stringify(h)).run(), await p(e, o.id, "diy-config"), s({
       ok: !0,
@@ -361,8 +422,12 @@ function fqDiyEntitlements(cfg,acct,nowMs=Date.now()) {
   const unlockedSchoolIds=[...new Set(ids.filter(id=>typeof id==='string'&&Dn.test(id)))];
   const daysLeft=rank>0&&Number.isFinite(exp)?Math.max(0,Math.ceil((exp-nowMs)/fqDiyDayMs)):null;
   const addon=value=>Number.isSafeInteger(value)&&value>0?Math.min(value,100000):0;
+  const clampQ=(val,fb)=>{const n=Number(val);return Number.isFinite(n)&&n>=1?Math.min(100,Math.floor(n)):fb;};
+  const escortQ=Number(cfg.escortSchoolQuota)||0;
+  const allSchools=!expired&&(grants.all===true||legacy||(effective===3&&escortQ<=0));
+  const schoolQuota=allSchools?9999:effective===3?Math.min(500,Math.max(1,Math.floor(escortQ))):effective===2?clampQ(cfg.proSchoolQuota,8):effective===1?clampQ(cfg.starterSchoolQuota,5):clampQ(cfg.freeSchoolQuota,3);
   return {plan,planEffective:expired?'expired':legacy?'pro_899':plan,expiresAt:Number.isFinite(exp)?new Date(exp).toISOString():null,daysLeft,renewingWindow:daysLeft>0&&daysLeft<=30,expired,readOnly:expired,
-    cycleKey:typeof grants.cycle_key==='string'&&grants.cycle_key?grants.cycle_key:'free',appLimit:paid||expired?30:3,schoolQuota:paid?9999:Math.min(30,Math.max(1,Number(cfg.freeSchoolQuota)||15)),allSchools:paid,allTemplates:paid,multiSubmission:paid,
+    cycleKey:typeof grants.cycle_key==='string'&&grants.cycle_key?grants.cycle_key:'free',appLimit:paid||expired?30:3,schoolQuota,allSchools,allTemplates:paid,multiSubmission:paid,
     hasRepertoire:effective>=2,hasRecommenders:effective>=2,hasEssayVersions:effective>=2,cleanPdf:paid||(!expired&&grants.report===true),hasVoucher:effective===3,
     aiFlashLimit:expired?0:([2,15,80,200][effective]+addon(grants.addon_ai_flash)),aiProLimit:expired?0:([0,0,20,60][effective]+addon(grants.addon_ai_pro)),unlockedSchoolIds,voucherState:grants.voucher_state||null,deductionCredit:grants.deduction_credit||null};
 }
@@ -444,7 +509,7 @@ async function fqDiyMemberRoute(request,env,path,method,acct,cfg,head,o) {
     await fqDiyRate(env,'diyexport|'+acct.id,10);
     const data=await fqDiyData(env,acct.id),event=fqDiyAudit(env,'diy:'+acct.id,'export',acct.id);
     await env.DB.batch([event.statement,env.DB.prepare("INSERT INTO audit(at,user_id,action,tbl,rec_id,detail) VALUES(?,?,'diy-export','diy',?,'')").bind(event.value.at,'diy:'+acct.id,acct.id)]);
-    const account=Object.fromEntries(['id','name','level','majorId','season','currentSchool','countries','lang','entitlements'].map(key=>[key,acct[key]]));account.phone=fqDiyMask(acct.phone);
+    const account=Object.fromEntries(['id','name','level','majorId','season','currentSchool','grade','countries','lang','wechat','wechatAdded','budgetNote','entitlements'].map(key=>[key,acct[key]]));account.phone=fqDiyMask(acct.phone);
     return o.json({format:'fq-diy-backup-v2',exportedAt:_e(),account,data},200,{'Content-Disposition':'attachment; filename="diy-backup.json"'});
   }
   const schoolMatch=path.match(/^\/reqdb\/school\/([A-Za-z0-9_-]+)$/);
@@ -474,7 +539,7 @@ async function fqDiyMemberRoute(request,env,path,method,acct,cfg,head,o) {
       const row=await fqDiyRaw(env,acct.id),fresh=fqDiyEntitlements(cfg,it(row));
       if(fresh.readOnly)throw new I(403,'会员已到期，当前只读',{expired:true});
       if(fresh.unlockedSchoolIds.includes(id))return o.json({ok:true,unlockedSchoolIds:fresh.unlockedSchoolIds,records:await fqDiyWatermark(env,o,id,acct)});
-      if(fresh.unlockedSchoolIds.length>=fresh.schoolQuota)throw new I(403,`免费版最多解锁 ${fresh.schoolQuota} 所院校要求详查，升级启航版 ¥599 即可解锁整座院校库`);
+      if(!fresh.allSchools&&fresh.unlockedSchoolIds.length>=fresh.schoolQuota)throw new I(403,fresh.planEffective==='free'?`免费体验版最多自选解锁 ${fresh.schoolQuota} 所院校要求，升级启航版（${Number(cfg.starterSchoolQuota)||5} 所）、进阶版（${Number(cfg.proSchoolQuota)||8} 所）或护航版（全库不限）即可继续解锁`:fresh.planEffective==='starter_599'?`当前启航版最多解锁 ${fresh.schoolQuota} 所院校要求，升级进阶版（${Number(cfg.proSchoolQuota)||8} 所）或护航版（全库不限）即可继续解锁`:`当前套餐最多解锁 ${fresh.schoolQuota} 所院校要求，升级护航版即可解锁整座院校库`);
       const ids=[...fresh.unlockedSchoolIds,id];
       try{await fqDiyTxn(env,row,{grants:{unlocked_school_ids:ids}},'diy:'+acct.id,'school-unlock',{schoolId:id});}catch(error){if(error.status===409&&attempt<2)continue;throw error;}
       return o.json({ok:true,unlockedSchoolIds:ids,records:await fqDiyWatermark(env,o,id,acct)});
@@ -485,7 +550,7 @@ async function fqDiyMemberRoute(request,env,path,method,acct,cfg,head,o) {
     if(!current.hasVoucher||current.readOnly)throw new I(403,'当前套餐没有可用专家体检券');
     if(g.voucher_state?.status!=='available')throw new I(409,'该订单的专家体检券已预约或已核销');
     if(!['repertoire_schools','essay'].includes(body.choice))throw new I(400,'体检类型无效');
-    const requests=tt(row.requests,[]);if(requests.length>=100)throw new I(409,'请求数量已达上限，请联系主管');
+    const requests=tt(row.requests,[]);if(requests.length>=100)throw new I(409,'预约登记已达上限，请直接联系枫琴顾问');
     const voucher={...g.voucher_state,status:'booked',choice:body.choice,note:U(body.note,1000),bookedAt:_e()};
     requests.push({id:'req-'+crypto.randomUUID(),kind:'voucher',orderId:voucher.orderId,choice:body.choice,note:voucher.note,at:_e(),done:false});
     const saved=await fqDiyTxn(env,row,{grants:{voucher_state:voucher},requests},'diy:'+acct.id,'voucher-book',{orderId:voucher.orderId});
@@ -498,7 +563,8 @@ async function fqDiyMemberRoute(request,env,path,method,acct,cfg,head,o) {
       if(fqDiyEntitlements(cfg,fresh).readOnly)throw new I(403,'会员已到期，当前只读',{expired:true});
       const name=Object.hasOwn(body,'name')?U(body.name,40):fresh.name;if(!name)throw new I(400,'请填写姓名');
       profile.level=['UG','PG'].includes(body.level)?body.level:fresh.level;profile.majorId=(head?.taxonomy?.majors||[]).some(major=>major.id===body.majorId)?body.majorId:fresh.majorId;
-      for(const [key,max] of [['season',30],['currentSchool',120],['countries',80],['lang',2000]])if(Object.hasOwn(body,key))profile[key]=U(body[key],max);
+      for(const [key,max] of [['season',30],['currentSchool',120],['grade',60],['countries',80],['lang',2000],['wechat',60],['budgetNote',300]])if(Object.hasOwn(body,key))profile[key]=U(body[key],max);
+      if(Object.hasOwn(body,'wechatAdded'))profile.wechatAdded=!!body.wechatAdded;
       if(Object.hasOwn(body,'onboarding')){
         if(body.onboarding===null){delete profile.onboarding;}
         else{
@@ -528,12 +594,15 @@ async function fqDiyMemberRoute(request,env,path,method,acct,cfg,head,o) {
     return o.json({ok:true},200,{'Set-Cookie':et('',0)});
   }
   if(path==='/request'&&method==='POST'){
-    const body=fqDiyObject(await o.body(request)),row=await fqDiyRaw(env,acct.id),requests=tt(row.requests,[]),kind=Nn.includes(body.kind)?body.kind:'library',ref=kind==='school'?((head?.schools||[]).some(school=>school.id===body.ref)?body.ref:''):U(body.ref,40);
-    if(!requests.some(item=>!item.done&&item.kind===kind&&item.ref===ref)){
-      if(requests.length>=100)throw new I(409,'请求数量已达上限');requests.push({id:'req-'+crypto.randomUUID(),kind,ref,at:_e(),done:false});
-      await fqDiyTxn(env,row,{requests},'diy:'+acct.id,'request',{kind});
+    const body=fqDiyObject(await o.body(request));
+    for(let attempt=0;attempt<3;attempt++){
+      const row=await fqDiyRaw(env,acct.id),requests=tt(row.requests,[]),kind=Nn.includes(body.kind)?body.kind:'library',ref=kind==='school'?((head?.schools||[]).some(school=>school.id===body.ref)?body.ref:''):U(body.ref,40);
+      if(!requests.some(item=>!item.done&&item.kind===kind&&item.ref===ref)){
+        if(requests.length>=100)throw new I(409,'预约登记已达上限，请直接联系枫琴顾问');requests.push({id:'req-'+crypto.randomUUID(),kind,ref,at:_e(),done:false});
+        try{await fqDiyTxn(env,row,{requests},'diy:'+acct.id,'request',{kind});}catch(error){if(error.status===409&&attempt<2)continue;throw error;}
+      }
+      return o.json({ok:true,requests});
     }
-    return o.json({ok:true,requests});
   }
   const recordMatch=path.match(/^\/t\/([A-Za-z]+)\/([A-Za-z0-9_-]+)$/);
   if(recordMatch)return fqDiyRecord(request,env,acct,cfg,head,recordMatch[1],recordMatch[2],method,o);
@@ -584,8 +653,8 @@ function fqDiyValidate(table,body,ent,cfg,head,acct,id){
     if(['id','acct','text'].includes(key))continue;
     if(typeof value==='string')result[key]=U(value,({name:table==='recommenders'?80:120,title:table==='tasks'?200:table==='repertoire'?200:120,composer:120,duration:40,round:80,wordLimit:120,note:500,customReqNote:4000,brief:4000,link:2000,customReqUrl:2000,bio:4000})[key]||500);
   }
-  const required={apps:'',tasks:'title',docs:'title',mats:'title',repertoire:'composer title',recommenders:'name',versions:'documentId',refRequests:'recommenderId'}[table]||'';
-  for(const key of required.split(' ').filter(Boolean))if(typeof result[key]!=='string'||!result[key].trim())throw new I(400,'请填写'+key);
+  const required={apps:'',tasks:'title',docs:'title',mats:'title',repertoire:'composer title',recommenders:'name',versions:'documentId',refRequests:'recommenderId'}[table]||'',fieldZh={title:'标题',composer:'作曲家',name:'姓名',documentId:'关联文书',recommenderId:'推荐人'};
+  for(const key of required.split(' ').filter(Boolean))if(typeof result[key]!=='string'||!result[key].trim())throw new I(400,'请填写'+(fieldZh[key]||'必填项'));
   if(['rounds','repertoire'].includes(table)&&!ent.hasRepertoire||['recommenders','refRequests'].includes(table)&&!ent.hasRecommenders||table==='versions'&&!ent.hasEssayVersions||table==='docs'&&result.parentDocumentId&&!ent.hasEssayVersions)throw new I(403,'请升级进阶版以使用此功能');
   if(table==='apps'){
     if(result.schoolId&&(!(head?.schools||[]).some(s=>s.id===result.schoolId)||!qt(cfg,acct,result.schoolId)))throw new I(403,'该院校尚未开通');

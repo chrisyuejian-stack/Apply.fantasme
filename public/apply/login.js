@@ -10,7 +10,7 @@
   const call = async (path, body) => {
     const res = await fetch('/api' + path, { method: body ? 'POST' : 'GET', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-FQ': '1' }, body: body ? JSON.stringify(body) : undefined });
     let data = {}; try { data = await res.json(); } catch (e) { }
-    if (!res.ok) { const err = new Error(data.error || ('请求失败（' + res.status + '）')); err.status = res.status; throw err; }
+    if (!res.ok) { const err = new Error(data.error || '网络或服务暂时繁忙，请稍后再试'); err.status = res.status; throw err; }
     return data;
   };
   const msg = (id, text, ok) => { const m = $(id); m.textContent = text; m.className = 'msg ' + (ok ? 'ok' : 'err'); };
@@ -84,15 +84,16 @@
     if (!$('ra').checked) return msg('regMsg', '请先阅读并同意用户协议与隐私政策');
     const b = e.target.querySelector('button[type=submit]'); b.disabled = true;
     try {
-      const phone = $('rp').value.trim();
-      const res = await call('/diy/register', { phone, name: $('rn').value.trim(), password: $('rw').value, level: $('rl').value, season: $('rs').value.trim(), majorId: $('rm').value, agree: true, autoLogin: true });
+      const phone = $('rp').value.trim(), rawWc = ($('rwc') ? $('rwc').value.trim() : '');
+      const wechat = /^同手机/.test(rawWc) ? phone : rawWc;
+      const res = await call('/diy/register', { phone, name: $('rn').value.trim(), wechat, password: $('rw').value, level: $('rl').value, season: $('rs').value.trim(), majorId: $('rm').value, agree: true, autoLogin: true });
       if (res && res.autoLogin) {
-        msg('regMsg', '注册成功！正在为你开启「首校 5 步实操向导」…', true);
+        msg('regMsg', '✓ 注册成功！正在为你开启首校建档向导…', true);
         enterApp('#/onboarding');
         return;
       }
       e.target.reset(); tab('login'); $('u').value = phone; $('p').focus();
-      msg('loginMsg', '注册成功，请用手机号和密码登录', true);
+      msg('loginMsg', '✓ 注册成功，请使用手机号和密码登录', true);
     } catch (err) { msg('regMsg', err.message); }
     finally { b.disabled = false; }
   });

@@ -427,12 +427,14 @@ test('功能与数据一致性全面测试（本地 HTTPS + Worker 隔离环境�
         assert.equal(diyBoot.status, 200);
         const acctId = diyBoot.data.me.id;
 
-        // 未授权院校不可添加，示范院校可添加
-        const freeSchool = diyBoot.data.config.freeSchools[0];
-        const lockedSchool = diyBoot.data.reqdb.schools.find(s => !s.open)?.id;
-        assert.ok(freeSchool && lockedSchool);
+        // 默认 0 所预赠，未解锁院校不可添加；自选解锁首校后可添加
+        assert.deepEqual(diyBoot.data.config.freeSchools, []);
+        const [firstSchool, lockedSchool] = diyBoot.data.reqdb.schools.map(s => s.id);
+        assert.ok(firstSchool && lockedSchool);
+        assert.equal((await h.call('/api/diy/t/apps/dapp-ok', { method: 'PUT', cookie: diyCookie, body: { schoolId: firstSchool, program: 'Piano', deadline: '2026-12-01' } })).status, 403);
+        assert.equal((await h.call('/api/diy/reqdb/unlock', { method: 'POST', cookie: diyCookie, body: { schoolId: firstSchool } })).status, 200);
         assert.equal((await h.call('/api/diy/t/apps/dapp-lock', { method: 'PUT', cookie: diyCookie, body: { schoolId: lockedSchool, program: 'Piano' } })).status, 403);
-        assert.equal((await h.call('/api/diy/t/apps/dapp-ok', { method: 'PUT', cookie: diyCookie, body: { schoolId: freeSchool, program: 'Piano', deadline: '2026-12-01' } })).status, 200);
+        assert.equal((await h.call('/api/diy/t/apps/dapp-ok', { method: 'PUT', cookie: diyCookie, body: { schoolId: firstSchool, program: 'Piano', deadline: '2026-12-01' } })).status, 200);
 
         // 主管授权全部院校后可添加原锁定院校
         assert.equal((await h.call(`/api/diy-admin/accounts/${acctId}/grants`, { method: 'PUT', cookie: sup, body: { grants: { all: true, report: true, schools: [], templates: [] } } })).status, 200);

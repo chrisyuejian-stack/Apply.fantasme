@@ -288,7 +288,9 @@ test('DIY 2.1 新手首校向导、原子注册自动登录、店铺链接配置
       for (const symbol of [
         'diyOnboardingPage',
         'diyOpenPaywall',
-        'diyPaywallSpecs',
+        'diyGetPaywallSpec',
+        'diyRecommendSchools',
+        'diyTierQuotas',
         'diyWmLogo',
         'fq-wm-logo',
         'fq-grad-plum',
@@ -300,10 +302,10 @@ test('DIY 2.1 新手首校向导、原子注册自动登录、店铺链接配置
         'diyObStep3Form',
         'diyShopBtn',
       ]) {
-        assert.ok(appJs.includes(symbol), `Built app.js must include DIY 2.1 symbol: ${symbol}`);
+        assert.ok(appJs.includes(symbol), `Built app.js must include DIY 2.2 symbol: ${symbol}`);
       }
       // Verify Step 3 escapes custom school system field and diySaveOnboarding serializes onto sa queue
-      assert.ok(appJs.includes('a(firstApp.system || "学校网申")'), 'Step 3 must HTML-escape firstApp.system');
+      assert.ok(appJs.includes('a(firstApp.system || "学校官网网申")'), 'Step 3 must HTML-escape firstApp.system');
       assert.ok(appJs.includes('sa.then(() => ge.call("POST", "/diy/profile"'), 'diySaveOnboarding must serialize onto sa queue');
     } finally {
       h.db.close();
@@ -358,6 +360,282 @@ test('DIY 2.1 新手首校向导、原子注册自动登录、店铺链接配置
       assert.equal(boot.data.me.onboarding.step, 3);
       assert.equal(boot.data.me.onboarding.appId, 'dapp_race_1');
     } finally {
+      h.db.close();
+    }
+  });
+
+  await t.test('6. DIY 2.2 线索深度收集与微信添加漏斗：wechat/wechatAdded/grade/budgetNote 持久化、主管 advisorWechat 与导出脱敏', async () => {
+    const { h, sup } = await setupDiy21Env();
+    try {
+      const cfgSave = await h.call('/api/diy-admin/config', {
+        method: 'PUT',
+        cookie: sup,
+        body: {
+          advisorWechat: 'Fantasme_Music_01',
+        },
+      });
+      assert.equal(cfgSave.status, 200);
+      assert.equal(cfgSave.data.config.advisorWechat, 'Fantasme_Music_01');
+
+      const reg = await h.call('/api/diy/register', {
+        method: 'POST',
+        body: {
+          phone: '13900006666',
+          wechat: 'pop_singer_wx',
+          name: '林伯克',
+          password: 'DiyPassword2026',
+          level: 'UG',
+          majorId: 'popvoice',
+          season: '2027 Fall',
+          agree: true,
+          autoLogin: true,
+        },
+      });
+      assert.equal(reg.status, 200);
+      const diyCookie = extractCookie(reg.headers, '__Host-fq_diy');
+
+      const prof = await h.call('/api/diy/profile', {
+        method: 'POST',
+        cookie: diyCookie,
+        body: {
+          wechat: '13900006666',
+          wechatAdded: true,
+          grade: '高二在读',
+          budgetNote: '希望评估伯克利流行演唱奖学金与作品集曲风搭配',
+          countries: '美国, 英国',
+          lang: 'Duolingo 115 / IELTS 6.0',
+        },
+      });
+      assert.equal(prof.status, 200);
+      assert.equal(prof.data.me.wechat, '13900006666');
+      assert.equal(prof.data.me.wechatAdded, true);
+      assert.equal(prof.data.me.grade, '高二在读');
+      assert.equal(prof.data.me.budgetNote, '希望评估伯克利流行演唱奖学金与作品集曲风搭配');
+
+      const boot = await h.call('/api/diy/bootstrap', { cookie: diyCookie });
+      assert.equal(boot.data.config.advisorWechat, 'Fantasme_Music_01');
+      assert.equal(boot.data.me.wechat, '13900006666');
+      assert.equal(boot.data.me.wechatAdded, true);
+
+      // Supervisor DIY admin state sees full lead capture fields
+      const adminState = await h.call('/api/diy-admin/state', { cookie: sup });
+      const acctRow = adminState.data.accounts.find(a => a.phone === '13900006666');
+      assert.ok(acctRow);
+      assert.equal(acctRow.wechat, '13900006666');
+      assert.equal(acctRow.wechatAdded, true);
+      assert.equal(acctRow.grade, '高二在读');
+      assert.equal(acctRow.budgetNote, '希望评估伯克利流行演唱奖学金与作品集曲风搭配');
+
+      // Student backup export includes lead fields while masking phone
+      const exp = await h.call('/api/diy/export', { cookie: diyCookie });
+      assert.equal(exp.status, 200);
+      assert.ok(exp.data.account.phone.includes('****'));
+      assert.equal(exp.data.account.wechat, '13900006666');
+      assert.equal(exp.data.account.wechatAdded, true);
+      assert.equal(exp.data.account.grade, '高二在读');
+    } finally {
+      h.db.close();
+    }
+  });
+
+  await t.test('7. DIY 2.2 15所英美音乐名校（含伯克利/茱莉亚）、旧库无损增量补齐、专业推荐配置与 3/5/8/全库四档阶梯', async () => {
+    const { h, sup } = await setupDiy21Env();
+    try {
+      const reg = await h.call('/api/diy/register', {
+        method: 'POST',
+        body: {
+          phone: '13900007777',
+          name: '流行演唱学员',
+          password: 'DiyPassword2026',
+          level: 'UG',
+          majorId: 'popvoice',
+          season: '2027 Fall',
+          agree: true,
+          autoLogin: true,
+        },
+      });
+      const diyCookie = extractCookie(reg.headers, '__Host-fq_diy');
+      const boot1 = await h.call('/api/diy/bootstrap', { cookie: diyCookie });
+      assert.equal(boot1.status, 200);
+
+      const schoolIds = boot1.data.reqdb.schools.map(s => s.id);
+      assert.equal(schoolIds.length, 15, 'Built-in reqdb must provide 15 UK + US conservatories');
+      for (const usId of ['berklee', 'juilliard', 'nec', 'msm', 'curtis', 'peabody']) {
+        assert.ok(schoolIds.includes(usId), `Built-in reqdb must include US conservatory: ${usId}`);
+      }
+      const berkleeMeta = boot1.data.reqdb.schools.find(s => s.id === 'berklee');
+      assert.equal(berkleeMeta.country, 'US');
+      assert.ok(Array.isArray(berkleeMeta.offers?.UG) && berkleeMeta.offers.UG.includes('popvoice'));
+      assert.equal(boot1.data.config.majorSchools.popvoice[0], 'berklee', 'Berklee must be #1 recommended school for popvoice');
+
+      // Simulate an existing production 9-school fantasme-reqdb head and verify additive sync restores the 6 US schools without clobbering existing schools
+      const headRow = JSON.parse(h.db.raw.prepare("SELECT value FROM meta WHERE key='reqdb:head'").get().value);
+      const legacyHead = {
+        ...headRow,
+        format: 'fantasme-reqdb',
+        schools: headRow.schools.filter(s => !['berklee', 'juilliard', 'nec', 'msm', 'curtis', 'peabody'].includes(s.id)),
+      };
+      assert.equal(legacyHead.schools.length, 9);
+      h.db.raw.prepare("UPDATE meta SET value=? WHERE key='reqdb:head'").run(JSON.stringify(legacyHead));
+      h.db.raw.prepare("DELETE FROM meta WHERE key='reqdb:school:berklee'").run();
+      // Simulate cold Worker isolate startup against the existing 9-school D1 database
+      h.env.APPLY_DB = { prepare: h.db.prepare.bind(h.db), batch: h.db.batch.bind(h.db), exec: h.db.exec?.bind(h.db), raw: h.db.raw };
+
+      const bootAfterSync = await h.call('/api/diy/bootstrap', { cookie: diyCookie });
+      assert.equal(bootAfterSync.data.reqdb.schools.length, 15, 'Additive sync must backfill 6 US conservatories into legacy 9-school fantasme-reqdb');
+
+      // Unlock Berklee on free tier and verify records include popvoice requirements
+      const unlock1 = await h.call('/api/diy/reqdb/unlock', { method: 'POST', cookie: diyCookie, body: { schoolId: 'berklee' } });
+      assert.equal(unlock1.status, 200);
+      assert.ok(unlock1.data.records.length >= 2);
+      assert.equal((await h.call('/api/diy/reqdb/unlock', { method: 'POST', cookie: diyCookie, body: { schoolId: 'leeds' } })).status, 200);
+      assert.equal((await h.call('/api/diy/reqdb/unlock', { method: 'POST', cookie: diyCookie, body: { schoolId: 'trinity' } })).status, 200);
+      // 4th unlock blocked on free tier (quota = 3)
+      assert.equal((await h.call('/api/diy/reqdb/unlock', { method: 'POST', cookie: diyCookie, body: { schoolId: 'rncm' } })).status, 403);
+
+      // Supervisor customizes quotas (4 / 6 / 9) and majorSchools recommendation order
+      const customCfg = await h.call('/api/diy-admin/config', {
+        method: 'PUT',
+        cookie: sup,
+        body: {
+          freeSchoolQuota: 4,
+          starterSchoolQuota: 6,
+          proSchoolQuota: 9,
+          majorSchools: { popvoice: ['berklee', 'msm', 'leeds'] },
+        },
+      });
+      assert.equal(customCfg.status, 200);
+      assert.equal(customCfg.data.config.freeSchoolQuota, 4);
+      assert.equal(customCfg.data.config.starterSchoolQuota, 6);
+      assert.equal(customCfg.data.config.proSchoolQuota, 9);
+      assert.deepEqual(customCfg.data.config.majorSchools.popvoice, ['berklee', 'msm', 'leeds']);
+
+      // Now 4th unlock succeeds under customized freeSchoolQuota=4, and 5th is blocked
+      assert.equal((await h.call('/api/diy/reqdb/unlock', { method: 'POST', cookie: diyCookie, body: { schoolId: 'rncm' } })).status, 200);
+      assert.equal((await h.call('/api/diy/reqdb/unlock', { method: 'POST', cookie: diyCookie, body: { schoolId: 'ram' } })).status, 403);
+    } finally {
+      h.db.close();
+    }
+  });
+
+  await t.test('8. 商业化视觉与文案成熟度审计：端正内收水印、翡翠绿完成态、零内部/工程术语泄露', async () => {
+    const loginHtml = await readFile(new URL('../../public/apply/login.html', import.meta.url), 'utf8');
+    const appJs = await readFile(new URL('../../public/apply/app/app.js', import.meta.url), 'utf8');
+    const aiJs = await readFile(new URL('../../public/apply/app/ai.js', import.meta.url), 'utf8');
+    const serverAi = await readFile(new URL('../../src/server/ai.js', import.meta.url), 'utf8');
+
+    // Watermark must be upright (no crooked -6deg rotation or negative -14px edge clipping)
+    assert.ok(!loginHtml.includes('rotate(-6deg)'), 'login.html watermark must not be tilted -6deg');
+    assert.ok(!appJs.includes('rotate(-6deg)'), 'app.js watermark must not be tilted -6deg');
+    assert.ok(!appJs.includes('right:-14px;bottom:-14px'), 'app.js watermark must not clip card corner at -14px');
+
+    // Emerald-green confirmation & completion UI classes present
+    for (const cls of ['.toast.ok', '.btn.ok-done', '.diy-wx-card.done', '.diy-ob-step.done', '.diy-ob-chip.on', '.diy-task-row.done']) {
+      assert.ok(appJs.includes(cls), `app.js must define emerald completion style: ${cls}`);
+    }
+
+    // Forbidden engineering / backend / internal jargon must never appear in student-facing bundles
+    const forbiddenInStudentBundles = [
+      '（主管后台上传）',
+      '配置 DEEPSEEK_API_KEY',
+      '专属防爬水印',
+      '快照水印：',
+      '点「保存」才会落盘',
+      '正在按需加载该校要求',
+      '零服务器传文件',
+      '单事务完整迁入',
+      '4-Tab 工作台',
+      '二维矩阵',
+      '历史快照回滚',
+    ];
+    for (const phrase of forbiddenInStudentBundles) {
+      assert.ok(!loginHtml.includes(phrase), `login.html must not expose internal jargon: ${phrase}`);
+      assert.ok(!appJs.includes(phrase), `app.js must not expose internal jargon: ${phrase}`);
+      assert.ok(!aiJs.includes(phrase), `ai.js must not expose internal jargon: ${phrase}`);
+    }
+    assert.ok(!serverAi.includes('配置 DEEPSEEK_API_KEY'), 'server/ai.js must not leak DEEPSEEK_API_KEY env var name to clients');
+  });
+
+  await t.test('9. 预审 Must-fix 回归：AI 选校建议(@classical 美校匹配与 DIY 视角)、并发 /request+/profile CAS 重试与付费档位 grants.all 兼容', async () => {
+    const h = await createWorkerHarness({ DEEPSEEK_API_KEY: 'sk-test-diy22' });
+    const prevHook = globalThis.__fqaiModelHook;
+    try {
+      const supSetup = await h.call('/api/setup', {
+        method: 'POST',
+        body: { setupKey: h.env.APPLY_SETUP_KEY, name: '主管', username: 'sup', password: 'SupPassword2026', demo: false },
+      });
+      const sup = extractCookie(supSetup.headers);
+
+      const reg = await h.call('/api/diy/register', {
+        method: 'POST',
+        body: {
+          phone: '13900008888',
+          name: '古典钢琴学员',
+          password: 'DiyPassword2026',
+          level: 'UG',
+          majorId: 'piano',
+          season: '2027 Fall',
+          agree: true,
+          autoLogin: true,
+        },
+      });
+      const diyCookie = extractCookie(reg.headers, '__Host-fq_diy');
+      const boot0 = await h.call('/api/diy/bootstrap', { cookie: diyCookie });
+      const acctId = boot0.data.me.id;
+
+      // Unlock Juilliard (whose audition record uses majors: ['@classical']) and test /api/diy/ai/run action:'schools'
+      assert.equal((await h.call('/api/diy/reqdb/unlock', { method: 'POST', cookie: diyCookie, body: { schoolId: 'juilliard' } })).status, 200);
+
+      let seenSchoolPayload = null;
+      globalThis.__fqaiModelHook = async (_cfg, body) => {
+        seenSchoolPayload = JSON.parse(body.messages.find(m => m.role === 'user').content);
+        return {
+          choices: [{
+            message: {
+              content: JSON.stringify({
+                summary: '建议优先关注茱莉亚音乐学院古典钢琴本科要求。',
+                table: '| 学校 | 院校库条目 | 语言要求 | 下一个截止 | 差距 |\n|---|---|---|---|---|\n| Juilliard | [[juilliard-aud-classical]] | TOEFL 73 / IELTS 6.0 | 2026-12-01 | 待确认 |',
+                excluded: '其余院校尚未解锁。',
+                cards: [],
+              }),
+            },
+          }],
+          usage: { prompt_tokens: 40, completion_tokens: 30 },
+        };
+      };
+
+      const aiRes = await h.call('/api/diy/ai/run', {
+        method: 'POST',
+        cookie: diyCookie,
+        body: { action: 'schools', studentId: acctId },
+      });
+      assert.equal(aiRes.status, 200);
+      assert.ok(aiRes.text.includes('我的选校定位与梯队建议'), 'DIY schools action must succeed with DIY student title');
+      assert.ok(seenSchoolPayload?.data?.candidates?.some(c => c.school === 'juilliard'), 'fqaiActSchools must match @classical records on Juilliard for piano major');
+
+      // Concurrent POST /api/diy/request and POST /api/diy/profile must both succeed via CAS retry
+      const [reqRes, profRes] = await Promise.all([
+        h.call('/api/diy/request', { method: 'POST', cookie: diyCookie, body: { kind: 'service', ref: 'pro_899' } }),
+        h.call('/api/diy/profile', { method: 'POST', cookie: diyCookie, body: { wechatAdded: true } }),
+      ]);
+      assert.equal(reqRes.status, 200);
+      assert.equal(profRes.status, 200);
+      const boot1 = await h.call('/api/diy/bootstrap', { cookie: diyCookie });
+      assert.equal(boot1.data.me.wechatAdded, true);
+      assert.equal(boot1.data.me.requests.length, 1);
+
+      // Active paid starter_599 with supervisor grants.all = true must receive allSchools = true
+      assert.equal((await h.call(`/api/diy-admin/accounts/${acctId}/activate`, {
+        method: 'POST', cookie: sup, body: { plan: 'starter_599', days: 365 },
+      })).status, 200);
+      const grantAll = await h.call(`/api/diy-admin/accounts/${acctId}/grants`, {
+        method: 'PUT', cookie: sup, body: { grants: { all: true } },
+      });
+      assert.equal(grantAll.status, 200);
+      assert.equal(grantAll.data.me.entitlements.allSchools, true);
+      assert.equal((await h.call('/api/diy/ai/status', { cookie: diyCookie })).status, 200);
+    } finally {
+      globalThis.__fqaiModelHook = prevHook;
       h.db.close();
     }
   });

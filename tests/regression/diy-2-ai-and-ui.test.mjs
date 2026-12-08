@@ -22,6 +22,7 @@ async function setupDiyAiEnv(extraEnv = {}) {
 
   const loginA = await h.call('/api/diy/login', { method: 'POST', body: { phone: '13812340001', password: 'DiyPassword2026' } });
   const diyA = extractCookie(loginA.headers, '__Host-fq_diy');
+  assert.equal((await h.call('/api/diy/reqdb/unlock', { method: 'POST', cookie: diyA, body: { schoolId: 'rcm' } })).status, 200);
   const bootA = (await h.call('/api/diy/bootstrap', { cookie: diyA })).data;
   const acctA = bootA.me;
 
