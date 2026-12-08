@@ -25,9 +25,8 @@
 ## 进行中 / 待办
 | 项 | 角色 | 内容 |
 |---|---|---|
-| **DIY 2.0 后端（#117）** | **GPT (`role:gpt`)** | 按 `docs/design/diy-2.0.md` Section 3 改造 `src/server/parts/30-diy.js` + `src/server/diy-2.test.mjs`（365 天权益引擎、到期只读写拦截、2 设备会话上限、15 校自选永久解锁与防爬单校接口、同构扩展表、高熵渠道兑换码与 1:1 全案无损转正） |
-| **DIY 2.0 前端与 AI 适配** | **Antigravity (`role:antigravity`)** | 按 `docs/design/diy-2.0.md` Section 4 实现 `/api/diy/ai/*` 隔离网关、前端同构单校 4-Tab 工作台、AI 抽屉与内嵌文书助手桥接、15 校分享卡、主管发码/开通/无损转正后台与全量回归验收 |
-| **#108（高优）** | **Grok-Ops** | 红队恢复后补审：暂停期合入的 PR（#104/#106/#107）及 DIY 2.0 上线前红队审查 |
+| **DIY 2.0 全栈实现与合流（#116 / #118 / PR #119）** | **Antigravity (`role:antigravity`) + GPT (`role:gpt`)** | GPT 完成 `30-diy.js` + `diy-2.test.mjs` 初版（#120）后，经主人授权由 Antigravity 合流至 PR #119 并闭环全部 9 项跨切片联调修复（`wordLimit` 字符串、转正 `drafting` 与 11 表无损映射、删除级联、`mustChange` 门禁、CAS 竞态重试与 `/api/diy/ai/*` 隔离网关 + 同构 4-Tab 工作台）；待 Grok-Ops 红队审阅与 Preview 验收 |
+| **#108（高优）** | **Grok-Ops** | 红队恢复后补审：暂停期合入的 PR（#104/#106/#107）及 DIY 2.0（PR #119）上线前红队审查 |
 | **#109** | **Gemini-Ops** | 日常同步：补齐 `docs/CHANGES.md` / `docs/CODE_MAP.md` 漏记项，核对并关闭已完成陈旧 Issue |
 | 助理侧 / #62 #68 #69 | 助理侧 + 主人 + Grok | `APPLY_BASE_URL` 切生产、确认生产密钥 ≠ 预览、助理部署 v1.2 后联调并开启 `BOARD_V12_ENABLED=1` |
 | #27 | Grok-Ops | 500 学生合成数据下 Workers 内存/CPU 平台限制实测（需专用空 preview D1 或授权库） |
@@ -51,10 +50,8 @@
 ## 文件认领（同一文件同一时间一个写入者）
 | 文件 | 写入者 |
 |---|---|
-| `src/server/parts/30-diy.js`、`src/server/diy-2.test.mjs` | **GPT (`role:gpt`)**（DIY 2.0 后端切片，按 `docs/design/diy-2.0.md` 实现） |
-| `src/server/ai.js`、`src/server/entry.js`、`src/server/parts/*`（除 `30-diy.js`） | **Antigravity (`role:antigravity`)**（DIY 2.0 `/api/diy/ai/*` 隔离网关与其余服务端） |
-| `src/client/app/parts/*`、`public/apply/app/*`（`app.js` 为生成文件） | **Antigravity (`role:antigravity`)**（DIY 2.0 同构前端工作台、AI 抽屉桥接、主管发码与转正后台） |
-| `tests/regression/diy-2-ai-and-ui.test.mjs` 及其他 `tests/` | **Antigravity (`role:antigravity`)** |
+| `src/server/*`、`src/client/app/parts/*`、`public/apply/app/*`（`app.js` 为生成文件） | **Antigravity (`role:antigravity`)**（主人已授权接手合流 GPT `30-diy.js` / `diy-2.test.mjs` 至 PR #119 统一闭环验收） |
+| `tests/*` | **Antigravity (`role:antigravity`)** |
 | `docs/*`（除 `recovery/`） | Antigravity（规则/设计） / Gemini-Ops（`CHANGES.md`、`CODE_MAP.md` 与日常台账） |
 
 Bug 证据与历史：`docs/testing/TEST_REPORT.md`；有意变更：[CHANGES.md](CHANGES.md)。

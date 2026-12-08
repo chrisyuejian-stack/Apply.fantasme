@@ -77,7 +77,7 @@ var Ht = ["CREATE TABLE IF NOT EXISTS diy_accounts (id TEXT PRIMARY KEY, phone T
     let e = U(t, 500);
     return /^https?:\/\//i.test(e) ? e : "";
   },
-  xn = t => (String(t || "").match(/[A-Za-z0-9'’-]+|[㐀-鿿]/g) || []).length,
+  xn = t => typeof Ln === "function" ? Ln(t) : ((String(t || "").match(/[A-Za-z0-9À-ÖØ-öø-ÿ]+(?:['’-][A-Za-z0-9À-ÖØ-öø-ÿ]+)*/g) || []).length + (String(t || "").match(/[㐀-鿿豈-﫿぀-ヿ가-힯]/g) || []).length),
   et = (t, e) => `${Kt}=${t}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${e}`;
 function Gn(t) {
   return {
@@ -250,6 +250,7 @@ async function Vt(t, e, i, n, o) {
         serviceTitle: c.serviceTitle,
         serviceText: c.serviceText,
         freeSchools: c.freeSchools,
+        freeSchoolQuota: Math.min(30, Math.max(1, Number(c.freeSchoolQuota) || 15)),
         freeTemplates: c.freeTemplates.filter(E => S.some(m => m.id === E))
       },
       reqdb: {
@@ -263,8 +264,8 @@ async function Vt(t, e, i, n, o) {
       }
     });
   }
-  if (n==='GET' && (f==='/export'||f.startsWith('/reqdb/school/'))) return fqDiyMemberRoute(t,e,f,n,y,c,u,o);
   if (y.mustChange) throw new s(403, '请先修改初始密码', {mustChange:true});
+  if (n==='GET' && (f==='/export'||f.startsWith('/reqdb/school/'))) return fqDiyMemberRoute(t,e,f,n,y,c,u,o);
   const routed=await fqDiyMemberRoute(t,e,f,n,y,c,u,o);
   if(routed)return routed;
   if(n!=='GET'&&y.entitlements.readOnly&&!['/redeem','/request','/delete-self'].includes(f))throw new s(403,'会员已到期，当前只读',{expired:true});
@@ -288,6 +289,9 @@ async function fqDiyLegacyAdmin(t, e, i, n, o, r) {
       if (l && !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(l)) throw new a(400, "\u4E8C\u7EF4\u7801\u56FE\u7247\u683C\u5F0F\u4E0D\u5BF9");
       if (l.length > 6e5) throw new a(400, "\u4E8C\u7EF4\u7801\u56FE\u7247\u8BF7\u5C0F\u4E8E 400 KB");
       h.qr = l;
+    }
+    if ("freeSchoolQuota" in c && c.freeSchoolQuota !== "" && c.freeSchoolQuota !== null && c.freeSchoolQuota !== undefined) {
+      h.freeSchoolQuota = fqDiyInt(Number(c.freeSchoolQuota), 1, 30, 15);
     }
     return Array.isArray(c.freeSchools) && (h.freeSchools = c.freeSchools.filter(l => y.has(l))), Array.isArray(c.freeTemplates) && (h.freeTemplates = c.freeTemplates.filter(l => w.has(l))), "openRegister" in c && (h.openRegister = !!c.openRegister), "serviceTitle" in c && (h.serviceTitle = U(c.serviceTitle, 60) || "\u67AB\u7434\u82F1\u7F8E\u97F3\u4E50\u7559\u5B66\u7533\u8BF7\u670D\u52A1"), "serviceText" in c && (h.serviceText = U(c.serviceText, 300)), await e.DB.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('diy:config', ?)").bind(JSON.stringify(h)).run(), await p(e, o.id, "diy-config"), s({
       ok: !0,
@@ -329,7 +333,7 @@ function fqDiyEntitlements(cfg,acct,nowMs=Date.now()) {
   const daysLeft=rank>0&&Number.isFinite(exp)?Math.max(0,Math.ceil((exp-nowMs)/fqDiyDayMs)):null;
   const addon=value=>Number.isSafeInteger(value)&&value>0?Math.min(value,100000):0;
   return {plan,planEffective:expired?'expired':legacy?'pro_899':plan,expiresAt:Number.isFinite(exp)?new Date(exp).toISOString():null,daysLeft,renewingWindow:daysLeft>0&&daysLeft<=30,expired,readOnly:expired,
-    cycleKey:typeof grants.cycle_key==='string'&&grants.cycle_key?grants.cycle_key:'free',appLimit:paid||expired?30:3,schoolQuota:paid?9999:Math.min(15,Math.max(1,Number(cfg.freeSchoolQuota)||15)),allSchools:paid,allTemplates:paid,multiSubmission:paid,
+    cycleKey:typeof grants.cycle_key==='string'&&grants.cycle_key?grants.cycle_key:'free',appLimit:paid||expired?30:3,schoolQuota:paid?9999:Math.min(30,Math.max(1,Number(cfg.freeSchoolQuota)||15)),allSchools:paid,allTemplates:paid,multiSubmission:paid,
     hasRepertoire:effective>=2,hasRecommenders:effective>=2,hasEssayVersions:effective>=2,cleanPdf:paid||(!expired&&grants.report===true),hasVoucher:effective===3,
     aiFlashLimit:expired?0:([2,15,80,200][effective]+addon(grants.addon_ai_flash)),aiProLimit:expired?0:([0,0,20,60][effective]+addon(grants.addon_ai_pro)),unlockedSchoolIds,voucherState:grants.voucher_state||null,deductionCredit:grants.deduction_credit||null};
 }
@@ -372,11 +376,12 @@ async function fqDiyWatermark(env,o,id,acct){
   const records=await o.reqdbSchool(env,id),hash=await fqDiyHash(acct.id+':'+id),bits=parseInt(hash.slice(0,4),16).toString(2).padStart(16,'0'),mark=[...bits].map(bit=>bit==='0'?'\u200b':'\u200c').join('');
   return records.map(record=>{const text=String(record.zh||''),at=text.indexOf('\n');return {...record,zh:at<0?text+mark:text.slice(0,at)+mark+text.slice(at)};});
 }
-async function fqDiyRenew(row,cfg,plan,days,orderId,mode='extend') {
+async function fqDiyRenew(row,cfg,plan,days,orderId,mode='extend',allowAdminOverride=false) {
   const old=tt(row.grants,{}),ent=fqDiyEntitlements(cfg,{grants:old}),now=Date.now(),rank=fqDiyPlans.indexOf(plan);
+  if(allowAdminOverride&&plan==='free')return {...old,all:false,plan:'free',expires_at:null,cycle_key:'free',unlocked_school_ids:ent.unlockedSchoolIds};
   if(rank<1)throw new I(400,'会员档位无效');
   const currentRank=old.all&&!old.expires_at?2:fqDiyPlans.indexOf(ent.plan);
-  if(!ent.expired&&currentRank>rank)throw new I(400,'当前已享有更高档位会员，无需降级兑换');
+  if(!ent.expired&&currentRank>rank&&!(allowAdminOverride&&mode==='reset'))throw new I(400,'当前已享有更高档位会员，无需降级兑换');
   const extend=mode==='extend'&&!ent.expired&&ent.plan===plan&&Number.isFinite(Date.parse(old.expires_at));
   const next={...old,plan,expires_at:new Date((extend?Date.parse(old.expires_at):now)+days*fqDiyDayMs).toISOString(),cycle_key:extend?(old.cycle_key||orderId):orderId,unlocked_school_ids:ent.unlockedSchoolIds};
   if(plan==='escort_1299'){
@@ -400,7 +405,13 @@ async function fqDiyMemberRoute(request,env,path,method,acct,cfg,head,o) {
     if(!qt(cfg,acct,id))throw new I(403,'该院校尚未开通');
     await fqDiyRate(env,'diyreq|'+acct.id,80);
     if(ent.allSchools&&!ent.unlockedSchoolIds.includes(id)){
-      const row=await fqDiyRaw(env,acct.id);await fqDiyTxn(env,row,{grants:{unlocked_school_ids:[...new Set([...fqDiyEntitlements(cfg,it(row)).unlockedSchoolIds,id])]}},'diy:'+acct.id,'school-view',{schoolId:id},()=>[],{sql:' AND active=1 AND COALESCE(converted_to,\'\')=\'\'',values:[]},true);
+      for(let attempt=0;attempt<2;attempt++){
+        try{
+          const row=await fqDiyRaw(env,acct.id);
+          await fqDiyTxn(env,row,{grants:{unlocked_school_ids:[...new Set([...fqDiyEntitlements(cfg,it(row)).unlockedSchoolIds,id])]}},'diy:'+acct.id,'school-view',{schoolId:id});
+          break;
+        }catch(error){if(error.status===409)continue;throw error;}
+      }
     }
     return o.json({ok:true,schoolId:id,watermark:fqDiyMask(acct.phone),records:await fqDiyWatermark(env,o,id,acct)});
   }
@@ -415,7 +426,7 @@ async function fqDiyMemberRoute(request,env,path,method,acct,cfg,head,o) {
       const row=await fqDiyRaw(env,acct.id),fresh=fqDiyEntitlements(cfg,it(row));
       if(fresh.readOnly)throw new I(403,'会员已到期，当前只读',{expired:true});
       if(fresh.unlockedSchoolIds.includes(id))return o.json({ok:true,unlockedSchoolIds:fresh.unlockedSchoolIds,records:await fqDiyWatermark(env,o,id,acct)});
-      if(fresh.unlockedSchoolIds.length>=fresh.schoolQuota)throw new I(403,'免费版最多解锁 15 所院校要求详查，升级启航版 ¥599 即可解锁整座院校库');
+      if(fresh.unlockedSchoolIds.length>=fresh.schoolQuota)throw new I(403,`免费版最多解锁 ${fresh.schoolQuota} 所院校要求详查，升级启航版 ¥599 即可解锁整座院校库`);
       const ids=[...fresh.unlockedSchoolIds,id];
       try{await fqDiyTxn(env,row,{grants:{unlocked_school_ids:ids}},'diy:'+acct.id,'school-unlock',{schoolId:id});}catch(error){if(error.status===409&&attempt<2)continue;throw error;}
       return o.json({ok:true,unlockedSchoolIds:ids,records:await fqDiyWatermark(env,o,id,acct)});
@@ -449,7 +460,7 @@ async function fqDiyMemberRoute(request,env,path,method,acct,cfg,head,o) {
     return o.json({ok:true},200,{'Set-Cookie':et('',0)});
   }
   if(path==='/request'&&method==='POST'){
-    const body=fqDiyObject(await o.body(request)),row=await fqDiyRaw(env,acct.id),requests=tt(row.requests,[]),kind=Nn.includes(body.kind)?body.kind:'library',ref=kind==='school'&&(head?.schools||[]).some(school=>school.id===body.ref)?body.ref:'';
+    const body=fqDiyObject(await o.body(request)),row=await fqDiyRaw(env,acct.id),requests=tt(row.requests,[]),kind=Nn.includes(body.kind)?body.kind:'library',ref=kind==='school'?((head?.schools||[]).some(school=>school.id===body.ref)?body.ref:''):U(body.ref,40);
     if(!requests.some(item=>!item.done&&item.kind===kind&&item.ref===ref)){
       if(requests.length>=100)throw new I(409,'请求数量已达上限');requests.push({id:'req-'+crypto.randomUUID(),kind,ref,at:_e(),done:false});
       await fqDiyTxn(env,row,{requests},'diy:'+acct.id,'request',{kind});
@@ -503,7 +514,7 @@ function fqDiyValidate(table,body,ent,cfg,head,acct,id){
   for(const key of fqDiyFields[table].split(' '))if(Object.hasOwn(body,key))result[key]=body[key];
   for(const [key,value] of Object.entries(result)){
     if(['id','acct','text'].includes(key))continue;
-    if(typeof value==='string')result[key]=U(value,({name:table==='recommenders'?80:120,title:table==='tasks'?200:table==='repertoire'?200:120,composer:120,duration:40,round:80,note:500,customReqNote:4000,brief:4000,link:2000,customReqUrl:2000,bio:4000})[key]||500);
+    if(typeof value==='string')result[key]=U(value,({name:table==='recommenders'?80:120,title:table==='tasks'?200:table==='repertoire'?200:120,composer:120,duration:40,round:80,wordLimit:120,note:500,customReqNote:4000,brief:4000,link:2000,customReqUrl:2000,bio:4000})[key]||500);
   }
   const required={apps:'',tasks:'title',docs:'title',mats:'title',repertoire:'composer title',recommenders:'name',versions:'documentId',refRequests:'recommenderId'}[table]||'';
   for(const key of required.split(' ').filter(Boolean))if(typeof result[key]!=='string'||!result[key].trim())throw new I(400,'请填写'+key);
@@ -519,7 +530,10 @@ function fqDiyValidate(table,body,ent,cfg,head,acct,id){
   if(['docs','versions'].includes(table)){
     const text=String(body.text??'');if(text.length>100000)throw new I(400,'正文超过 100000 字符');if(xn(text)>5000)throw new I(400,'正文超过 5000 词');result.text=text;
     if(table==='versions'){if(!['text','file'].includes(result.kind))throw new I(400,'版本仅支持 text 或 file，禁止 upload');result.words=xn(text);result.no=fqDiyInt(result.no,1,100000,1);}
-    if(result.wordLimit!==undefined)result.wordLimit=fqDiyInt(result.wordLimit,0,100000,0);
+    if(result.wordLimit!==undefined){
+      if(typeof result.wordLimit!=='string'&&typeof result.wordLimit!=='number')throw new I(400,'字数限制格式无效');
+      result.wordLimit=U(result.wordLimit,120);
+    }
   }
   const states={tasks:['todo','doing','done','na'],mats:['todo','doing','done','collecting','approved'],refRequests:['not_invited','invited','submitted']};
   if(states[table]){result.status=result.status||states[table][0];if(!states[table].includes(result.status))throw new I(400,'状态无效');}
@@ -530,42 +544,71 @@ function fqDiyValidate(table,body,ent,cfg,head,acct,id){
 async function fqDiyRecord(request,env,acct,cfg,head,table,id,method,o){
   if(!Gt.includes(table)||!Dn.test(id))throw new I(400,'数据类型或编号无效');
   if(!['PUT','DELETE'].includes(method))throw new I(405,'不支持的操作');
-  const row=await fqDiyRaw(env,acct.id),fresh=fqDiyAccount(row,cfg),ent=fresh.entitlements;
-  if(!row.active||row.converted_to)throw new I(409,'账号已停用或转正');
-  if(row.must_change)throw new I(403,'请先修改初始密码',{mustChange:true});
-  if(ent.readOnly)throw new I(403,'会员已到期，当前只读',{expired:true});
-  const existing=await env.DB.prepare('SELECT acct,data FROM diy_records WHERE tbl=? AND id=?').bind(table,id).first();
-  if(existing&&existing.acct!==acct.id)throw new I(403,'不能操作其他账号记录');
-  const data=await fqDiyData(env,acct.id),count=data[table].length;
-  let record;
-  if(method==='PUT'){
-    record=fqDiyValidate(table,await o.body(request),ent,cfg,head,fresh,id);fqDiyRefs(record,table,data);
-    if(!existing&&(count>=On||table==='apps'&&count>=ent.appLimit||table==='submissions'&&!ent.multiSubmission&&count>=Math.max(3,data.apps.length)))throw new I(403,'记录数量已达套餐上限');
-    if(table==='submissions'&&!ent.multiSubmission&&record.applicationId&&data.submissions.some(s=>s.id!==id&&s.applicationId===record.applicationId))throw new I(403,'免费版每校最多一个提交项');
-    record.createdAt=existing?JSON.parse(existing.data).createdAt||_e():_e();record.updatedAt=_e();
-  }else{
-    if(!existing)return o.json({ok:true});
-    // Preserve referential integrity. Applications alone cascade their tasks/rounds.
-    const removed=new Set([table+':'+id]);
-    if(table==='apps')for(const t of ['tasks','rounds'])for(const item of data[t])if(item.appId===id||item.applicationId===id)removed.add(t+':'+item.id);
-    for(const t of Gt)for(const item of data[t])if(!removed.has(t+':'+item.id)){
-      for(const [key,target] of Object.entries(fqDiyRefTables)){
-        if(t==='apps')continue;
-        const ids=Array.isArray(item[key])?item[key]:[item[key]];
-        if(ids.some(ref=>ref&&removed.has(target+':'+ref)))throw new I(409,'请先清理关联记录');
+  const rawBody=method==='PUT'?await o.body(request):null;
+  for(let attempt=0;attempt<3;attempt++){
+    const row=await fqDiyRaw(env,acct.id),fresh=fqDiyAccount(row,cfg),ent=fresh.entitlements;
+    if(!row.active||row.converted_to)throw new I(409,'账号已停用或转正');
+    if(row.must_change)throw new I(403,'请先修改初始密码',{mustChange:true});
+    if(ent.readOnly)throw new I(403,'会员已到期，当前只读',{expired:true});
+    const existing=await env.DB.prepare('SELECT acct,data FROM diy_records WHERE tbl=? AND id=?').bind(table,id).first();
+    if(existing&&existing.acct!==acct.id)throw new I(403,'不能操作其他账号记录');
+    const data=await fqDiyData(env,acct.id),count=data[table].length;
+    let record;
+    const extraDeletes=[];
+    if(method==='PUT'){
+      record=fqDiyValidate(table,rawBody,ent,cfg,head,fresh,id);fqDiyRefs(record,table,data);
+      if(!existing&&(count>=On||table==='apps'&&count>=ent.appLimit||table==='submissions'&&!ent.multiSubmission&&count>=Math.max(3,data.apps.length)))throw new I(403,'记录数量已达套餐上限');
+      if(table==='submissions'&&!ent.multiSubmission&&record.applicationId&&data.submissions.some(s=>s.id!==id&&s.applicationId===record.applicationId))throw new I(403,'免费版每校最多一个提交项');
+      record.createdAt=existing?JSON.parse(existing.data).createdAt||_e():_e();record.updatedAt=_e();
+    }else{
+      if(!existing)return o.json({ok:true});
+      const removed=new Set([table+':'+id]);
+      if(table==='docs')for(const item of data.versions)if(item.documentId===id)removed.add('versions:'+item.id);
+      if(table==='apps'){
+        for(const t of ['tasks','rounds','activity'])for(const item of data[t])if(item.appId===id||item.applicationId===id)removed.add(t+':'+item.id);
+        for(const item of data.refRequests)if(item.target==='app:'+id){removed.add('refRequests:'+item.id);extraDeletes.push(['refRequests',item.id]);}
+        const curApp=data.apps.find(a=>a.id===id);
+        const candidateSubs=new Set([...(curApp?.parts||[]).map(p=>p.submissionId).filter(Boolean),...data.submissions.filter(s=>s.applicationId===id).map(s=>s.id)]);
+        for(const subId of candidateSubs){
+          const stillUsed=data.apps.some(a=>a.id!==id&&(a.parts||[]).some(p=>p.submissionId===subId))||data.docs.some(d=>!removed.has('docs:'+d.id)&&d.submissionId===subId)||data.tasks.some(tk=>!removed.has('tasks:'+tk.id)&&tk.submissionId===subId);
+          if(!stillUsed){
+            removed.add('submissions:'+subId);extraDeletes.push(['submissions',subId]);
+            for(const item of data.refRequests)if(!removed.has('refRequests:'+item.id)&&item.target==='sub:'+subId){removed.add('refRequests:'+item.id);extraDeletes.push(['refRequests',item.id]);}
+          }
+        }
       }
-      if(t==='apps'&&(item.parts||[]).some(p=>['submissionId','roundId','documentId'].some(key=>p[key]&&removed.has(fqDiyRefTables[key]+':'+p[key]))))throw new I(409,'请先清理关联记录');
+      for(const t of Gt)for(const item of data[t])if(!removed.has(t+':'+item.id)){
+        for(const [key,target] of Object.entries(fqDiyRefTables)){
+          if(t==='apps')continue;
+          const ids=Array.isArray(item[key])?item[key]:[item[key]];
+          if(ids.some(ref=>ref&&removed.has(target+':'+ref)))throw new I(409,'请先清理关联记录');
+        }
+        if(t==='apps'&&(item.parts||[]).some(p=>['submissionId','roundId','documentId'].some(key=>p[key]&&removed.has(fqDiyRefTables[key]+':'+p[key]))))throw new I(409,'请先清理关联记录');
+      }
     }
+    const guard=existing?{sql:' AND EXISTS(SELECT 1 FROM diy_records WHERE tbl=? AND id=? AND acct=? AND data=?)',values:[table,id,acct.id,existing.data]}:{sql:' AND NOT EXISTS(SELECT 1 FROM diy_records WHERE tbl=? AND id=?)',values:[table,id]};
+    if(!existing){const limit=table==='apps'?ent.appLimit:table==='submissions'&&!ent.multiSubmission?Math.max(3,data.apps.length):On;guard.sql+=' AND (SELECT count(*) FROM diy_records WHERE tbl=? AND acct=?)<?';guard.values.push(table,acct.id,limit);}
+    try{
+      await fqDiyTxn(env,row,{},'diy:'+acct.id,method==='PUT'?'record-put':'record-delete',{table,id},({guard,bind})=>{
+        if(method==='PUT')return [env.DB.prepare('INSERT INTO diy_records(tbl,id,acct,data,updated_at) SELECT ?,?,?,?,? WHERE '+guard+' ON CONFLICT(tbl,id) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at WHERE diy_records.acct=excluded.acct').bind(table,id,acct.id,JSON.stringify(record),record.updatedAt,...bind)];
+        const statements=[];
+        if(table==='docs')statements.push(env.DB.prepare("DELETE FROM diy_records WHERE acct=? AND tbl='versions' AND json_extract(data,'$.documentId')=? AND "+guard).bind(acct.id,id,...bind));
+        if(table==='apps'){
+          statements.push(env.DB.prepare("DELETE FROM diy_records WHERE acct=? AND tbl IN ('tasks','rounds','activity') AND (json_extract(data,'$.appId')=? OR json_extract(data,'$.applicationId')=?) AND "+guard).bind(acct.id,id,id,...bind));
+          for(const [dTbl,dId] of extraDeletes)statements.push(env.DB.prepare('DELETE FROM diy_records WHERE acct=? AND tbl=? AND id=? AND '+guard).bind(acct.id,dTbl,dId,...bind));
+        }
+        statements.push(env.DB.prepare('DELETE FROM diy_records WHERE acct=? AND tbl=? AND id=? AND '+guard).bind(acct.id,table,id,...bind));return statements;
+      },guard);
+    }catch(error){
+      if(error.status===409&&attempt<2){
+        const nextRow=await env.DB.prepare('SELECT active,converted_to,must_change FROM diy_accounts WHERE id=?').bind(acct.id).first();
+        const nextRec=await env.DB.prepare('SELECT data FROM diy_records WHERE tbl=? AND id=?').bind(table,id).first();
+        if(nextRow&&nextRow.active===row.active&&nextRow.converted_to===row.converted_to&&nextRow.must_change===row.must_change&&(existing?nextRec?.data===existing.data:!nextRec))continue;
+      }
+      throw error;
+    }
+    return o.json(record?{ok:true,record}:{ok:true});
   }
-  const guard=existing?{sql:' AND EXISTS(SELECT 1 FROM diy_records WHERE tbl=? AND id=? AND acct=? AND data=?)',values:[table,id,acct.id,existing.data]}:{sql:' AND NOT EXISTS(SELECT 1 FROM diy_records WHERE tbl=? AND id=?)',values:[table,id]};
-  if(!existing){const limit=table==='apps'?ent.appLimit:table==='submissions'&&!ent.multiSubmission?Math.max(3,data.apps.length):On;guard.sql+=' AND (SELECT count(*) FROM diy_records WHERE tbl=? AND acct=?)<?';guard.values.push(table,acct.id,limit);}
-  await fqDiyTxn(env,row,{},'diy:'+acct.id,method==='PUT'?'record-put':'record-delete',{table,id},({guard,bind})=>{
-    if(method==='PUT')return [env.DB.prepare('INSERT INTO diy_records(tbl,id,acct,data,updated_at) SELECT ?,?,?,?,? WHERE '+guard+' ON CONFLICT(tbl,id) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at WHERE diy_records.acct=excluded.acct').bind(table,id,acct.id,JSON.stringify(record),record.updatedAt,...bind)];
-    const statements=[];
-    if(table==='apps')statements.push(env.DB.prepare("DELETE FROM diy_records WHERE acct=? AND tbl IN ('tasks','rounds') AND (json_extract(data,'$.appId')=? OR json_extract(data,'$.applicationId')=?) AND "+guard).bind(acct.id,id,id,...bind));
-    statements.push(env.DB.prepare('DELETE FROM diy_records WHERE acct=? AND tbl=? AND id=? AND '+guard).bind(acct.id,table,id,...bind));return statements;
-  },guard);
-  return o.json(record?{ok:true,record}:{ok:true});
 }
 
 async function fqDiyRedeem(request,env,acct,cfg,o,ip){
@@ -603,11 +646,11 @@ async function Fn(request,env,path,method,actor,o){
   if(path==='/state'&&method==='GET'){
     const accounts=(await env.DB.prepare('SELECT * FROM diy_accounts ORDER BY created_at DESC').all()).results.map(row=>fqDiyAccount(row,cfg)),data=Object.fromEntries(Gt.map(t=>[t,[]])),codesSummary={unused:0,redeemed:0,revoked:0};
     for(const row of (await env.DB.prepare('SELECT tbl,data FROM diy_records').all()).results)if(data[row.tbl])data[row.tbl].push(JSON.parse(row.data));
-    for(const row of (await env.DB.prepare("SELECT value FROM meta WHERE key LIKE 'diy:code:%'").all()).results){const code=tt(row.value,{});if(Object.hasOwn(codesSummary,code.status))codesSummary[code.status]++;}
+    for(const row of (await env.DB.prepare("SELECT value FROM meta WHERE key GLOB 'diy:code:*'").all()).results){const code=tt(row.value,{});if(Object.hasOwn(codesSummary,code.status))codesSummary[code.status]++;}
     return o.json({config:cfg,templates:ce,accounts,data,counts:Object.fromEntries(Gt.map(t=>[t,data[t].length])),codesSummary});
   }
   if(path==='/codes'&&method==='GET'){
-    const codes=(await env.DB.prepare("SELECT value FROM meta WHERE key LIKE 'diy:code:%' ORDER BY json_extract(value,'$.createdAt') DESC,key DESC LIMIT 200").all()).results.map(row=>JSON.parse(row.value));
+    const codes=(await env.DB.prepare("SELECT value FROM meta WHERE key GLOB 'diy:code:*' ORDER BY json_extract(value,'$.createdAt') DESC,key DESC LIMIT 200").all()).results.map(row=>JSON.parse(row.value));
     return o.json({codes});
   }
   if(path==='/codes/generate'&&method==='POST'){
@@ -645,7 +688,7 @@ async function Fn(request,env,path,method,actor,o){
       if(row.converted_to)throw new I(409,'该 DIY 账号已转正，请勿重复操作');
       if(action==='activate'&&method==='POST'){
         if(body.mode!==undefined&&!['extend','reset'].includes(body.mode))throw new I(400,'延期模式无效');
-        const days=fqDiyInt(body.days,1,730,365),orderId='dord-'+crypto.randomUUID(),grants=await fqDiyRenew(row,cfg,body.plan,days,orderId,body.mode||'extend');
+        const days=body.plan==='free'?0:fqDiyInt(body.days===undefined?undefined:Number(body.days),1,730,365),orderId='dord-'+crypto.randomUUID(),grants=await fqDiyRenew(row,cfg,body.plan,days,orderId,body.mode||'extend',true);
         const patch={grants};if(body.clearReq)patch.requests=acct.requests.map(item=>({...item,done:true}));
         const saved=await fqDiyTxn(env,row,patch,actor.id,'activate',{plan:body.plan,orderId,days,mode:body.mode||'extend',paymentRef:U(body.paymentRef,200),reason:U(body.reason,500)},()=>[],undefined,true);
         return o.json({ok:true,orderId,me:fqDiyAccount(saved,cfg)});
@@ -675,6 +718,19 @@ async function Fn(request,env,path,method,actor,o){
   return fqDiyLegacyAdmin(request,env,path,method,actor,o);
 }
 
+function fqDiyNormPlatform(sys){
+  const s=String(sys||'');
+  if(['ucas_conservatoires','ucas_ug','common_app','school_portal','acceptd','decision_desk','other'].includes(s))return s;
+  return /ucas\s*conserv/i.test(s)?'ucas_conservatoires':/ucas/i.test(s)?'ucas_ug':/common\s*app/i.test(s)?'common_app':/acceptd/i.test(s)?'acceptd':'school_portal';
+}
+function fqDiyParseLangTests(lang){
+  const s=String(lang||'').trim();if(!s)return [];
+  let m=s.match(/(?:ielts|雅思)[^0-9]*([0-9](?:\.[05])?)(?:[^0-9]+([0-9](?:\.[05])?))?/i)||(/^\s*[4-9]\.[05]/.test(s)?s.match(/^\s*([4-9]\.[05])(?:\s*[（(,/]\s*([4-9]\.[05]))?/):null);
+  if(m)return [{type:'IELTS',date:'',overall:m[1],L:m[2]||'',R:m[2]||'',W:m[2]||'',S:m[2]||'',note:'DIY 语言成绩转入'}];
+  m=s.match(/(?:toefl|托福)[^0-9]*([0-9]{2,3})/i);
+  if(m)return [{type:'TOEFL',date:'',overall:m[1],note:'DIY 语言成绩转入'}];
+  return [];
+}
 async function fqDiyConvert(env,row,cfg,actor,body,o){
   if(row.converted_to)throw new I(409,'该 DIY 账号已转正，请勿重复操作');
   const advisor=await env.DB.prepare("SELECT id FROM users WHERE id=? AND active=1 AND role IN ('advisor','supervisor')").bind(typeof body.advisorId==='string'?body.advisorId:'').first();
@@ -686,45 +742,144 @@ async function fqDiyConvert(env,row,cfg,actor,body,o){
   if(body.applyDeduction){
     if(!credit||credit.status!=='available'||credit.appliedStudentId||credit.amount!==1299||!Number.isFinite(Date.parse(credit.expiresAt))||Date.parse(credit.expiresAt)<=Date.now()||(credit.accountId&&credit.accountId!==row.id))throw new I(400,'无可用全额抵扣权益或已过期');
     // Immutable issuance audit ties the order to this account, including legacy credit JSON.
-    const proof=await env.DB.prepare("SELECT 1 FROM meta WHERE key LIKE 'diy:audit:%' AND json_extract(value,'$.accountId')=? AND json_extract(value,'$.orderId')=? AND json_extract(value,'$.plan')='escort_1299' AND json_extract(value,'$.action') IN ('activate','redeem') LIMIT 1").bind(row.id,credit.orderId||'').first();
+    const proof=await env.DB.prepare("SELECT 1 FROM meta WHERE key GLOB 'diy:audit:*' AND json_extract(value,'$.accountId')=? AND json_extract(value,'$.orderId')=? AND json_extract(value,'$.plan')='escort_1299' AND json_extract(value,'$.action') IN ('activate','redeem') LIMIT 1").bind(row.id,credit.orderId||'').first();
     if(!proof)throw new I(400,'抵扣权益订单与账号不匹配');
     const applied=await env.DB.prepare("SELECT 1 FROM records WHERE tbl='students' AND json_extract(data,'$.deductionCredit.orderId')=? AND json_extract(data,'$.deductionCredit.status')='applied' LIMIT 1").bind(credit.orderId).first();if(applied)throw new I(409,'该订单已抵扣');
   }
   for(const table of Gt)for(const record of data[table])fqDiyRefs(record,table,data,409);
   const tables={apps:'applications',docs:'documents',mats:'materials'},maps=Object.fromEntries(Gt.map(table=>[table,new Map(data[table].map(record=>[record.id,(table==='apps'?'a':table==='docs'?'d':table.slice(0,2))+'-'+crypto.randomUUID()]))]));
   const remap=(id,table)=>{if(!id)return id;const mapped=maps[table]?.get(id);if(!mapped)throw new I(409,'存在无法映射的关联记录，请先整理');return mapped;};
-  const migrated=[],push=(table,record)=>migrated.push({table,record:{...record,studentId,createdAt:record.createdAt||now,updatedAt:now}});
+  const migrated=[],convSubs=[],push=(table,record)=>migrated.push({table,record:{...record,studentId,createdAt:record.createdAt||now,updatedAt:now}});
   let appliedCredit=credit||null;if(body.applyDeduction)appliedCredit={...credit,accountId:row.id,status:'applied',appliedStudentId:studentId,appliedAt:now};
-  const profile=tt(row.profile,{});
-  push('students',{...profile,id:studentId,name:row.name,phone:row.phone,advisorId:advisor.id,writerIds,profile:{...profile,phone:row.phone},diySourceAcctId:row.id,deductionCredit:appliedCredit,diyOriginal:{profile,grants},status:'active'});
+  const profile=tt(row.profile,{}),langStr=String(profile.lang||'').trim(),parsedTests=Array.isArray(profile.tests)&&profile.tests.length?profile.tests:fqDiyParseLangTests(langStr);
+  const stuProfile={
+    nameZh:profile.nameZh||row.name,
+    nameEn:profile.nameEn||profile.englishName||'',
+    guardians:Array.isArray(profile.guardians)?profile.guardians:[],
+    education:Array.isArray(profile.education)&&profile.education.length?profile.education:[{stage:'初中'},{stage:'高中 / 当前学校',schoolZh:profile.currentSchool||''}],
+    tests:parsedTests,
+    testNote:profile.testNote||langStr,
+    activities:Array.isArray(profile.activities)?profile.activities:[],
+    awards:Array.isArray(profile.awards)?profile.awards:[],
+    files:profile.files&&typeof profile.files==='object'?profile.files:{},
+    accounts:Array.isArray(profile.accounts)?profile.accounts:[],
+    ...profile,
+    phone:row.phone
+  };
+  stuProfile.nameZh=stuProfile.nameZh||row.name;
+  if(!Array.isArray(stuProfile.tests)||!stuProfile.tests.length)stuProfile.tests=parsedTests;
+  if(!stuProfile.testNote&&langStr)stuProfile.testNote=langStr;
+  push('students',{
+    ...profile,
+    id:studentId,
+    name:row.name,
+    englishName:profile.englishName||'',
+    season:profile.season||'',
+    level:profile.level||'PG',
+    majorId:profile.majorId||'',
+    currentSchool:profile.currentSchool||'',
+    phone:row.phone,
+    advisorId:advisor.id,
+    writerIds,
+    intake:profile.intake&&typeof profile.intake==='object'?profile.intake:{status:'not_started',changes:[]},
+    skipTpl:Array.isArray(profile.skipTpl)?profile.skipTpl:[],
+    profile:stuProfile,
+    diySourceAcctId:row.id,
+    deductionCredit:appliedCredit,
+    diyOriginal:{profile,grants},
+    status:'active'
+  });
   for(const table of Gt)for(const source of data[table]){
     const record={...source,id:maps[table].get(source.id),studentId,diyOriginal:source};delete record.acct;
     for(const [key,target] of Object.entries(fqDiyRefTables))if(record[key])record[key]=Array.isArray(record[key])?record[key].map(id=>remap(id,target)):remap(record[key],target);
     if(table==='apps'){
-      record.parts=(source.parts||[]).map(part=>{const mapped={...part};for(const key of ['submissionId','roundId','documentId'])if(part[key])mapped[key]=remap(part[key],fqDiyRefTables[key]);if(part.id&&maps.submissions.has(part.id))mapped.id=remap(part.id,'submissions');return mapped;});
+      record.schoolName=source.schoolName||source.name||'';
+      record.name=source.name||record.schoolName;
+      record.level=source.level||profile.level||'PG';
+      record.majorId=source.majorId||profile.majorId||'';
+      record.outcome=source.outcome&&typeof source.outcome==='object'?source.outcome:{type:'pending'};
+      record.decision=source.decision&&typeof source.decision==='object'?source.decision:{type:'pending'};
+      record.parts=(source.parts||[]).map((part,idx)=>{
+        const mapped={...part};
+        for(const key of ['submissionId','roundId','documentId'])if(part[key])mapped[key]=remap(part[key],fqDiyRefTables[key]);
+        mapped.id=part.id?(maps.submissions.has(part.id)?remap(part.id,'submissions'):part.id):'p-'+crypto.randomUUID();
+        mapped.label=part.label||(idx===0?'主申请':'提交项 '+(idx+1));
+        mapped.required=part.required??true;
+        mapped.deadline=part.deadline&&typeof part.deadline==='object'?{date:String(part.deadline.date||''),verified:!!part.deadline.verified,note:String(part.deadline.note||'')}:{date:String(part.deadline||(idx===0?source.deadline||'':'')),verified:!!(idx===0&&source.deadlineVerified),note:''};
+        return mapped;
+      });
       if(!record.parts.length&&(source.system||source.deadline)){
-        const submissionId='sub-'+crypto.randomUUID();push('submissions',{id:submissionId,applicationId:record.id,platform:source.system||'',name:source.system||source.name||'申请',deadline:source.deadline||'',status:'todo'});
-        record.parts=[{submissionId,platform:source.system||'',deadline:source.deadline||''}];
+        const submissionId='sub-'+crypto.randomUUID(),plat=fqDiyNormPlatform(source.system),subStatus=(source.stage||0)>=2?'submitted':'not_started';
+        const synthSub={id:submissionId,applicationId:record.id,platform:plat,name:source.system||source.name||'主申请',status:subStatus};
+        push('submissions',synthSub);convSubs.push(synthSub);
+        record.parts=[{id:'p-'+crypto.randomUUID(),label:'主申请',required:true,submissionId,platformName:source.system||'主申请',deadline:{date:String(source.deadline||''),verified:!!source.deadlineVerified,note:''}}];
       }
     }
-    if(table==='apps')record.schoolName=source.schoolName||source.name||'';
-    if(table==='tasks'){record.applicationId=record.applicationId||record.appId||'';record.dueDate=record.dueDate||record.due||'';}
-    if(table==='activity')record.studentVisible=true;
-    if(table==='recommenders')record.fromIntake=true;
-    if(table==='docs'){
-      record.status='draft';record.writerId=writerIds[0]||'';
-      const versions=data.versions.filter(v=>v.documentId===source.id);let no=Math.max(0,...versions.map(v=>Number(v.no)||0))+1;
-      if(source.link&&!versions.some(v=>v.link===source.link)){
-        const id='v-'+crypto.randomUUID();push('versions',{id,documentId:record.id,no:no++,kind:'file',link:source.link,note:'DIY 文书外链转入',createdBy:actor.id});
-        if(!record.currentVersionId)record.currentVersionId=id;
+    if(table==='submissions'){
+      record.platform=fqDiyNormPlatform(source.platform||source.name||'');
+      record.status=['not_started','in_progress','submitted','received'].includes(source.status)?source.status:(source.status==='done'?'submitted':'not_started');
+      convSubs.push(record);
+    }
+    if(table==='rounds'){
+      if(!record.status)record.status=['prescreen','portfolio'].includes(record.kind)?'preparing':'waiting';
+      else if(!['prescreen','portfolio'].includes(record.kind)&&record.status==='preparing')record.status='waiting';
+    }
+    if(table==='repertoire'){
+      if(!record.status||record.status==='todo')record.status='selected';
+      if(source.link&&!String(record.note||'').includes(source.link))record.note=[record.note,'录像外链：'+source.link].filter(Boolean).join(' · ');
+    }
+    if(table==='refRequests'&&typeof source.target==='string'){
+      if(source.target.startsWith('app:')){const oldApp=source.target.slice(4);if(maps.apps.has(oldApp))record.target='app:'+maps.apps.get(oldApp);}
+      else if(source.target.startsWith('sub:')){const oldSub=source.target.slice(4);if(maps.submissions.has(oldSub))record.target='sub:'+maps.submissions.get(oldSub);}
+      else if(source.target.startsWith('plat:')){
+        const rawPlat=source.target.slice(5),normPlat=fqDiyNormPlatform(rawPlat);
+        const matched=convSubs.find(s=>s.platform===normPlat||String(s.name||'').toLowerCase()===rawPlat.toLowerCase());
+        if(matched)record.target='sub:'+matched.id;
       }
-      if(source.text){
-        const id='v-'+crypto.randomUUID();push('versions',{id,documentId:record.id,no,kind:'text',text:source.text,words:xn(source.text),note:'DIY 在线正文转入',createdBy:actor.id});record.currentVersionId=id;
+    }
+    if(table==='tasks'){
+      record.applicationId=record.applicationId||record.appId||'';
+      record.dueDate=record.dueDate||record.due||'';
+      record.category=record.category||'other';
+      record.assigneeId=record.assigneeId||(record.documentId&&writerIds[0]?writerIds[0]:advisor.id);
+    }
+    if(table==='mats'){
+      record.kind=source.kind||'other';
+      record.status=['done','approved'].includes(source.status)?'approved':(['review','changes','collecting'].includes(source.status)?source.status:'collecting');
+      record.feedback=Array.isArray(source.feedback)?source.feedback:[];
+      record.versions=Array.isArray(source.versions)?source.versions.map(v=>({...v})):[];
+      if(source.link&&!record.versions.some(v=>v.link===source.link)){
+        record.versions.push({no:record.versions.length+1,link:source.link,fileName:source.title||'DIY 外链材料',note:source.note||'DIY 材料外链转入',by:actor.id,at:now});
+      }
+    }
+    if(table==='activity'){record.studentVisible=true;record.userId=source.userId||'diy:'+row.id;}
+    if(table==='recommenders')record.fromIntake=true;
+    if(table==='versions'){
+      record.createdBy=source.createdBy||actor.id;
+      record.kind=source.kind||'text';
+      if(record.kind==='text'&&record.words===undefined)record.words=xn(record.text||'');
+    }
+    if(table==='docs'){
+      record.status='drafting';record.writerId=writerIds[0]||'';
+      record.workflowMode=['cv','artist_statement','other'].includes(record.type)?'fast':'standard';
+      record.needStudentConfirm=source.needStudentConfirm??true;
+      if(source.link&&!String(record.brief||'').includes(source.link))record.brief=[record.brief,'DIY 云盘外链：'+source.link].filter(Boolean).join('\n');
+      const versions=data.versions.filter(v=>v.documentId===source.id).sort((a,b)=>(Number(a.no)||0)-(Number(b.no)||0));
+      let no=Math.max(0,...versions.map(v=>Number(v.no)||0))+1;
+      if(source.link&&!versions.some(v=>v.kind==='file'&&v.link===source.link)){
+        const id='v-'+crypto.randomUUID();push('versions',{id,documentId:record.id,no:no++,kind:'file',link:source.link,fileName:source.title||'DIY 文书外链',note:'DIY 文书外链转入',createdBy:actor.id});
+        if(!record.currentVersionId&&!source.text)record.currentVersionId=id;
+      }
+      const matchingTextVer=source.text?[...versions].reverse().find(v=>(v.kind||'text')==='text'&&v.text===source.text):null;
+      if(source.text&&!matchingTextVer){
+        const id='v-'+crypto.randomUUID();push('versions',{id,documentId:record.id,no:no++,kind:'text',text:source.text,words:xn(source.text),note:'DIY 在线正文转入',createdBy:actor.id});record.currentVersionId=id;
+      }else if(matchingTextVer&&!record.currentVersionId){
+        record.currentVersionId=remap(matchingTextVer.id,'versions');
       }
     }
     push(tables[table]||table,record);
   }
-  push('activity',{id:'ac-'+crypto.randomUUID(),text:'DIY 全案转正'+(body.applyDeduction?'，全额抵扣 ¥1299，订单 '+credit.orderId:''),at:now,studentVisible:true,kind:'diy-convert'});
+  push('activity',{id:'ac-'+crypto.randomUUID(),userId:actor.id,text:'DIY 全案转正'+(body.applyDeduction?'，全额抵扣 ¥1299，订单 '+credit.orderId:''),at:now,studentVisible:true,kind:'diy-convert'});
   const extraGuard={sql:" AND COALESCE(converted_to,'')=''",values:[]};
   // Revalidate staff and credit uniqueness inside the same transaction as the migration.
   extraGuard.sql+=" AND EXISTS(SELECT 1 FROM users WHERE id=? AND active=1 AND role IN ('advisor','supervisor'))";extraGuard.values.push(advisor.id);

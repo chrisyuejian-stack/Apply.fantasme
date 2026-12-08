@@ -364,4 +364,231 @@ test('DIY 2.0 AI 隔离网关、365天配额、解锁范围与到期只读边界
     assert.ok(aiJs.includes("'/api/diy/ai'"), 'AI drawer must route DIY sessions to /api/diy/ai');
     assert.ok(aiJs.includes('window.FQAI'), 'AI drawer must expose window.FQAI programmatic open/refresh hook');
   });
+
+  await t.test('6. 全栈跨切片集成回归：字符串 wordLimit、级联删除、mustChange 封锁、主管纠偏与 1:1 转正正式端流转', async () => {
+    const { h, sup, diyA, diyB, acctA, acctB, bootA } = await setupDiyAiEnv();
+    try {
+      // 6a. Free tier: save essay with empty & string wordLimit + accented music terms, and replace 3rd app cleanly
+      assert.equal((await h.call('/api/diy/t/docs/free-doc-1', {
+        method: 'PUT',
+        cookie: diyB,
+        body: { title: '个人陈述初稿', type: 'ps', wordLimit: '', text: 'Chopin Étude — Dvořák Cello Concerto.' },
+      })).status, 200);
+      assert.equal((await h.call('/api/diy/t/docs/free-doc-1', {
+        method: 'PUT',
+        cookie: diyB,
+        body: { title: '个人陈述初稿', type: 'ps', wordLimit: '800 words', text: 'Chopin Étude — Dvořák Cello Concerto.' },
+      })).status, 200);
+
+      for (const n of [1, 2, 3]) {
+        assert.equal((await h.call(`/api/diy/t/submissions/fsub-${n}`, {
+          method: 'PUT', cookie: diyB, body: { platform: 'school_portal', name: `Portal ${n}`, status: 'not_started' },
+        })).status, 200);
+        assert.equal((await h.call(`/api/diy/t/apps/fapp-${n}`, {
+          method: 'PUT', cookie: diyB, body: { name: `Custom Conservatory ${n}`, parts: [{ id: `fp-${n}`, label: '主申请', submissionId: `fsub-${n}`, deadline: { date: '2027-01-10', verified: false } }] },
+        })).status, 200);
+      }
+      assert.equal((await h.call('/api/diy/t/activity/fact-3', {
+        method: 'PUT', cookie: diyB, body: { applicationId: 'fapp-3', text: '已确认官网曲目要求', at: new Date().toISOString() },
+      })).status, 200);
+      // Deleting fapp-3 cascades activity + exclusive submission fsub-3 so replacement 3rd app succeeds
+      assert.equal((await h.call('/api/diy/t/apps/fapp-3', { method: 'DELETE', cookie: diyB })).status, 200);
+      assert.equal((await h.call('/api/diy/t/submissions/fsub-4', {
+        method: 'PUT', cookie: diyB, body: { platform: 'school_portal', name: 'Portal 4', status: 'not_started' },
+      })).status, 200);
+      assert.equal((await h.call('/api/diy/t/apps/fapp-4', {
+        method: 'PUT', cookie: diyB, body: { name: 'Replacement Conservatory 4', parts: [{ id: 'fp-4', label: '主申请', submissionId: 'fsub-4' }] },
+      })).status, 200);
+
+      // 6b. mustChange blocks GET /export and GET /reqdb/school/:id until password is changed
+      const openSchoolId = bootA.reqdb.schools.find(s => s.open).id;
+      const rst = await h.call(`/api/diy-admin/accounts/${acctB.id}/reset`, { method: 'POST', cookie: sup });
+      assert.equal(rst.status, 200);
+      const loginReset = await h.call('/api/diy/login', { method: 'POST', body: { phone: '13812340002', password: rst.data.password } });
+      const diyBReset = extractCookie(loginReset.headers, '__Host-fq_diy');
+      assert.equal((await h.call('/api/diy/export', { cookie: diyBReset })).status, 403);
+      assert.equal((await h.call(`/api/diy/reqdb/school/${openSchoolId}`, { cookie: diyBReset })).status, 403);
+
+      // 6c. Supervisor config freeSchoolQuota + tier activation/reset/free + service request ref
+      const cfgRes = await h.call('/api/diy-admin/config', { method: 'PUT', cookie: sup, body: { freeSchoolQuota: 20 } });
+      assert.equal(cfgRes.status, 200);
+      assert.equal(cfgRes.data.config.freeSchoolQuota, 20);
+      assert.equal((await h.call('/api/diy/request', {
+        method: 'POST', cookie: diyA, body: { kind: 'service', ref: 'escort_1299' },
+      })).data.requests[0].ref, 'escort_1299');
+
+      // Activate escort_1299, test reset-downgrade to pro_899, then re-activate escort_1299 for full conversion
+      assert.equal((await h.call(`/api/diy-admin/accounts/${acctA.id}/activate`, {
+        method: 'POST', cookie: sup, body: { plan: 'escort_1299', days: 365 },
+      })).status, 200);
+      assert.equal((await h.call(`/api/diy-admin/accounts/${acctA.id}/activate`, {
+        method: 'POST', cookie: sup, body: { plan: 'pro_899', days: 365, mode: 'reset' },
+      })).status, 200);
+      const actVip = await h.call(`/api/diy-admin/accounts/${acctA.id}/activate`, {
+        method: 'POST', cookie: sup, body: { plan: 'escort_1299', days: 365, mode: 'reset' },
+      });
+      assert.equal(actVip.status, 200);
+
+      // Concurrent GET /reqdb/school/:id and PUT /t/tasks/:id on paid account both succeed without CAS 409
+      const lockedSchoolId = bootA.reqdb.schools.find(s => !s.open).id;
+      const [schView, taskPut] = await Promise.all([
+        h.call(`/api/diy/reqdb/school/${lockedSchoolId}`, { cookie: diyA }),
+        h.call('/api/diy/t/tasks/race-t1', { method: 'PUT', cookie: diyA, body: { title: '核对曲目单', status: 'todo' } }),
+      ]);
+      assert.equal(schView.status, 200);
+      assert.equal(taskPut.status, 200);
+
+      // 6d. Doc + Version currentVersionId delete cascade
+      assert.equal((await h.call('/api/diy/t/docs/del-doc', {
+        method: 'PUT', cookie: diyA, body: { title: '待删草稿', type: 'cv', wordLimit: '500 words', text: 'Temp CV draft.' },
+      })).status, 200);
+      assert.equal((await h.call('/api/diy/t/versions/del-ver', {
+        method: 'PUT', cookie: diyA, body: { documentId: 'del-doc', no: 1, kind: 'text', text: 'Temp CV draft.' },
+      })).status, 200);
+      assert.equal((await h.call('/api/diy/t/docs/del-doc', {
+        method: 'PUT', cookie: diyA, body: { title: '待删草稿', type: 'cv', wordLimit: '500 words', text: 'Temp CV draft.', currentVersionId: 'del-ver' },
+      })).status, 200);
+      assert.equal((await h.call('/api/diy/t/docs/del-doc', { method: 'DELETE', cookie: diyA })).status, 200);
+
+      // 6e. Populate rich DIY 2.0 portfolio across all tables & execute 1:1 convert-full -> verify formal writer/advisor workflow
+      assert.equal((await h.call('/api/diy/profile', {
+        method: 'POST', cookie: diyA, body: { name: '林小雨', level: 'PG', majorId: 'piano', season: '2027 Fall', currentSchool: '中央音乐学院', lang: 'IELTS 7.0 (6.5)' },
+      })).status, 200);
+      assert.equal((await h.call('/api/diy/t/submissions/sub-ucas', {
+        method: 'PUT', cookie: diyA, body: { platform: 'ucas_conservatoires', name: 'UCAS Conservatoires', status: 'in_progress' },
+      })).status, 200);
+      assert.equal((await h.call('/api/diy/t/apps/app-rcm', {
+        method: 'PUT', cookie: diyA, body: {
+          schoolId: openSchoolId, name: 'Royal College of Music', program: 'MMus Piano',
+          parts: [{ id: 'prt-1', label: '主申请', submissionId: 'sub-ucas', deadline: { date: '2026-10-02', verified: true, note: 'UCAS 统一截止' } }],
+        },
+      })).status, 200);
+      // Legacy-style custom app without parts[]
+      assert.equal((await h.call('/api/diy/t/apps/app-legacy', {
+        method: 'PUT', cookie: diyA, body: { name: 'Curtis Institute of Music', system: 'Common App', deadline: '2026-12-01', stage: 2 },
+      })).status, 200);
+      assert.equal((await h.call('/api/diy/t/recommenders/rec-1', {
+        method: 'PUT', cookie: diyA, body: { name: '张教授', title: '钢琴系主任', email: 'zhang@ccom.edu.cn', relation: '主课导师' },
+      })).status, 200);
+      assert.equal((await h.call('/api/diy/t/refRequests/rr-sub', {
+        method: 'PUT', cookie: diyA, body: { recommenderId: 'rec-1', target: 'sub:sub-ucas', status: 'submitted' },
+      })).status, 200);
+      assert.equal((await h.call('/api/diy/t/refRequests/rr-app', {
+        method: 'PUT', cookie: diyA, body: { recommenderId: 'rec-1', target: 'app:app-legacy', status: 'invited' },
+      })).status, 200);
+      assert.equal((await h.call('/api/diy/t/refRequests/rr-plat', {
+        method: 'PUT', cookie: diyA, body: { recommenderId: 'rec-1', target: 'plat:Common App', status: 'invited' },
+      })).status, 200);
+      assert.equal((await h.call('/api/diy/t/docs/doc-ps', {
+        method: 'PUT', cookie: diyA, body: {
+          title: 'RCM 个人陈述', type: 'ps', wordLimit: '800 words',
+          link: 'https://drive.google.com/file/d/ps-cloud', text: 'My musical journey began with Bach and Chopin.',
+          applicationIds: ['app-rcm'],
+        },
+      })).status, 200);
+      assert.equal((await h.call('/api/diy/t/versions/ver-ps-1', {
+        method: 'PUT', cookie: diyA, body: {
+          documentId: 'doc-ps', no: 1, kind: 'text',
+          link: 'https://drive.google.com/file/d/ps-cloud', text: 'My musical journey began with Bach and Chopin.',
+        },
+      })).status, 200);
+      assert.equal((await h.call('/api/diy/t/docs/doc-ps', {
+        method: 'PUT', cookie: diyA, body: {
+          title: 'RCM 个人陈述', type: 'ps', wordLimit: '800 words',
+          link: 'https://drive.google.com/file/d/ps-cloud', text: 'My musical journey began with Bach and Chopin.',
+          applicationIds: ['app-rcm'], currentVersionId: 'ver-ps-1',
+        },
+      })).status, 200);
+      assert.equal((await h.call('/api/diy/t/mats/mat-1', {
+        method: 'PUT', cookie: diyA, body: { title: '本科中英文成绩单', status: 'done', link: 'https://pan.baidu.com/s/transcript1', applicationIds: ['app-rcm'] },
+      })).status, 200);
+      assert.equal((await h.call('/api/diy/t/repertoire/rep-1', {
+        method: 'PUT', cookie: diyA, body: { composer: 'J.S. Bach', title: 'Prelude & Fugue BWV 849', status: 'todo', link: 'https://youtu.be/bwv849', applicationIds: ['app-rcm'] },
+      })).status, 200);
+      assert.equal((await h.call('/api/diy/t/tasks/tsk-1', {
+        method: 'PUT', cookie: diyA, body: { appId: 'app-rcm', title: '核对推荐信状态', due: '2026-09-20', status: 'todo' },
+      })).status, 200);
+
+      // Create formal advisor & writer accounts
+      const advUser = (await h.call('/api/users', {
+        method: 'POST', cookie: sup, body: { name: '李顾问', username: 'adv1', role: 'advisor' },
+      })).data;
+      const wrtUser = (await h.call('/api/users', {
+        method: 'POST', cookie: sup, body: { name: '王文书', username: 'wrt1', role: 'writer' },
+      })).data;
+      // Clear must_change on wrt1 so writer can immediately work on converted essay
+      h.db.raw.prepare('UPDATE users SET must_change = 0 WHERE id IN (?, ?)').run(advUser.user.id, wrtUser.user.id);
+      const wrtLogin = await h.call('/api/login', { method: 'POST', body: { username: 'wrt1', password: wrtUser.password } });
+      const wrtCookie = extractCookie(wrtLogin.headers);
+
+      const conv = await h.call(`/api/diy-admin/accounts/${acctA.id}/convert-full`, {
+        method: 'POST',
+        cookie: sup,
+        body: { advisorId: advUser.user.id, writerIds: [wrtUser.user.id], applyDeduction: true },
+      });
+      assert.equal(conv.status, 200, conv.text);
+      const newSid = conv.data.studentId;
+      assert.ok(newSid.startsWith('s-'));
+      assert.equal(conv.data.deductionCredit.status, 'applied');
+
+      // Verify converted formal records via supervisor /api/bootstrap
+      const fBoot = (await h.call('/api/bootstrap', { cookie: sup })).data.data;
+      const fStu = fBoot.students.find(s => s.id === newSid);
+      assert.equal(fStu.season, '2027 Fall');
+      assert.equal(fStu.intake.status, 'not_started');
+      assert.equal(fStu.profile.tests[0].type, 'IELTS');
+      assert.equal(fStu.profile.tests[0].overall, '7.0');
+      assert.equal(fStu.profile.testNote, 'IELTS 7.0 (6.5)');
+
+      const fApps = fBoot.applications.filter(a => a.studentId === newSid);
+      const fLegacyApp = fApps.find(a => a.schoolName === 'Curtis Institute of Music');
+      assert.ok(fLegacyApp.parts[0].id.startsWith('p-'));
+      assert.equal(fLegacyApp.parts[0].deadline.date, '2026-12-01');
+      const fCommonSub = fBoot.submissions.find(s => s.id === fLegacyApp.parts[0].submissionId);
+      assert.equal(fCommonSub.platform, 'common_app');
+      assert.equal(fCommonSub.status, 'submitted');
+
+      const fRefs = fBoot.refRequests.filter(r => r.studentId === newSid);
+      assert.equal(fRefs.length, 3);
+      assert.ok(fRefs.every(r => !r.target.includes('sub-ucas') && !r.target.includes('app-legacy') && !r.target.startsWith('plat:')));
+      assert.ok(fRefs.some(r => r.target === 'app:' + fLegacyApp.id));
+      assert.ok(fRefs.some(r => r.target === 'sub:' + fCommonSub.id));
+
+      const fMat = fBoot.materials.find(m => m.studentId === newSid);
+      assert.equal(fMat.status, 'approved');
+      assert.equal(fMat.versions[0].link, 'https://pan.baidu.com/s/transcript1');
+
+      const fRep = fBoot.repertoire.find(r => r.studentId === newSid);
+      assert.equal(fRep.status, 'selected');
+      assert.ok(fRep.note.includes('https://youtu.be/bwv849'));
+
+      const fTasks = fBoot.tasks.filter(tk => tk.studentId === newSid);
+      assert.ok(fTasks.every(tk => tk.assigneeId === advUser.user.id));
+
+      const fDoc = fBoot.documents.find(d => d.studentId === newSid);
+      assert.equal(fDoc.status, 'drafting');
+      assert.equal(fDoc.workflowMode, 'standard');
+      assert.equal(fDoc.needStudentConfirm, true);
+      const fDocVers = fBoot.versions.filter(v => v.documentId === fDoc.id);
+      assert.equal(fDocVers.filter(v => v.kind === 'text').length, 1, 'Must not duplicate existing DIY text version');
+      assert.equal(fDocVers.filter(v => v.kind === 'file' && v.link === 'https://drive.google.com/file/d/ps-cloud').length, 1, 'Must preserve DIY cloud link as file version');
+
+      // Real formal writer uploads new version & advances converted document drafting -> advisor_review!
+      const newVerId = 'v-formal-2';
+      const putVer = await h.call(`/api/t/versions/${newVerId}`, {
+        method: 'PUT',
+        cookie: wrtCookie,
+        body: { id: newVerId, studentId: newSid, documentId: fDoc.id, no: 3, kind: 'text', text: 'Polished formal statement by writer.', words: 6 },
+      });
+      assert.equal(putVer.status, 200, putVer.text);
+      const advanceDoc = await h.call(`/api/t/documents/${fDoc.id}`, {
+        method: 'PUT',
+        cookie: wrtCookie,
+        body: { ...fDoc, _base: fDoc.updatedAt, currentVersionId: newVerId, status: 'advisor_review' },
+      });
+      assert.equal(advanceDoc.status, 200, advanceDoc.text);
+    } finally {
+      h.db.close();
+    }
+  });
 });
