@@ -327,6 +327,15 @@ test('DIY 2.0 AI 隔离网关、365天配额、解锁范围与到期只读边界
       assert.equal((await h.call('/api/diy/ai/essay', {
         method: 'POST', cookie: diyA, body: { op: 'length', docId: '__draft__', text: 'Hello world.' },
       })).status, 200);
+
+      // Paid plan with missing/invalid expires_at must also fail closed as readOnly/expired
+      setDiyGrants(h, acctA.id, {
+        schools: [], templates: [], report: false, all: false,
+        plan: 'pro_899', expires_at: '', cycle_key: 'dord-missing-exp',
+      });
+      const stMissingExp = (await h.call('/api/diy/ai/status', { cookie: diyA })).data;
+      assert.equal(stMissingExp.readOnly, true);
+      assert.equal(stMissingExp.user.plan, 'expired');
     } finally {
       globalThis.__fqaiModelHook = prevHook;
       h.db.close();
@@ -347,6 +356,8 @@ test('DIY 2.0 AI 隔离网关、365天配额、解锁范围与到期只读边界
     assert.ok(appJs.includes('/diy-admin/accounts/${s.id}/convert-full'), 'Supervisor 1:1 lossless conversion endpoint must be wired');
     assert.ok(appJs.includes('verTextArea'), 'DIY 5000-word essay editor must expose #verTextArea for inline AI hook');
     assert.ok(appJs.includes('data-diy-doc'), 'DIY essay editor must attach data-diy-doc so derived essays bind exact docId');
+    assert.ok(appJs.includes('JSON.parse(JSON.stringify(e))'), 'ea.put must snapshot payload synchronously before async queue');
+    assert.ok(appJs.includes('diyDeleteDocClean') && appJs.includes('diyGcSubmissions'), 'FK-ordered DIY deletion & orphan submission GC helpers must be bundled');
     assert.ok(appJs.includes('aiSt = new Proxy'), 'FQAPP isomorphic DIY proxy bridge must be present');
 
     // AI drawer DIY mode wiring

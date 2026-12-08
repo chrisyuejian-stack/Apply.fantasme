@@ -410,7 +410,7 @@
         const s = this.d[t] ||= [];
         e.id ||= i(t.slice(0, 3)), e.updatedAt = d();
         const a = s.findIndex(t => t.id === e.id);
-        return a >= 0 ? s[a] = e : (e.createdAt ||= d(), s.push(e)), this.save(), Zs && aa("PUT", `/diy/t/${t}/${encodeURIComponent(e.id)}`, e), e;
+        return a >= 0 ? s[a] = e : (e.createdAt ||= d(), s.push(e)), this.save(), Zs && aa("PUT", `/diy/t/${t}/${encodeURIComponent(e.id)}`, JSON.parse(JSON.stringify(e))), e;
       },
       remove(t, e) {
         this.d[t] = (this.d[t] || []).filter(t => t.id !== e), this.save(), Zs && aa("DELETE", `/diy/t/${t}/${encodeURIComponent(e)}`);
@@ -533,7 +533,7 @@
     };
     const n = ["starter_599", "pro_899", "escort_1299"].includes(s.plan) ? s.plan : "free",
       o = s.expires_at ? Date.parse(s.expires_at) : NaN,
-      l = "free" !== n && Number.isFinite(o) && o <= e,
+      l = "free" !== n && (!Number.isFinite(o) || o <= e),
       r = "free" !== n && Number.isFinite(o) ? Math.max(0, Math.ceil((o - e) / 864e5)) : null,
       c = !l && null !== r && r > 0 && r <= 30,
       u = l ? "expired" : n,
@@ -542,7 +542,7 @@
         starter_599: { app: 30, allS: !0, allT: !0, multi: !0, rep: !1, rec: !1, ver: !1, pdf: !0, vou: !1, fl: 15, pr: 0 },
         pro_899: { app: 30, allS: !0, allT: !0, multi: !0, rep: !0, rec: !0, ver: !0, pdf: !0, vou: !1, fl: 80, pr: 20 },
         escort_1299: { app: 30, allS: !0, allT: !0, multi: !0, rep: !0, rec: !0, ver: !0, pdf: !0, vou: !0, fl: 200, pr: 60 },
-        expired: { app: 0, allS: !1, allT: !1, multi: !1, rep: !1, rec: !1, ver: !1, pdf: !1, vou: !1, fl: 0, pr: 0 }
+        expired: { app: 30, allS: !1, allT: !1, multi: !1, rep: !1, rec: !1, ver: !1, pdf: !1, vou: !1, fl: 0, pr: 0 }
       }[u];
     return {
       plan: n, planEffective: u, expiresAt: s.expires_at || null, daysLeft: r, renewingWindow: c, expired: l, readOnly: l,

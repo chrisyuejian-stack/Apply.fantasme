@@ -5915,7 +5915,7 @@
         const s = this.d[t] ||= [];
         e.id ||= i(t.slice(0, 3)), e.updatedAt = d();
         const a = s.findIndex(t => t.id === e.id);
-        return a >= 0 ? s[a] = e : (e.createdAt ||= d(), s.push(e)), this.save(), Zs && aa("PUT", `/diy/t/${t}/${encodeURIComponent(e.id)}`, e), e;
+        return a >= 0 ? s[a] = e : (e.createdAt ||= d(), s.push(e)), this.save(), Zs && aa("PUT", `/diy/t/${t}/${encodeURIComponent(e.id)}`, JSON.parse(JSON.stringify(e))), e;
       },
       remove(t, e) {
         this.d[t] = (this.d[t] || []).filter(t => t.id !== e), this.save(), Zs && aa("DELETE", `/diy/t/${t}/${encodeURIComponent(e)}`);
@@ -6038,7 +6038,7 @@
     };
     const n = ["starter_599", "pro_899", "escort_1299"].includes(s.plan) ? s.plan : "free",
       o = s.expires_at ? Date.parse(s.expires_at) : NaN,
-      l = "free" !== n && Number.isFinite(o) && o <= e,
+      l = "free" !== n && (!Number.isFinite(o) || o <= e),
       r = "free" !== n && Number.isFinite(o) ? Math.max(0, Math.ceil((o - e) / 864e5)) : null,
       c = !l && null !== r && r > 0 && r <= 30,
       u = l ? "expired" : n,
@@ -6047,7 +6047,7 @@
         starter_599: { app: 30, allS: !0, allT: !0, multi: !0, rep: !1, rec: !1, ver: !1, pdf: !0, vou: !1, fl: 15, pr: 0 },
         pro_899: { app: 30, allS: !0, allT: !0, multi: !0, rep: !0, rec: !0, ver: !0, pdf: !0, vou: !1, fl: 80, pr: 20 },
         escort_1299: { app: 30, allS: !0, allT: !0, multi: !0, rep: !0, rec: !0, ver: !0, pdf: !0, vou: !0, fl: 200, pr: 60 },
-        expired: { app: 0, allS: !1, allT: !1, multi: !1, rep: !1, rec: !1, ver: !1, pdf: !1, vou: !1, fl: 0, pr: 0 }
+        expired: { app: 30, allS: !1, allT: !1, multi: !1, rep: !1, rec: !1, ver: !1, pdf: !1, vou: !1, fl: 0, pr: 0 }
       }[u];
     return {
       plan: n, planEffective: u, expiresAt: s.expires_at || null, daysLeft: r, renewingWindow: c, expired: l, readOnly: l,
@@ -7623,9 +7623,7 @@
       if (!s) return;
       try { diyAssertWritable(e); } catch (t) { return void Ae(t.message, { error: !0 }); }
       De(`删除 ${a(s.name)} 及其关联任务与考试轮次？`, () => {
-        ea.d.tasks = ea.d.tasks.filter(t => (t.appId || t.applicationId) !== s.id);
-        ea.d.rounds = (ea.d.rounds || []).filter(t => t.applicationId !== s.id);
-        ea.remove("apps", s.id), Rs("#/apps");
+        diyDeleteAppClean(e.id, s.id), Rs("#/apps");
       }, {
         danger: !0,
         yes: "删除"
@@ -7663,7 +7661,7 @@
       s.parts = (s.parts || []).filter(e => e.id !== t.dataset.part);
       if (!s.parts.length) { s.system = ""; s.deadline = ""; s.deadlineVerified = !1; }
       else diySyncPrimaryAppFields(e, s);
-      ea.put("apps", s), Ce(), Vs();
+      ea.put("apps", s), diyGcSubmissions(e.id), Ce(), Vs();
     },
     "diy-deadline-adopt"(t) {
       const e = ha(),
@@ -7748,7 +7746,7 @@
         s = ea.of("rounds", e.id).find(e => e.id === t.dataset.id);
       if (!s) return;
       try { diyAssertWritable(e); } catch (t) { return void Ae(t.message, { error: !0 }); }
-      ea.remove("rounds", s.id), Ce(), Vs();
+      diyDeleteRoundClean(e.id, s.id), Ce(), Vs();
     },
     "diy-rep-new"(t) {
       diyOpenRepModal(ha(), null, t.dataset.app || "");
@@ -8314,19 +8312,70 @@
       }
     });
   }
+  function diyCleanTaskRefs(t, e) {
+    if (!e || !e.size) return;
+    for (const s of ea.of("tasks", t)) if (!e.has(s.id) && Array.isArray(s.dependsOn) && s.dependsOn.some(t => e.has(t))) {
+      s.dependsOn = s.dependsOn.filter(t => !e.has(t)), ea.put("tasks", s);
+    }
+  }
+  function diyGcSubmissions(t) {
+    const e = new Set();
+    for (const s of ea.of("apps", t)) for (const t of s.parts || []) t.submissionId && e.add(t.submissionId);
+    for (const s of ea.of("docs", t)) s.submissionId && e.add(s.submissionId);
+    for (const s of ea.of("tasks", t)) s.submissionId && e.add(s.submissionId);
+    for (const s of ea.of("submissions", t)) if (!e.has(s.id)) {
+      for (const e of ea.of("refRequests", t).filter(t => t.target === "sub:" + s.id)) ea.remove("refRequests", e.id);
+      ea.remove("submissions", s.id);
+    }
+  }
+  function diyDeleteRoundClean(t, e) {
+    for (const s of ea.of("tasks", t)) s.roundId === e && (s.roundId = "", ea.put("tasks", s));
+    for (const s of ea.of("mats", t)) Array.isArray(s.roundIds) && s.roundIds.includes(e) && (s.roundIds = s.roundIds.filter(t => t !== e), ea.put("mats", s));
+    for (const s of ea.of("apps", t)) if ((s.parts || []).some(t => t.roundId === e)) {
+      s.parts = s.parts.map(t => t.roundId === e ? Object.assign({}, t, { roundId: "" }) : t), ea.put("apps", s);
+    }
+    ea.remove("rounds", e);
+  }
+  function diyDeleteDocClean(t, e) {
+    const s = ea.d.docs.find(s => s.id === e && s.acct === t);
+    if (!s) return;
+    for (const s of ea.of("tasks", t)) s.documentId === e && (s.documentId = "", ea.put("tasks", s));
+    for (const s of ea.of("docs", t)) s.id !== e && s.parentDocumentId === e && (s.parentDocumentId = "", ea.put("docs", s));
+    for (const s of ea.of("apps", t)) if ((s.parts || []).some(t => t.documentId === e)) {
+      s.parts = s.parts.map(t => t.documentId === e ? Object.assign({}, t, { documentId: "" }) : t), ea.put("apps", s);
+    }
+    s.currentVersionId && (s.currentVersionId = "", ea.put("docs", s));
+    for (const s of ea.of("versions", t).filter(t => t.documentId === e)) ea.remove("versions", s.id);
+    ea.remove("docs", e);
+  }
+  function diyDeleteAppClean(acctId, appId) {
+    const s = new Set(ea.of("tasks", acctId).filter(t => (t.appId || t.applicationId) === appId).map(t => t.id)),
+      a = new Set(ea.of("rounds", acctId).filter(t => t.applicationId === appId).map(t => t.id));
+    diyCleanTaskRefs(acctId, s);
+    for (const s of ["docs", "mats", "repertoire"]) for (const i of ea.of(s, acctId)) {
+      let d = !1;
+      if (Array.isArray(i.applicationIds) && i.applicationIds.includes(appId)) { i.applicationIds = i.applicationIds.filter(t => t !== appId); d = !0; }
+      if ("mats" === s && Array.isArray(i.roundIds) && i.roundIds.some(t => a.has(t))) { i.roundIds = i.roundIds.filter(t => !a.has(t)); d = !0; }
+      d && ea.put(s, i);
+    }
+    for (const s of ea.of("refRequests", acctId).filter(t => t.target === "app:" + appId)) ea.remove("refRequests", s.id);
+    for (const s of ea.of("activity", acctId).filter(t => t.applicationId === appId)) ea.remove("activity", s.id);
+    ea.d.tasks = ea.d.tasks.filter(t => !(t.acct === acctId && (s.has(t.id) || (t.appId || t.applicationId) === appId)));
+    ea.d.rounds = (ea.d.rounds || []).filter(t => !(t.acct === acctId && t.applicationId === appId));
+    ea.remove("apps", appId), diyGcSubmissions(acctId);
+  }
   ms["diy-task-del"] = t => {
     const e = ha(),
       s = ea.d.tasks.find(s => s.id === t.dataset.id && s.acct === e.id);
     if (!s) return;
     try { diyAssertWritable(e); } catch (t) { return void Ae(t.message, { error: !0 }); }
-    ea.remove("tasks", s.id), Ce(), Vs();
+    diyCleanTaskRefs(e.id, new Set([s.id])), ea.remove("tasks", s.id), Ce(), Vs();
   }, ms["diy-doc-del"] = t => {
     const e = ha(),
       s = ea.d.docs.find(s => s.id === t.dataset.id && s.acct === e.id);
     if (!s) return;
     try { diyAssertWritable(e); } catch (t) { return void Ae(t.message, { error: !0 }); }
-    for (const t of ea.of("versions", e.id).filter(t => t.documentId === s.id)) ea.remove("versions", t.id);
-    ea.remove("docs", s.id), Ce(), Vs();
+    diyDeleteDocClean(e.id, s.id), Ce(), Vs();
   }, ms["diy-mat-del"] = t => {
     const e = ha(),
       s = ea.d.mats.find(s => s.id === t.dataset.id && s.acct === e.id);
@@ -9074,7 +9123,12 @@
         };
         if ("remove" === e) return (t, e) => {
           diyAssertWritable(s);
-          ea.remove(diyToTbl(t), e);
+          const a = diyToTbl(t);
+          if ("tasks" === a) return diyCleanTaskRefs(s.id, new Set([e])), void ea.remove("tasks", e);
+          if ("docs" === a) return void diyDeleteDocClean(s.id, e);
+          if ("rounds" === a) return void diyDeleteRoundClean(s.id, e);
+          if ("apps" === a) return void diyDeleteAppClean(s.id, e);
+          ea.remove(a, e);
         };
         const a = t[e];
         return "function" == typeof a ? a.bind(t) : a;

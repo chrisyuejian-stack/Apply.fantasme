@@ -3201,9 +3201,9 @@ function fqaiDiyEntFallback(diyCfg, acct, nowMs = Date.now()) {
   const legacyFull = !!g.all && rawPlan === 'free' && !g.expires_at;
   const expMs = g.expires_at ? Date.parse(g.expires_at) : NaN;
   const hasExp = Number.isFinite(expMs);
-  const expired = !legacyFull && rawPlan !== 'free' && hasExp && expMs <= nowMs;
+  const expired = !legacyFull && rawPlan !== 'free' && (!hasExp || expMs <= nowMs);
   const readOnly = expired;
-  const daysLeft = hasExp ? Math.max(0, Math.ceil((expMs - nowMs) / 86400e3)) : null;
+  const daysLeft = rawPlan !== 'free' && hasExp ? Math.max(0, Math.ceil((expMs - nowMs) / 86400e3)) : null;
   const renewingWindow = daysLeft !== null && daysLeft > 0 && daysLeft <= 30;
   const planEffective = expired ? 'expired' : (legacyFull ? 'pro_899' : rawPlan);
   const unlocked = [...new Set([...(diyCfg?.freeSchools || []), ...(Array.isArray(g.schools) ? g.schools : []), ...(Array.isArray(g.unlocked_school_ids) ? g.unlocked_school_ids : [])].filter(Boolean))];
@@ -3215,13 +3215,13 @@ function fqaiDiyEntFallback(diyCfg, acct, nowMs = Date.now()) {
   return {
     plan: rawPlan,
     planEffective,
-    expiresAt: g.expires_at || null,
+    expiresAt: hasExp ? new Date(expMs).toISOString() : null,
     daysLeft,
     renewingWindow,
     expired,
     readOnly,
     cycleKey: String(g.cycle_key || (g.expires_at ? rawPlan + ':' + String(g.expires_at).slice(0, 10) : 'free')),
-    appLimit: activePaid ? 30 : 3,
+    appLimit: activePaid || expired ? 30 : 3,
     schoolQuota: activePaid ? 9999 : (Number(diyCfg?.freeSchoolQuota) || 15),
     allSchools: activePaid,
     allTemplates: activePaid,
