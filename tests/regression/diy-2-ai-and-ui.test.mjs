@@ -591,4 +591,74 @@ test('DIY 2.0 AI 隔离网关、365天配额、解锁范围与到期只读边界
       h.db.close();
     }
   });
+
+  await t.test('7. 红队 Must-fix 回归：escort_1299 同档续期/再开通严禁回滚 booked/used 体检券或覆写未过期/已核销抵扣券', async () => {
+    const { h, sup, diyA, acctA } = await setupDiyAiEnv();
+    try {
+      // Initial escort_1299 activation issues orderId #1
+      const act1 = await h.call(`/api/diy-admin/accounts/${acctA.id}/activate`, {
+        method: 'POST', cookie: sup, body: { plan: 'escort_1299', days: 365 },
+      });
+      assert.equal(act1.status, 200);
+      const ord1 = act1.data.orderId;
+      assert.equal(act1.data.me.entitlements.voucherState.orderId, ord1);
+      assert.equal(act1.data.me.entitlements.deductionCredit.orderId, ord1);
+
+      // Book voucher -> extending escort_1299 must preserve booked status & original orderId
+      assert.equal((await h.call('/api/diy/voucher/book', {
+        method: 'POST', cookie: diyA, body: { choice: 'essay', note: '请帮看 PS 结构' },
+      })).status, 200);
+      const extBooked = await h.call(`/api/diy-admin/accounts/${acctA.id}/activate`, {
+        method: 'POST', cookie: sup, body: { plan: 'escort_1299', days: 30, mode: 'extend' },
+      });
+      assert.equal(extBooked.status, 200);
+      assert.equal(extBooked.data.me.entitlements.voucherState.status, 'booked', 'Booked voucher must not roll back to available');
+      assert.equal(extBooked.data.me.entitlements.voucherState.orderId, ord1);
+      assert.equal(extBooked.data.me.entitlements.deductionCredit.orderId, ord1, 'Active unused deduction credit must keep original orderId');
+
+      // Consume voucher -> normal renewal (both supervisor activate & student VIP1299 code redeem) must NOT roll back used -> available
+      assert.equal((await h.call(`/api/diy-admin/accounts/${acctA.id}/voucher`, {
+        method: 'POST', cookie: sup, body: { action: 'consume', note: '已完成首次体检' },
+      })).status, 200);
+
+      const genVip = await h.call('/api/diy-admin/codes/generate', {
+        method: 'POST', cookie: sup, body: { plan: 'escort_1299', channel: 'WX', count: 1, days: 365 },
+      });
+      const vipCode = genVip.data.codes[0];
+      const redeemExtend = await h.call('/api/diy/redeem', {
+        method: 'POST', cookie: diyA, body: { code: vipCode },
+      });
+      assert.equal(redeemExtend.status, 200);
+      assert.equal(redeemExtend.data.me.entitlements.voucherState.status, 'used', 'Used voucher must NOT roll back on VIP1299 extension redeem');
+      assert.equal(redeemExtend.data.me.entitlements.deductionCredit.orderId, ord1, 'Active deduction credit must not swap orderId');
+
+      // Explicit supervisor reissueVoucher: true issues new orderId AND archives previous used voucher in voucher_history + audit
+      const actReissue = await h.call(`/api/diy-admin/accounts/${acctA.id}/activate`, {
+        method: 'POST', cookie: sup, body: { plan: 'escort_1299', days: 365, mode: 'extend', reissueVoucher: true, reason: '单独增购第二次专家体检' },
+      });
+      assert.equal(actReissue.status, 200);
+      const ordReissue = actReissue.data.orderId;
+      assert.notEqual(ordReissue, ord1);
+      assert.equal(actReissue.data.me.entitlements.voucherState.status, 'available');
+      assert.equal(actReissue.data.me.entitlements.voucherState.orderId, ordReissue);
+      assert.equal(actReissue.data.me.entitlements.voucherState.reissuedFromOrderId, ord1);
+      const rawGrants = JSON.parse(h.db.raw.prepare('SELECT grants FROM diy_accounts WHERE id = ?').get(acctA.id).grants);
+      assert.equal(rawGrants.voucher_history.length, 1);
+      assert.equal(rawGrants.voucher_history[0].orderId, ord1);
+      assert.equal(rawGrants.voucher_history[0].status, 'used');
+
+      // Applied deduction credit must NEVER roll back even if grants had status='applied' before renewal
+      setDiyGrants(h, acctA.id, {
+        ...rawGrants,
+        deduction_credit: { ...rawGrants.deduction_credit, status: 'applied', appliedStudentId: 's-already-used' },
+      });
+      const extAfterApplied = await h.call(`/api/diy-admin/accounts/${acctA.id}/activate`, {
+        method: 'POST', cookie: sup, body: { plan: 'escort_1299', days: 30, mode: 'extend', reissueVoucher: true },
+      });
+      assert.equal(extAfterApplied.status, 200);
+      assert.equal(extAfterApplied.data.me.entitlements.deductionCredit.status, 'applied', 'Applied deduction credit must never roll back');
+    } finally {
+      h.db.close();
+    }
+  });
 });

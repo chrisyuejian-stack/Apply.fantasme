@@ -26,3 +26,4 @@
 | 2026-11-28 | `src/server/ai.js`、`public/apply/app/ai.js` | AI #89 开工队列（`GET /api/ai/queue`，程序计分、先排序后截断、零模型）；#90 入口合并（`check`/`draft`，旧 action 保留别名） | PR #95/#97 |
 | 2026-11-29 | `src/server/ai.js`、`public/apply/app/ai.js` | AI #91：`fq_ai_feedback` 新增 `action`/`reason`/`risk`/`target_id` 4 列 + `fq_ai_feedback_at` 索引（加性、幂等，主人已确认）；`GET /api/ai/survival`（仅主管）；反馈保留期 365/180 天 | PR #98 |
 | 2026-11-30 | `src/client/app/parts/20-actions.js`、`public/apply/app/app.js` | 文书「写作要求」长行 `overflow-wrap:anywhere`，修溢出 | PR #99 |
+| 2026-12-08 | `src/server/parts/30-diy.js`、`src/server/entry.js`、`src/server/ai.js`、`src/client/app/parts/30-nav-pages.js`、`src/client/app/parts/40-diy-boot.js`、`public/apply/app/app.js`、`public/apply/app/ai.js` | DIY 2.0 商业化与内部同构工作台（零 D1 DDL）：四档 365 天会员与到期只读、2 会话上限、15 校单向解锁与金丝雀水印、SHA-256 高熵渠道兑换码与防爆破幂等、护航版体检券与 ¥1299 抵扣防回滚防双花、1:1 全案无损原子转正、独立 `/api/diy/ai/*` 隔离网关、单校 4-Tab 同构工作台与主管发码/转正后台 | PR #119（合流 #120） |

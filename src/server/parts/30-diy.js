@@ -376,8 +376,8 @@ async function fqDiyWatermark(env,o,id,acct){
   const records=await o.reqdbSchool(env,id),hash=await fqDiyHash(acct.id+':'+id),bits=parseInt(hash.slice(0,4),16).toString(2).padStart(16,'0'),mark=[...bits].map(bit=>bit==='0'?'\u200b':'\u200c').join('');
   return records.map(record=>{const text=String(record.zh||''),at=text.indexOf('\n');return {...record,zh:at<0?text+mark:text.slice(0,at)+mark+text.slice(at)};});
 }
-async function fqDiyRenew(row,cfg,plan,days,orderId,mode='extend',allowAdminOverride=false) {
-  const old=tt(row.grants,{}),ent=fqDiyEntitlements(cfg,{grants:old}),now=Date.now(),rank=fqDiyPlans.indexOf(plan);
+async function fqDiyRenew(row,cfg,plan,days,orderId,mode='extend',allowAdminOverride=false,reissueVoucher=false) {
+  const old=tt(row.grants,{}),ent=fqDiyEntitlements(cfg,{grants:old}),now=Date.now(),nowIso=new Date(now).toISOString(),rank=fqDiyPlans.indexOf(plan);
   if(allowAdminOverride&&plan==='free')return {...old,all:false,plan:'free',expires_at:null,cycle_key:'free',unlocked_school_ids:ent.unlockedSchoolIds};
   if(rank<1)throw new I(400,'会员档位无效');
   const currentRank=old.all&&!old.expires_at?2:fqDiyPlans.indexOf(ent.plan);
@@ -385,8 +385,27 @@ async function fqDiyRenew(row,cfg,plan,days,orderId,mode='extend',allowAdminOver
   const extend=mode==='extend'&&!ent.expired&&ent.plan===plan&&Number.isFinite(Date.parse(old.expires_at));
   const next={...old,plan,expires_at:new Date((extend?Date.parse(old.expires_at):now)+days*fqDiyDayMs).toISOString(),cycle_key:extend?(old.cycle_key||orderId):orderId,unlocked_school_ids:ent.unlockedSchoolIds};
   if(plan==='escort_1299'){
-    next.voucher_state={orderId,status:'available'};
-    next.deduction_credit={orderId,accountId:row.id,amount:1299,issuedAt:new Date(now).toISOString(),expiresAt:new Date(now+548*fqDiyDayMs).toISOString(),status:'available',appliedStudentId:null};
+    const prevV=old.voucher_state&&typeof old.voucher_state==='object'?old.voucher_state:null;
+    if(!prevV){
+      next.voucher_state={orderId,status:'available',issuedAt:nowIso};
+    }else if(prevV.status==='available'||prevV.status==='booked'){
+      next.voucher_state=prevV;
+    }else if(prevV.status==='used'&&allowAdminOverride&&reissueVoucher&&orderId&&orderId!==prevV.orderId){
+      next.voucher_history=[...(Array.isArray(old.voucher_history)?old.voucher_history:[]),prevV];
+      next.voucher_state={orderId,status:'available',issuedAt:nowIso,reissuedFromOrderId:prevV.orderId};
+    }else{
+      next.voucher_state=prevV;
+    }
+    const prevC=old.deduction_credit&&typeof old.deduction_credit==='object'?old.deduction_credit:null;
+    const prevActiveCredit=prevC&&prevC.status==='available'&&!prevC.appliedStudentId&&Number.isFinite(Date.parse(prevC.expiresAt))&&Date.parse(prevC.expiresAt)>now;
+    if(!prevC){
+      next.deduction_credit={orderId,accountId:row.id,amount:1299,issuedAt:nowIso,expiresAt:new Date(now+548*fqDiyDayMs).toISOString(),status:'available',appliedStudentId:null};
+    }else if(prevC.status==='applied'||prevC.appliedStudentId||prevActiveCredit||!orderId||orderId===prevC.orderId){
+      next.deduction_credit=prevC;
+    }else{
+      next.deduction_history=[...(Array.isArray(old.deduction_history)?old.deduction_history:[]),{...prevC,status:prevC.status==='available'?'expired':prevC.status}];
+      next.deduction_credit={orderId,accountId:row.id,amount:1299,issuedAt:nowIso,expiresAt:new Date(now+548*fqDiyDayMs).toISOString(),status:'available',appliedStudentId:null};
+    }
   }
   return next;
 }
@@ -688,9 +707,10 @@ async function Fn(request,env,path,method,actor,o){
       if(row.converted_to)throw new I(409,'该 DIY 账号已转正，请勿重复操作');
       if(action==='activate'&&method==='POST'){
         if(body.mode!==undefined&&!['extend','reset'].includes(body.mode))throw new I(400,'延期模式无效');
-        const days=body.plan==='free'?0:fqDiyInt(body.days===undefined?undefined:Number(body.days),1,730,365),orderId='dord-'+crypto.randomUUID(),grants=await fqDiyRenew(row,cfg,body.plan,days,orderId,body.mode||'extend',true);
+        const reissueVoucher=body.reissueVoucher===true,prevVoucherOrderId=acct.grants?.voucher_state?.orderId||null;
+        const days=body.plan==='free'?0:fqDiyInt(body.days===undefined?undefined:Number(body.days),1,730,365),orderId='dord-'+crypto.randomUUID(),grants=await fqDiyRenew(row,cfg,body.plan,days,orderId,body.mode||'extend',true,reissueVoucher);
         const patch={grants};if(body.clearReq)patch.requests=acct.requests.map(item=>({...item,done:true}));
-        const saved=await fqDiyTxn(env,row,patch,actor.id,'activate',{plan:body.plan,orderId,days,mode:body.mode||'extend',paymentRef:U(body.paymentRef,200),reason:U(body.reason,500)},()=>[],undefined,true);
+        const saved=await fqDiyTxn(env,row,patch,actor.id,'activate',{plan:body.plan,orderId,days,mode:body.mode||'extend',reissueVoucher,previousVoucherOrderId:reissueVoucher?prevVoucherOrderId:undefined,paymentRef:U(body.paymentRef,200),reason:U(body.reason,500)},()=>[],undefined,true);
         return o.json({ok:true,orderId,me:fqDiyAccount(saved,cfg)});
       }
       if(action==='voucher'&&method==='POST'){
