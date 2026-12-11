@@ -120,8 +120,8 @@ function fqaiQuotaMsg(kind, limit) {
     essay: `今日文书助手已达上限（${limit} 次）`,
     pro: `今日 Pro 模型已达上限（${limit} 次），请切回“自动 · Flash”`,
     global: `今日团队 AI 总调用已达上限（${limit} 次），请明日再试或联系主管调整`,
-    diy_flash: `当前会员期 AI 诊断额度已达上限（${limit} 次），可在「会员与兑换码」升级获取更多额度`,
-    diy_pro: `当前会员期 Pro 深度额度已达上限（${limit} 次），请切回“自动 · Flash”或升级护航版`
+    diy_flash: `当前会员期日常 AI 诊断额度已达上限（${limit} 次），可在「会员中心」升级获取更多额度`,
+    diy_pro: `当前会员期深度精修额度已达上限（${limit} 次），请切回“标准诊断”或升级护航版`
   }[kind] || `今日 AI 使用已达上限（${limit} 次）`;
 }
 async function fqaiTake(db, user, kind, limit, day = fqaiDay(), msgKey) {
@@ -140,12 +140,12 @@ async function fqaiUntake(db, user, kind, day = fqaiDay()) {
 async function fqaiTakeQuota(db, user, kind, limit, run) {
   const calDay = fqaiDay();
   if (user && user.role === 'diy') {
-    if (user.diyEnt?.readOnly) throw new FqaiError(403, '会员已到期，当前为只读保护模式；历史数据永久保留，续费后立即恢复 AI 诊断权限');
+    if (user.diyEnt?.readOnly) throw new FqaiError(403, '会员有效期已满，当前历史档案保留查阅中；续期后即可继续使用 AI 诊断');
     const isPro = !!(run && run.tier === 'pro');
     const poolKind = isPro ? 'pro' : 'flash';
     const poolLimit = isPro ? Number(user.diyEnt?.aiProLimit || 0) : Number(user.diyEnt?.aiFlashLimit || 0);
     if (poolLimit <= 0) {
-      throw new FqaiError(429, isPro ? '当前档位不含 Pro 深度额度，请切回“自动 · Flash”或升级进阶版 ¥899+' : '当前会员期 AI 诊断额度已用完，请升级会员获取更多额度');
+      throw new FqaiError(429, isPro ? '当前会员方案不含深度精修额度，请切回“标准诊断”或升级联申进阶版 / 护航版' : '当前会员期 AI 诊断额度已用完，可在会员中心升级获取更多额度');
     }
     const userDay = user.quotaKey || 'diy365:free';
     const tookKind = await fqaiTake(db, user, poolKind, poolLimit, userDay, isPro ? 'diy_pro' : 'diy_flash');
@@ -255,9 +255,18 @@ function fqaiIndex(head, records, fp) {
   const deadlines = [];
   for (const s of schools) for (const d of s.deadlines || []) deadlines.push(Object.assign({ school: s.id }, d));
   const name = (list, id) => (list || []).find(x => x.id === id)?.zh || id;
+  const groupNames = { '@classical': '古典通用', '@pop': '现代/流行通用', '@strings': '弦乐通用' };
+  const matchMajors = (list, mj) => {
+    if (!mj) return true;
+    const arr = Array.isArray(list) ? list : [];
+    if (!arr.length || arr.includes('*') || arr.includes(mj)) return true;
+    const mObj = (tax.majors || []).find(x => x.id === mj);
+    return !!(mObj && (arr.includes('@' + mObj.group) || (mObj.sub && arr.includes('@' + mObj.sub))));
+  };
   return {
     fp, head, tax, schools, schoolById, records: [...recById.values()], recById, deadlines,
-    majorName: id => id === '*' ? '通用' : name(tax.majors, id),
+    matchMajors,
+    majorName: id => id === '*' ? '通用' : (groupNames[id] || name(tax.majors, id)),
     catName: id => name(tax.cats, id),
     levelName: id => id === 'ALL' ? '本科/研究生通用' : name(tax.levels, id),
     stageName: id => name(tax.stages, id)
@@ -371,7 +380,7 @@ function fqaiToolDeadlines(idx, a) {
     if (only && !only.includes(d.school)) return false;
     if (a.country && s?.country !== String(a.country).toUpperCase()) return false;
     if (lv && d.lv && d.lv !== lv && d.lv !== 'ALL') return false;
-    if (a.major && Array.isArray(d.mj) && d.mj.length && !d.mj.includes(a.major) && !d.mj.includes('*')) return false;
+    if (a.major && Array.isArray(d.mj) && d.mj.length && !idx.matchMajors(d.mj, a.major)) return false;
     const ks = fqaiArr(d.k);
     if (kinds.length && !ks.some(k => kinds.includes(k))) return false;
     if ((a.from || a.to) && !d.d) return false;
@@ -404,7 +413,7 @@ function fqaiToolSearch(idx, a) {
     if (only && !only.includes(r.school)) return false;
     if (a.country && r.country !== String(a.country).toUpperCase()) return false;
     if (lv && r.level !== lv && r.level !== 'ALL') return false;
-    if (a.major && !(r.majors || []).includes(a.major) && !(r.majors || []).includes('*')) return false;
+    if (a.major && !idx.matchMajors(r.majors, a.major)) return false;
     if (cats.length && !cats.includes(r.cat)) return false;
     return terms.every(t => r._search.includes(t));
   });
@@ -615,7 +624,7 @@ async function fqaiModel(cfg, body) {
   fqaiCheckModelChars(cfg, body?.messages);
   if (typeof globalThis.__fqaiModelHook === 'function') return globalThis.__fqaiModelHook(cfg, body); // 仅离线测试页使用
   body = Object.assign({}, body); delete body.fqAction;
-  if (!cfg.apiKey) throw new FqaiError(503, 'AI 助手尚未配置：请在 Cloudflare 项目设置中添加 DEEPSEEK_API_KEY');
+  if (!cfg.apiKey) throw new FqaiError(503, 'AI 智能服务暂未开启，请联系系统管理员');
   let lastErr = '';
   for (let attempt = 0; attempt < 2; attempt++) {
     const ac = new AbortController(); const timer = setTimeout(() => ac.abort(), 90000);
@@ -1364,14 +1373,14 @@ const fqaiPlatform = sub => sub ? sub.name || FQAI_PLATFORM[sub.platform] || sub
 const fqaiOpen = t => t && !['done', 'na'].includes(t.status);
 function fqaiRecsFor(idx, a, cats) {
   const s = fqaiSchoolOf(idx, a); if (!s) return [];
-  return idx.records.filter(r => r.school === s.id && (r.level === a.level || r.level === 'ALL' || !a.level) && (!a.majorId || (r.majors || []).includes('*') || (r.majors || []).includes(a.majorId)) && (!cats || cats.includes(r.cat)));
+  return idx.records.filter(r => r.school === s.id && (r.level === a.level || r.level === 'ALL' || !a.level) && (!a.majorId || idx.matchMajors(r.majors, a.majorId)) && (!cats || cats.includes(r.cat)));
 }
 function fqaiRecBrief(idx, r, budget) {
   const f = fqaiFullRecord(idx, r, budget);
   return { id: f.id, school: f.school, level: f.level, cat: f.cat, prog: f.prog, zh: f.zh, en: f.en ? fqaiCut(f.en, Math.floor(budget / 2)) : undefined, stages: f.stages.length ? f.stages : undefined, ielts: f.ielts.length ? f.ielts : undefined, note: f.note || undefined, advisorNote: f.advisorNote || undefined, verified: f.verified };
 }
-function fqaiSchoolDeadlines(s, a) {
-  return (s?.deadlines || []).filter(d => (!a || d.lv === 'ALL' || d.lv === a.level || !d.lv) && (!a || !a.majorId || !d.mj || d.mj.includes('*') || d.mj.includes(a.majorId)));
+function fqaiSchoolDeadlines(s, a, idx) {
+  return (s?.deadlines || []).filter(d => (!a || d.lv === 'ALL' || d.lv === a.level || !d.lv) && (!a || !a.majorId || !d.mj || (idx ? idx.matchMajors(d.mj, a.majorId) : (d.mj.includes('*') || d.mj.includes(a.majorId)))));
 }
 
 /* ---------- 给模型的上下文 + 系统里可引用的“事实”（证据只能引用这些编号，由程序生成文字） ---------- */
@@ -1396,7 +1405,7 @@ function fqaiContext(B, idx, staff, today, opt = {}) {
       refs.set('round:' + r.id, `考试轮次：${lab} ${FQAI_RD_KIND[r.kind] || r.kind}${r.platform ? '（' + r.platform + '）' : ''}${r.deadline ? ' · 提交截止 ' + r.deadline : ''}${r.date ? ' · 日期 ' + r.date : ''} · ${FQAI_RD_ST[r.status] || r.status}${r.note ? ' · ' + r.note : ''}`);
       return { id: r.id, kind: FQAI_RD_KIND[r.kind] || r.kind, platform: r.platform || '', status: FQAI_RD_ST[r.status] || r.status, deadline: r.deadline || '', date: r.date || '', location: r.location || '', note: fqaiScrubText(r.note || '', block), deadlineRef: anchor(r.deadline, `${lab} ${FQAI_RD_KIND[r.kind] || r.kind}提交截止`), dateRef: anchor(r.date, `${lab} ${FQAI_RD_KIND[r.kind] || r.kind}日期`) };
     });
-    const dls = fqaiSchoolDeadlines(sch, a).map((d, i) => {
+    const dls = fqaiSchoolDeadlines(sch, a, idx).map((d, i) => {
       refs.set(`deadline:${sch.id}:${i}`, `院校库 · ${sch.abbr} 截止：${d.d || '未公布'} ${d.p || ''}`.trim());
       return { ref: `deadline:${sch.id}:${i}`, date: d.d || '', kind: fqaiArr(d.k).map(k => FQAI_DL_KIND[k] || k).join('/'), note: d.p || '', dateRef: d.d && fqaiDays(d.d, today) >= -30 ? anchor(d.d, `院校库 · ${sch.abbr} ${fqaiArr(d.k).map(k => FQAI_DL_KIND[k] || k).join('/')}`) : null };
     });
@@ -1498,7 +1507,7 @@ function fqaiEvidence(list, X) {
     } else if (e.ref && X.refs.has(String(e.ref))) out.push({ text: X.refs.get(String(e.ref)) });
     else if (e.quote && X.pasted && fqaiSquash(X.pasted).includes(fqaiSquash(e.quote)) && fqaiSquash(e.quote).length >= 6) out.push({ text: '原文：' + fqaiCut(String(e.quote).trim(), 200) });
     else if (e.web && X.web?.byId.has(String(e.web))) { const f = X.web.byId.get(String(e.web)); out.push({ web: f.id, text: f.claim, quote: f.quote, url: f.url, kind: f.kind, title: f.title }); }
-    else if (e.ref && /^issue:I\d+$/.test(String(e.ref)) && X.issues?.some(i => 'issue:' + i.id === e.ref)) out.push({ text: '程序检查：' + X.issues.find(i => 'issue:' + i.id === e.ref).text });
+    else if (e.ref && /^issue:I\d+$/.test(String(e.ref)) && X.issues?.some(i => 'issue:' + i.id === e.ref)) out.push({ text: (X.isDiy ? '流程自检：' : '程序检查：') + X.issues.find(i => 'issue:' + i.id === e.ref).text });
   }
   return out;
 }
@@ -1750,25 +1759,27 @@ function fqaiQueue(user, scope, rows, today, staff = []) {
     if (!prev || d < prev) nearestDeadline.set(sid, d);
   };
 
+  const isDiyQ = role === 'diy', pfx = sid => isDiyQ ? '' : `${stuName(sid)} · `;
   for (const t of by('tasks')) {
     if (!fqaiOpen(t)) continue;
-    if (!isSup && t.assigneeId && t.assigneeId !== user.id) continue;
+    if (!isSup && !isDiyQ && t.assigneeId && t.assigneeId !== user.id) continue;
     const dl = t.dueDate && fqaiIso(t.dueDate) ? t.dueDate : '';
     const n = dl ? days(dl) : null;
+    const thref = isDiyQ ? '#/tasks' : `#/student/${t.studentId}/tasks`;
     if (n !== null && n < 0) {
-      push({ id: `task:${t.id}`, kind: 'task', score: 400, level: 'bad', tag: t.blocked ? '已逾期·受阻' : '已逾期', title: `${stuName(t.studentId)} · ${t.title}`, meta: `${dl}（${relLabel(n)}）`, dueDate: dl, studentId: t.studentId, href: `#/student/${t.studentId}/tasks` });
+      push({ id: `task:${t.id}`, kind: 'task', score: 400, level: 'bad', tag: t.blocked ? '已逾期·受阻' : '已逾期', title: `${pfx(t.studentId)}${t.title}`, meta: `${dl}（${relLabel(n)}）`, dueDate: dl, studentId: t.studentId, href: thref });
     } else if (isSup && t.blocked) {
-      push({ id: `task:${t.id}`, kind: 'task', score: 350, level: 'bad', tag: '受阻', title: `${stuName(t.studentId)} · ${t.title}`, meta: t.blockedReason || (dl ? `${dl}（${relLabel(n)}）` : '任务受阻'), dueDate: dl, studentId: t.studentId, href: `#/student/${t.studentId}/tasks` });
+      push({ id: `task:${t.id}`, kind: 'task', score: 350, level: 'bad', tag: '受阻', title: `${pfx(t.studentId)}${t.title}`, meta: t.blockedReason || (dl ? `${dl}（${relLabel(n)}）` : '任务受阻'), dueDate: dl, studentId: t.studentId, href: thref });
     } else if (n !== null && n <= 7) {
       noteDl(t.studentId, dl);
-      push({ id: `task:${t.id}`, kind: 'task', score: 300, level: 'warn', tag: '7 日内截止', title: `${stuName(t.studentId)} · ${t.title}`, meta: `${dl}（${relLabel(n)}）`, dueDate: dl, studentId: t.studentId, href: `#/student/${t.studentId}/tasks` });
+      push({ id: `task:${t.id}`, kind: 'task', score: 300, level: 'warn', tag: '7 日内截止', title: `${pfx(t.studentId)}${t.title}`, meta: `${dl}（${relLabel(n)}）`, dueDate: dl, studentId: t.studentId, href: thref });
     } else if (dl) {
       noteDl(t.studentId, dl);
     }
   }
 
   for (const a of apps) {
-    const lab = a.schoolId || a.schoolName || a.program || '申请';
+    const lab = (isDiyQ ? (a.schoolName || a.name || a.schoolId) : (a.schoolId || a.schoolName)) || a.program || '申请';
     for (const p of a.parts || []) {
       const sb = subs.get(p.submissionId);
       if (['submitted', 'received'].includes(sb?.status)) continue;
@@ -1777,7 +1788,7 @@ function fqaiQueue(user, scope, rows, today, staff = []) {
       const n = days(dl);
       if (n < 0 || n <= 7) {
         noteDl(a.studentId, dl);
-        push({ id: `app:${a.id}:${p.submissionId || p.label || dl}`, kind: 'app', score: n < 0 ? 400 : 300, level: n < 0 ? 'bad' : 'warn', tag: n < 0 ? '已逾期' : '7 日内截止', title: `${stuName(a.studentId)} · ${lab} 申请截止`, meta: `${dl}（${relLabel(n)}）${fqaiPlatform(sb) ? ' · ' + fqaiPlatform(sb) : ''}`, dueDate: dl, studentId: a.studentId, href: `#/app/${a.id}` });
+        push({ id: `app:${a.id}:${p.submissionId || p.label || dl}`, kind: 'app', score: n < 0 ? 400 : 300, level: n < 0 ? 'bad' : 'warn', tag: n < 0 ? '已逾期' : '7 日内截止', title: `${pfx(a.studentId)}${lab} 申请截止`, meta: `${dl}（${relLabel(n)}）${fqaiPlatform(sb) ? ' · ' + fqaiPlatform(sb) : ''}`, dueDate: dl, studentId: a.studentId, href: `#/app/${a.id}` });
       } else {
         noteDl(a.studentId, dl);
       }
@@ -1790,11 +1801,11 @@ function fqaiQueue(user, scope, rows, today, staff = []) {
     if (!fqaiIso(dl)) continue;
     const n = days(dl);
     const a = appById.get(r.applicationId);
-    const lab = a ? (a.schoolId || a.schoolName || '') : '';
+    const lab = a ? (isDiyQ ? (a.schoolName || a.name || a.schoolId || '') : (a.schoolId || a.schoolName || '')) : '';
     const rKind = r.date ? (FQAI_RD_KIND[r.kind] || '考试') : (FQAI_RD_KIND[r.kind] || '录像') + '截止';
     if (n < 0 || n <= 7) {
       noteDl(r.studentId, dl);
-      push({ id: `round:${r.id}`, kind: 'round', score: n < 0 ? 400 : 300, level: n < 0 ? 'bad' : 'warn', tag: n < 0 ? '已逾期' : '7 日内截止', title: `${stuName(r.studentId)} · ${lab} ${rKind}`.trim(), meta: `${dl}（${relLabel(n)}）`, dueDate: dl, studentId: r.studentId, href: a ? `#/app/${a.id}` : `#/student/${r.studentId}/apps` });
+      push({ id: `round:${r.id}`, kind: 'round', score: n < 0 ? 400 : 300, level: n < 0 ? 'bad' : 'warn', tag: n < 0 ? '已逾期' : '7 日内截止', title: `${pfx(r.studentId)}${lab} ${rKind}`.trim(), meta: `${dl}（${relLabel(n)}）`, dueDate: dl, studentId: r.studentId, href: a ? `#/app/${a.id}` : (isDiyQ ? '#/apps' : `#/student/${r.studentId}/apps`) });
     } else {
       noteDl(r.studentId, dl);
     }
@@ -1806,7 +1817,7 @@ function fqaiQueue(user, scope, rows, today, staff = []) {
     if (n < 0 || n <= 7) {
       noteDl(r.studentId, r.dueAt);
       const rn = recById.get(r.recommenderId)?.name || '';
-      push({ id: `ref:${r.id}`, kind: 'ref', score: n < 0 ? 400 : 300, level: n < 0 ? 'bad' : 'warn', tag: n < 0 ? '已逾期' : '7 日内截止', title: `${stuName(r.studentId)} · 推荐信${rn ? '（' + rn + '）' : ''}`, meta: `${r.dueAt}（${relLabel(n)}）`, dueDate: r.dueAt, studentId: r.studentId, href: `#/student/${r.studentId}/apps` });
+      push({ id: `ref:${r.id}`, kind: 'ref', score: n < 0 ? 400 : 300, level: n < 0 ? 'bad' : 'warn', tag: n < 0 ? '已逾期' : '7 日内截止', title: `${pfx(r.studentId)}推荐信${rn ? '（' + rn + '）' : ''}`, meta: `${r.dueAt}（${relLabel(n)}）`, dueDate: r.dueAt, studentId: r.studentId, href: isDiyQ ? '#/recommenders' : `#/student/${r.studentId}/apps` });
     } else {
       noteDl(r.studentId, r.dueAt);
     }
@@ -1821,7 +1832,7 @@ function fqaiQueue(user, scope, rows, today, staff = []) {
     if (n !== null && n < 0) { score = 400; tag = '已逾期·待审'; level = 'bad'; }
     else if (n !== null && n <= 7) { score = 300; tag = '7 日内·待审'; level = 'warn'; }
     if (dl) noteDl(d.studentId, dl);
-    push({ id: `doc:${d.id}`, kind: 'doc', score, level, tag, title: `${stuName(d.studentId)} · 文书「${d.title}」`, meta: dl ? `${dl}（${relLabel(n)}）` : (FQAI_DOC_ST[d.status] || ''), dueDate: dl, studentId: d.studentId, href: `#/doc/${d.id}` });
+    push({ id: `doc:${d.id}`, kind: 'doc', score, level, tag, title: `${pfx(d.studentId)}文书「${d.title}」`, meta: dl ? `${dl}（${relLabel(n)}）` : (FQAI_DOC_ST[d.status] || ''), dueDate: dl, studentId: d.studentId, href: isDiyQ ? '#/docs' : `#/doc/${d.id}` });
   }
 
   for (const m of by('materials')) {
@@ -1829,7 +1840,7 @@ function fqaiQueue(user, scope, rows, today, staff = []) {
     const stu = scope.byId.get(m.studentId);
     if (!stu || ['done', 'withdrawn', 'archived'].includes(stu.status)) continue;
     const dl = (m.dueDate && fqaiIso(m.dueDate) ? m.dueDate : '') || nearestDeadline.get(m.studentId) || '';
-    push({ id: `mat:${m.id}`, kind: 'material', score: 200, level: 'warn', tag: '缺材料', title: `${stuName(m.studentId)} · ${m.title}`, meta: (m.status === 'changes' ? '需重做' : '收集中') + (dl ? ` · 最近截止 ${dl}` : ''), dueDate: dl, studentId: m.studentId, href: `#/student/${m.studentId}/files` });
+    push({ id: `mat:${m.id}`, kind: 'material', score: 200, level: 'warn', tag: '待备材料', title: `${pfx(m.studentId)}${m.title}`, meta: (m.status === 'changes' ? '需更新' : '准备中') + (dl ? ` · 最近截止 ${dl}` : ''), dueDate: dl, studentId: m.studentId, href: isDiyQ ? '#/files' : `#/student/${m.studentId}/files` });
   }
 
   const lastAct = new Map();
@@ -1841,7 +1852,7 @@ function fqaiQueue(user, scope, rows, today, staff = []) {
   }
   const hasOpenApp = new Set(apps.map(a => a.studentId));
   const hasOpenTask = new Set(by('tasks').filter(fqaiOpen).map(t => t.studentId));
-  for (const sid of ids) {
+  if (!isDiyQ) for (const sid of ids) {
     const stu = scope.byId.get(sid);
     if (!stu || ['done', 'withdrawn', 'archived', 'paused'].includes(stu.status)) continue;
     if (!hasOpenApp.has(sid) && !hasOpenTask.has(sid)) continue;
@@ -2260,7 +2271,7 @@ function fqaiEssayCard(c, base, X) {
   }
   if (mode === 'new' || mode === 'link') {
     const hit = strong[0];
-    if (hit) { doc = hit.doc; mode = hit.covers ? 'replace' : 'merge'; converted = `学生已有“${doc.title}”（${hit.why}），不再新建，改为${mode === 'merge' ? '合并（加入这所院校）' : '用官网要求更新它'}。`; }
+    if (hit) { doc = hit.doc; mode = hit.covers ? 'replace' : 'merge'; converted = `${X.isDiy ? '你' : '学生'}已有“${doc.title}”（${hit.why}），不再新建，改为${mode === 'merge' ? '合并（加入这所院校）' : '用官网要求更新它'}。`; }
   }
   if (mode === 'merge' && doc) {
     // 已经覆盖这所院校：只有要求变了才需要“更新”，否则不出卡
@@ -2293,7 +2304,7 @@ function fqaiEssayCard(c, base, X) {
     docId: doc?.id || null, docTitle: doc?.title || '', docBase: doc ? { wordLimit: doc.wordLimit || '', brief: doc.brief || '', dueDate: doc.dueDate || '', applicationIds: (doc.applicationIds || []).join(','), submissionId: doc.submissionId || '', updatedAt: doc.updatedAt || '' } : null,
     taskId: task?.id || null, taskTitle: task?.title || '', taskBase: task ? { documentId: '', dueDate: task.dueDate || '' } : null,
     matched: strong.concat(weak).slice(0, 3).map(m => ({ id: m.doc.id, title: m.doc.title, why: m.why })),
-    converted: [converted, (!writerId && mode !== 'replace') ? '文书老师需要你选择。' : ''].filter(Boolean).join(' '),
+    converted: [converted, (!X.isDiy && !writerId && mode !== 'replace') ? '文书老师需要你选择。' : ''].filter(Boolean).join(' '),
     key: `essay:${sid}:${appId || subId}:${type}:${fqaiHash(fqaiSquash(title))}`
   });
   if (card.essay.source?.kind === 'other') { card.risk = true; card.warn = '文书要求只找到第三方网页，不是学校官网，请先核实再采纳'; }
@@ -2369,8 +2380,9 @@ ${FQAI_ESSAY_CARDS}`), { action: 'precheck', studentId: B.student.id, applicatio
     web: fqaiWebOut(web),
     cards: fqaiCards(out.cards, X), manual: fqaiManual(out.manual), note: '检查项由程序从系统数据逐项计算；联网结论都附官网原文。AI 只负责归纳结论和起草卡片。' };
 }
-async function fqaiActRepertoire(deps, run, X) {
-  if (!X.B.repertoire.length) return { icon: 'music', title: '曲目对照', md: `${X.B.student.name}的曲目表里还没有登记曲目。` };
+async function fqaiActRepertoire(deps, run, X, body, user) {
+  const isDiy = user?.role === 'diy';
+  if (!X.B.repertoire.length) return { icon: 'music', title: isDiy ? '我的曲目单与各校要求对照' : '曲目对照', md: isDiy ? '你的曲目单里还没有登记曲目，请先在「曲目单」页面录入准备曲目。' : `${X.B.student.name}的曲目表里还没有登记曲目。` };
   const out = await fqaiAsk(deps, run, 'repertoire', fqaiSys(X.today, `任务：把学生曲目表（repertoire，按 applications 字段对应到申请）与院校库中各校考试 / 录像 / 作品集要求（schoolRecords 里 cat=audition 或 portfolio 的条目）逐校对照。
 - 按学校输出一张 Markdown 表：| 学校 | 院校库要求（简述，句末标 [[条目id]]） | 已登记曲目 | 结论 |，结论写“满足 / 缺 N 首 / 时长不足 / 需确认”等。
 - 时长按曲目表登记的数字计算；“风格对比”“背谱”等需要专业判断的写“需专业老师确认”。考试已结束的学校写“已结束，无需处理”。
@@ -2378,36 +2390,38 @@ async function fqaiActRepertoire(deps, run, X) {
 - 补登曲目表、修改时长不是任务，写进 manual；需要准备 / 确认 / 补曲目的，出新增或调整任务卡片。
 输出：{"summary":"1–2 句","table":"Markdown 表","cards":[...],"manual":[...]}
 ${FQAI_CARD_RULES}`), { action: 'repertoire', studentId: X.B.student.id, data: X.ctx });
-  return { icon: 'music', title: `曲目对照 · ${X.B.student.name}`, sub: `曲目表 ${X.B.repertoire.length} 首 × 院校库考试要求`, md: [out.summary, out.table].filter(Boolean).join('\n\n'), cards: fqaiCards(out.cards, X), manual: fqaiManual(out.manual), note: '时长按曲目表登记的数字计算；风格、难度等判断需要专业老师确认。' };
+  return { icon: 'music', title: isDiy ? '我的曲目单与各校要求对照' : `曲目对照 · ${X.B.student.name}`, sub: `已录入 ${X.B.repertoire.length} 首 × 目标院校考试要求`, md: [out.summary, out.table].filter(Boolean).join('\n\n'), cards: fqaiCards(out.cards, X), manual: fqaiManual(out.manual), note: '时长按曲目单登记的数字自动核算；曲风搭配与演奏难度请结合主课专业老师意见最终确认。' };
 }
-async function fqaiActSchools(deps, run, X) {
-  const idx = deps.idx, s = X.B.student, today = X.today;
-  if (!s.majorId || !s.level) return { icon: 'school', title: '选校建议', md: '学生档案里没有填写专业或层次，无法筛选。' };
+async function fqaiActSchools(deps, run, X, body, user) {
+  const idx = deps.idx, s = X.B.student, today = X.today, isDiy = user?.role === 'diy';
+  if (!s.majorId || !s.level) return { icon: 'school', title: isDiy ? '我的选校定位与梯队建议' : '选校建议', md: isDiy ? '请先在「我的资料」完善申请学位层次与专业方向。' : '学生档案里没有填写专业或层次，无法筛选。' };
   const applied = new Set(X.B.applications.map(a => fqaiSchoolOf(idx, a)?.id).filter(Boolean));
   const cands = [];
   for (const sc of idx.schools) {
-    const recs = idx.records.filter(r => r.school === sc.id && (r.level === s.level || r.level === 'ALL') && (r.majors || []).includes(s.majorId));
+    const offersMajor = (sc.offers?.[s.level] || []).includes(s.majorId) || (sc.related?.[s.level] || []).includes(s.majorId);
+    const recs = idx.records.filter(r => r.school === sc.id && (r.level === s.level || r.level === 'ALL') && idx.matchMajors(r.majors, s.majorId));
+    if (!offersMajor && !recs.some(r => !(r.majors || []).includes('*'))) continue;
     if (!recs.length) continue;
-    const eng = idx.records.find(r => r.school === sc.id && r.cat === 'english' && (r.level === s.level || r.level === 'ALL'));
+    const eng = idx.records.find(r => r.school === sc.id && r.cat === 'english' && (r.level === s.level || r.level === 'ALL') && idx.matchMajors(r.majors, s.majorId));
     const a = { level: s.level, majorId: s.majorId };
-    const dls = fqaiSchoolDeadlines(sc, a).map(d => ({ date: d.d || '未公布', kind: fqaiArr(d.k).map(k => FQAI_DL_KIND[k] || k).join('/'), note: fqaiCut(d.p, 60), passed: d.d ? fqaiDays(d.d, today) < 0 : false }));
+    const dls = fqaiSchoolDeadlines(sc, a, idx).map(d => ({ date: d.d || '未公布', kind: fqaiArr(d.k).map(k => FQAI_DL_KIND[k] || k).join('/'), note: fqaiCut(d.p, 60), passed: d.d ? fqaiDays(d.d, today) < 0 : false }));
     cands.push({ school: sc.id, abbr: sc.abbr, zh: sc.zh, country: sc.country, alreadyApplied: applied.has(sc.id), programmes: recs.filter(r => r.cat !== 'english' && r.cat !== 'fees').slice(0, 3).map(r => ({ id: r.id, prog: r.prog, cat: r.cat })), english: eng ? { id: eng.id, text: fqaiCut([eng.zh, (eng.ielts || []).map(x => `IELTS ${x.o}/${x.m} ${x.p || ''}`).join('；')].filter(Boolean).join(' '), 360) } : null, deadlines: dls.slice(0, 5) });
   }
-  if (!cands.length) return { icon: 'school', title: '选校建议', md: '院校库里没有找到与这位学生专业和层次匹配的学校。' };
-  const out = await fqaiAsk(deps, run, 'schools', fqaiSys(today, `任务：根据学生的专业、层次、语言成绩（student.tests）和今天的日期，从 candidates（院校库中开设该专业该层次的学校）里挑出值得考虑追加的学校（最多 6 所）。
+  if (!cands.length) return { icon: 'school', title: isDiy ? '我的选校定位与梯队建议' : '选校建议', md: isDiy ? '当前已解锁院校中暂未匹配到开设你所选专业与学位层次的学校，可前往「院校要求库」解锁更多目标名校后再试。' : '院校库里没有找到与这位学生专业和层次匹配的学校。' };
+  const out = await fqaiAsk(deps, run, 'schools', fqaiSys(today, `任务：根据${isDiy ? '申请者本人' : '学生'}的专业、层次、语言成绩（student.tests）和今天的日期，从 candidates（院校库中开设该专业该层次的学校）里挑出值得考虑追加的学校（最多 6 所）。
 - 排除已申请（alreadyApplied）的学校，以及所有截止都已过的学校。
 - 用 Markdown 表输出：| 学校 | 院校库条目 [[id]] | 语言要求 | 下一个截止 | 差距 |。语言要求只用 english.text 里写明的内容，没写就说“库内未写”。
 - 另起一段“已排除”简述主要被排除的学校和原因。
 - 不要判断录取概率或学校好坏，院校库没有这类数据。
-- 可以给 1 张新增任务卡片（例如“与学生及家长讨论是否追加某几所学校”），不要给其他卡片。
+- 可以给 1 张新增任务卡片（例如“${isDiy ? '与主课老师及家人商议是否增报某几所候选院校' : '与学生及家长讨论是否追加某几所学校'}”），不要给其他卡片。
 输出：{"summary":"1–2 句","table":"Markdown 表","excluded":"一段话","cards":[...]}
 ${FQAI_CARD_RULES}`), { action: 'schools', studentId: s.id, data: { today, student: X.ctx.student, applications: X.ctx.applications.map(a => ({ school: a.school, program: a.program, outcome: a.outcome })), keyDates: X.ctx.keyDates, candidates: cands } }, 3000);
   let md = [out.summary, out.table, out.excluded ? '**已排除**：' + out.excluded : ''].filter(Boolean).join('\n\n');
   md = md.replace(/\[\[([^\]\s]{2,120})\]\]/g, (m, id) => idx.recById.has(id) ? m : id);
-  return { icon: 'school', title: `选校建议 · ${s.name}`, sub: `${idx.majorName(s.majorId)} · ${s.level === 'UG' ? '本科' : s.level === 'PG' ? '研究生' : s.level} · ${s.season || ''}`, md, cards: fqaiCards(out.cards, X).filter(c => c.kind === 'add').slice(0, 1), note: '院校库没有录取难度数据，AI 不判断录取概率。追加哪所学校由你和家长决定；新增申请仍在学生页手动添加。' };
+  return { icon: 'school', title: isDiy ? '我的选校定位与梯队建议' : `选校建议 · ${s.name}`, sub: `${idx.majorName(s.majorId)} · ${s.level === 'UG' ? '本科' : s.level === 'PG' ? '研究生' : s.level} · ${s.season || ''}`, md, cards: fqaiCards(out.cards, X).filter(c => c.kind === 'add').slice(0, 1), note: isDiy ? '建议基于已解锁院校的官方要求对比生成；最终申请院校清单可由你结合主课老师与家长意见在「我的院校」中自主调整。' : '院校库没有录取难度数据，AI 不判断录取概率。追加哪所学校由你和家长决定；新增申请仍在学生页手动添加。' };
 }
 async function fqaiActCheck(deps, run, X, body, user, emit) {
-  const B = X.B, idx = deps.idx, today = X.today;
+  const B = X.B, idx = deps.idx, today = X.today, isDiy = user?.role === 'diy';
   const { issues, dupIds } = fqaiAuditIssues(B, idx, today);
   X.issues = issues; X.dupIds = dupIds; X.cfg = deps.cfg;
   let a = body.applicationId ? B.app(body.applicationId) : null;
@@ -2425,23 +2439,23 @@ async function fqaiActCheck(deps, run, X, body, user, emit) {
 
   if (!body.generate) {
     const parts = [
-      issues.length ? `流程与任务发现 **${issues.length} 项**问题（需处理 ${nAudit.bad}、提醒 ${nAudit.warn}）` : '流程与任务未发现重复、顺序、关联或日期冲突',
-      a ? `提交前检查（${preLabel}）：共 **${preChecks.length} 项**（需处理 ${nPre.bad}、提醒 ${nPre.warn}）` : '该生暂无进行中的申请'
+      issues.length ? `流程与任务发现 **${issues.length} 项**待优化提醒（需优先处理 ${nAudit.bad}、留意 ${nAudit.warn}）` : '流程与任务未发现重复、顺序或日期冲突',
+      a ? `提交前核对（${preLabel}）：共 **${preChecks.length} 项**（需优先处理 ${nPre.bad}、留意 ${nPre.warn}）` : (isDiy ? '暂未添加进行中的目标院校' : '该生暂无进行中的申请')
     ];
     const follow = deps.cfg.apiKey
       ? [{ label: '生成建议卡片', action: 'check', studentId: B.student.id, applicationId: body.applicationId || '', generate: true, ai: true }]
       : [];
     return {
       icon: 'flow',
-      title: `检查这位学生 · ${B.student.name}`,
-      sub: `程序检查（未调用 AI） · 流程 ${issues.length} 项${a ? ` · 提交前 ${preChecks.length} 项` : ''}`,
+      title: isDiy ? '申请全流程自检报告' : `检查这位学生 · ${B.student.name}`,
+      sub: isDiy ? `免费进度自检 · 流程 ${issues.length} 项${a ? ` · 提交前 ${preChecks.length} 项` : ''}` : `程序检查（未调用 AI） · 流程 ${issues.length} 项${a ? ` · 提交前 ${preChecks.length} 项` : ''}`,
       md: parts.join('；') + '。',
       checks,
       cards: [],
       follow,
-      note: deps.cfg.apiKey
-        ? '以上由程序直接计算，未调用大模型、不消耗次数。需要可采纳的修改卡片或联网核对官网时，点「生成建议卡片」。'
-        : '以上由程序直接计算（当前未配置 DEEPSEEK_API_KEY，仅显示程序检查）。'
+      note: isDiy
+        ? (deps.cfg.apiKey ? '以上为免费基础进度自检结果，不消耗 AI 诊断额度。如需生成可一键加入待办的优化建议，请点上方「生成建议卡片」。' : '以上为免费基础进度自检结果，不消耗 AI 诊断额度。')
+        : (deps.cfg.apiKey ? '以上由程序直接计算，未调用大模型、不消耗次数。需要可采纳的修改卡片或联网核对官网时，点「生成建议卡片」。' : '以上为免费基础进度检查结果（智能对话服务暂未开启）。')
     };
   }
 
@@ -2458,7 +2472,7 @@ async function fqaiActCheck(deps, run, X, body, user, emit) {
   if (!apps.length && a && fqaiSchoolOf(idx, a)) apps = [a];
   const web = await fqaiWebStep(deps, run, X, body, apps, '核对这些申请的官网：当季申请截止、预审 / 录像 / 面试要求、流程顺序、材料清单和文书要求（题目、字数、平台、截止），找出系统里不一致或缺少的步骤与文书。', emit);
   emit && emit({ type: 'status', text: 'AI 正在综合检查并生成建议卡片…' });
-  const out = await fqaiAsk(deps, run, 'check', fqaiSys(today, `任务：为这位学生做一次综合检查（流程体检 + 任务查漏 + 提交前检查）。
+  const out = await fqaiAsk(deps, run, 'check', fqaiSys(today, `任务：为${isDiy ? '申请者本人' : '这位学生'}做一次综合检查（流程体检 + 任务查漏 + 提交前检查）。
 数据说明：
 - issues 是程序算出的任务/流程疑似问题（不要改动结论，如判断无需处理写进 ok 数组 “I编号：理由”，需处理的给出卡片并标 "issue":"I编号"）。
 - precheck 是针对当前重点申请的逐项检查结果（level: ok / warn / bad）。
@@ -2483,23 +2497,27 @@ ${FQAI_ESSAY_CARDS}`), {
   const okList = fqaiArr(out.ok).map(x => fqaiCut(String(x || '').trim(), 160)).filter(Boolean).slice(0, 12);
   return {
     icon: 'flow',
-    title: `检查这位学生 · ${B.student.name}`,
-    sub: `程序检查 ${issues.length} 项（需处理 ${nAudit.bad} · 提醒 ${nAudit.warn}）${a ? ` · 提交前 ${preChecks.length} 项` : ''}${web ? ` · 联网：搜索 ${web.searches || 0} 次、读 ${web.opens || 0} 页` : ''}`,
+    title: isDiy ? 'AI 申请全流程诊断报告' : `检查这位学生 · ${B.student.name}`,
+    sub: isDiy ? `共排查流程 ${issues.length} 项（需优先处理 ${nAudit.bad} · 留意 ${nAudit.warn}）${a ? ` · 提交前核对 ${preChecks.length} 项` : ''}` : `程序检查 ${issues.length} 项（需处理 ${nAudit.bad} · 提醒 ${nAudit.warn}）${a ? ` · 提交前 ${preChecks.length} 项` : ''}${web ? ` · 联网：搜索 ${web.searches || 0} 次、读 ${web.opens || 0} 页` : ''}`,
     md: String(out.summary || ''),
     checks,
     web: fqaiWebOut(web),
     cards,
     manual: fqaiManual(out.manual),
     okList,
-    note: '上方检查项由程序逐项计算；联网结论都附官网原文。每项修改仍需你逐张确认，采纳后可撤销。'
+    note: isDiy ? '每条优化建议均需由你确认后才会加入待办，采纳后也可随时一键撤回。' : '上方检查项由程序逐项计算；联网结论都附官网原文。每项修改仍需你逐张确认，采纳后可撤销。'
   };
 }
 async function fqaiActComms(deps, run, X, body, user) {
-  const sub = ['parent', 'exam', 'materials'].includes(body.sub) ? body.sub : 'parent';
+  const isDiy = user?.role === 'diy';
+  const allowedSubs = isDiy ? ['parent', 'exam'] : ['parent', 'exam', 'materials'];
+  const sub = allowedSubs.includes(body.sub) ? body.sub : 'parent';
   const B = X.B, today = X.today;
   const block = fqaiStudentBlock(B.student, deps.idx);
   const g = sub === 'parent' ? (B.student.profile?.guardians || []).find(x => x && x.name) : null;
-  const label = { parent: '家长进度汇报', exam: '考试 / 面试提醒', materials: '催交材料' }[sub];
+  const label = isDiy
+    ? { parent: '给家长的申请进度同步', exam: '考试与录制准备清单' }[sub]
+    : { parent: '家长进度汇报', exam: '考试 / 面试提醒', materials: '催交材料' }[sub];
   const facts = {
     today, writerName: user.name, student: { name: B.student.name }, guardian: g ? { name: g.name, relation: g.relation || '' } : null,
     recentDone: B.activity.filter(x => x.studentVisible !== false && fqaiDays(String(x.at).slice(0, 10), today) >= -10).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 5).map(x => ({ date: String(x.at).slice(0, 10), text: fqaiScrubText(fqaiCut(x.text, 120), block) })),
@@ -2508,18 +2526,28 @@ async function fqaiActComms(deps, run, X, body, user) {
     pendingMaterials: X.ctx.materials.filter(m => !['approved', 'na'].includes(m.status)),
     familyTasks: X.ctx.openTasks.filter(t => /雅思|托福|考试报名|行程|住宿|付款|缴费|费用|护照|签证|学生/.test(t.title)).map(t => ({ title: t.title, due: t.due }))
   };
-  const kind = { parent: `给家长${g ? '（' + g.name + '）' : ''}的微信进度汇报：分“最近完成 / 接下来两周 / 需要家里配合”三段，每段 2–5 条，只写 facts 里有的事实；语气亲切专业；结尾署名 ${user.name}。`, exam: '给学生的考试 / 面试 / 录像截止提醒（选最近的一项）：时间、平台或地点、需要提前准备的 3 件事；结尾署名。', materials: '给学生的催交材料消息：列出待交材料和需要学生完成的事项；语气友好；结尾署名。如果没有待交材料，直接说明没有。' }[sub];
+  const kind = isDiy
+    ? { parent: `学生本人发给家人${g ? '（' + g.name + '）' : ''}的微信申请进度同步：分“近期已完成 / 接下来两周计划 / 需要家里支持配合的事项”三段，每段 2–5 条，只用 facts 里的事实，第一人称自然亲切。`, exam: '为申请者本人整理最近一场考试 / 面试 / 预审录制准备核对清单：包含关键截止时间、提交平台或地点、提前必须确认好的 3–5 件事。' }[sub]
+    : { parent: `给家长${g ? '（' + g.name + '）' : ''}的微信进度汇报：分“最近完成 / 接下来两周 / 需要家里配合”三段，每段 2–5 条，只写 facts 里有的事实；语气亲切专业；结尾署名 ${user.name}。`, exam: '给学生的考试 / 面试 / 录像截止提醒（选最近的一项）：时间、平台或地点、需要提前准备的 3 件事；结尾署名。', materials: '给学生的催交材料消息：列出待交材料和需要学生完成的事项；语气友好；结尾署名。如果没有待交材料，直接说明没有。' }[sub];
   const out = await fqaiAsk(deps, run, 'comms', fqaiSys(today, `任务：起草一条${label}。${kind}
 不要编造日期、分数或学校消息；不写学生的证件、电话等信息。
-输出：{"body":"消息正文（纯文本，可用换行和“·”列点）","note":"给顾问的一句提醒（可选）"}`), { action: 'comms', sub, studentId: B.student.id, facts }, 1500);
-  const drafts = [{ label, to: sub === 'parent' ? (g ? `发给 ${g.name}（${g.relation || '家长'}）` : '发给家长') : `发给 ${B.student.name}`, body: fqaiCut(out.body, 3000), note: [out.note, '只用了系统里的事实；请检查后再发。不会自动发送。'].filter(Boolean).join(' ') }];
-  const cards = [];
-  return { icon: 'msg', title: '沟通草稿 · ' + label, sub: B.student.name, drafts, cards,
-    follow: [['parent', '家长进度汇报'], ['exam', '考试 / 面试提醒'], ['materials', '催交材料']].filter(([k]) => k !== sub).map(([k, l]) => ({ label: l, action: 'comms', studentId: B.student.id, sub: k, ai: true })), note: '草稿可以直接在框里修改，再复制发送。' };
+输出：{"body":"消息正文（纯文本，可用换行和“·”列点）","note":"${isDiy ? '一句温馨提示（可选）' : '给顾问的一句提醒（可选）'}"}`), { action: 'comms', sub, studentId: B.student.id, facts }, 1500);
+  const toLabel = isDiy
+    ? (sub === 'parent' ? '发给家人' : '个人备忘清单')
+    : (sub === 'parent' ? (g ? `发给 ${g.name}（${g.relation || '家长'}）` : '发给家长') : `发给 ${B.student.name}`);
+  const drafts = [{ label, to: toLabel, body: fqaiCut(out.body, 3000), note: [out.note, '内容基于你当前录入的进度自动汇总，复制前可在框内自由修改。'].filter(Boolean).join(' ') }];
+  const followOpts = isDiy
+    ? [['parent', '给家长的申请进度同步'], ['exam', '考试与录制准备清单']]
+    : [['parent', '家长进度汇报'], ['exam', '考试 / 面试提醒'], ['materials', '催交材料']];
+  return { icon: 'msg', title: (isDiy ? '起草 · ' : '沟通草稿 · ') + label, sub: B.student.name, drafts, cards: [],
+    follow: followOpts.filter(([k]) => k !== sub).map(([k, l]) => ({ label: l, action: 'comms', studentId: B.student.id, sub: k, ai: true })), note: '草稿可以直接在框里修改，再一键复制使用。' };
 }
 async function fqaiActDraft(deps, run, X, body, user) {
-  const sub = ['parent', 'exam', 'materials', 'refs'].includes(body.sub) ? body.sub : 'parent';
-  const labels = { parent: '家长进度汇报', exam: '考试 / 面试提醒', materials: '催交材料', refs: '推荐人提醒' };
+  const isDiy = user?.role === 'diy';
+  const labels = isDiy
+    ? { refs: '推荐信邀请与礼貌跟进', parent: '给家长的申请进度同步', exam: '考试与录制准备清单' }
+    : { parent: '家长进度汇报', exam: '考试 / 面试提醒', materials: '催交材料', refs: '推荐人提醒' };
+  const sub = Object.hasOwn(labels, body.sub) ? body.sub : (isDiy ? 'refs' : 'parent');
   const follow = Object.entries(labels).filter(([k]) => k !== sub).map(([k, l]) => ({ label: l, action: 'draft', studentId: X.B.student.id, sub: k, ai: true }));
   const res = sub === 'refs'
     ? await fqaiActRefs(deps, run, X, body, user)
@@ -2527,9 +2555,9 @@ async function fqaiActDraft(deps, run, X, body, user) {
   return Object.assign({}, res, { icon: 'msg', title: `起草 · ${labels[sub]}`, follow });
 }
 async function fqaiActRefs(deps, run, X, body, user) {
-  const B = X.B, today = X.today;
+  const B = X.B, today = X.today, isDiy = user?.role === 'diy';
   const list = B.refRequests.filter(r => r.status !== 'submitted').sort((a, b) => String(a.dueAt || '').localeCompare(String(b.dueAt || '')));
-  if (!list.length) return { icon: 'mail', title: '推荐人提醒', md: `${B.student.name}的推荐信都已提交，或还没有登记推荐信。` };
+  if (!list.length) return { icon: 'mail', title: isDiy ? '推荐信邀请与礼貌跟进' : '推荐人提醒', md: isDiy ? '你的推荐信均已登记提交，或尚未在「推荐人」页面添加待提交记录。' : `${B.student.name}的推荐信都已提交，或还没有登记推荐信。` };
   const items = list.map(r => {
     const rc = B.recommenders.find(x => x.id === r.recommenderId) || {};
     const rawTgt = String(r.target || '');
@@ -2538,36 +2566,36 @@ async function fqaiActRefs(deps, run, X, body, user) {
     const platform = appObj ? (fqaiSchoolOf(X.idx, appObj)?.zh || appObj.schoolName || appObj.id) : fqaiPlatform(sub);
     return { id: r.id, recommenderId: r.recommenderId, recommender: { name: rc.name || '', title: rc.title || '', relation: rc.relation || '', course: rc.course || '', duration: rc.duration || '' }, platform, submission: sub?.id || null, application: appObj?.id || null, status: r.status, invitedAt: r.invitedAt || '', dueAt: r.dueAt || '', daysLeft: r.dueAt ? fqaiDays(r.dueAt, today) : null };
   });
-  const sig = user.role === 'diy' ? `学生 ${B.student.name}` : `枫琴 ${user.name}`;
-  const out = await fqaiAsk(deps, run, 'refs', fqaiSys(today, `任务：为每位还没提交的推荐人起草一条中文消息（微信或邮件均可用），署名“${sig}”。
-- status=invited：礼貌提醒，提到邀请日期、平台和截止日期；如果已过截止，说明情况并询问是否方便尽快提交。
-- status=not_invited：说明学生申请的平台、需要在何时前在线提交、一般篇幅，询问是否方便，并主动提出可以提供学生经历要点。
+  const sig = isDiy ? `学生 ${B.student.name}` : `枫琴 ${user.name}`;
+  const out = await fqaiAsk(deps, run, 'refs', fqaiSys(today, `任务：为每位还没提交的推荐人起草一条得体礼貌的中文消息（微信或邮件均可用），署名“${sig}”。
+- status=invited：礼貌提醒，提到邀请日期、平台和截止日期；如果已过截止，说明情况并询问老师是否方便尽快提交。
+- status=not_invited：说明申请的院校/平台、需要在何时前在线提交、一般篇幅，诚恳询问老师是否方便，并主动提出可附上个人简历与经历要点供老师参考。
 - 推荐信本身必须由推荐人亲自写，不要替推荐人写推荐信内容。
 输出：{"drafts":[{"id":"推荐请求 id","body":"正文"}]}`), { action: 'refs', studentId: B.student.id, student: { name: B.student.name }, items }, 2500);
   const byId = new Map(fqaiArr(out.drafts).filter(d => d && d.id).map(d => [String(d.id), d.body]));
-  const drafts = items.map(it => ({ label: `${it.status === 'invited' ? '提醒' : '邀请'} ${it.recommender.name}`, to: `${it.recommender.title} · ${FQAI_REF_ST[it.status] || it.status}${it.dueAt ? ' · 截止 ' + it.dueAt + (it.daysLeft < 0 ? '（已过）' : '（还有 ' + it.daysLeft + ' 天）') : ''}`, body: fqaiCut(byId.get(it.id) || '', 2500) })).filter(d => d.body);
+  const drafts = items.map(it => ({ label: `${it.status === 'invited' ? '礼貌跟进' : '邀请'} ${it.recommender.name}`, to: `${it.recommender.title} · ${FQAI_REF_ST[it.status] || it.status}${it.dueAt ? ' · 截止 ' + it.dueAt + (it.daysLeft < 0 ? '（已过）' : '（还有 ' + it.daysLeft + ' 天）') : ''}`, body: fqaiCut(byId.get(it.id) || '', 2500) })).filter(d => d.body);
   const raw = [];
   for (const it of items) {
     const scope = it.submission ? 'sub:' + it.submission : it.application ? 'app:' + it.application : 'stu:' + B.student.id;
-    if (it.status === 'invited') raw.push({ kind: 'activity', application: it.application, text: `已提醒${it.recommender.name}提交推荐信（${it.platform}${it.dueAt ? '，截止 ' + it.dueAt : ''}）`, reason: '发出提醒后采纳这条，留下跟进记录。', evidence: [{ ref: 'ref:' + it.id }] });
-    else if (it.dueAt) raw.push({ kind: 'add', title: `邀请${it.recommender.name}提交推荐信（${it.platform}）`, application: it.application, submission: it.submission, semanticKey: `${scope}:ref:${it.recommenderId || it.id}`, category: 'materials', due: { date: fqaiDays(fqaiAddDays(it.dueAt, -21), today) >= 0 ? fqaiAddDays(it.dueAt, -21) : fqaiAddDays(today, 2) }, reason: `推荐信还是“未邀请”，截止 ${it.dueAt}。按截止前 3 周邀请的惯例安排；已来不及时尽快邀请。`, evidence: [{ ref: 'ref:' + it.id }] });
+    if (it.status === 'invited') raw.push({ kind: 'activity', application: it.application, text: `已跟进${it.recommender.name}提交推荐信（${it.platform}${it.dueAt ? '，截止 ' + it.dueAt : ''}）`, reason: '发出提醒后采纳这条，留下跟进记录。', evidence: [{ ref: 'ref:' + it.id }] });
+    else if (it.dueAt) raw.push({ kind: 'add', title: `邀请${it.recommender.name}提交推荐信（${it.platform}）`, application: it.application, submission: it.submission, semanticKey: `${scope}:ref:${it.recommenderId || it.id}`, category: 'materials', due: { date: fqaiDays(fqaiAddDays(it.dueAt, -21), today) >= 0 ? fqaiAddDays(it.dueAt, -21) : fqaiAddDays(today, 2) }, reason: `该推荐信当前为“未邀请”，截止日期为 ${it.dueAt}，建议提前至少 3 周联系推荐老师。`, evidence: [{ ref: 'ref:' + it.id }] });
   }
-  return { icon: 'mail', title: '推荐人提醒 · ' + B.student.name, sub: `${items.length} 位推荐人未提交`, drafts, cards: fqaiCards(raw, X), note: '推荐信本身应由推荐人亲自撰写；这里只起草邀请和提醒。' };
+  return { icon: 'mail', title: (isDiy ? '推荐信邀请与礼貌跟进 · ' : '推荐人提醒 · ') + B.student.name, sub: `${items.length} 位推荐老师待提交`, drafts, cards: fqaiCards(raw, X), note: '推荐信本身须由推荐老师亲自撰写并提交；此处仅为你起草得体的联系与跟进消息。' };
 }
 async function fqaiActPaste(deps, run, X, body) {
   const rawText = String(body.text || '').trim().slice(0, 4000);
   const text = fqaiScrubText(rawText, fqaiStudentBlock(X.B.student, deps.idx));
   if (!text) throw new FqaiError(400, '请先粘贴邮件、微信或 Offer 内容');
   X.pasted = text;
-  const out = await fqaiAsk(deps, run, 'paste', fqaiSys(X.today, `任务：顾问粘贴了一段学校邮件 / 家长或学生微信 / Offer 内容（pasted）。请：
+  const out = await fqaiAsk(deps, run, 'paste', fqaiSys(X.today, `任务：用户粘贴了一段学校邮件 / 通知 / Offer 内容（pasted）。请：
 1. 用 2–4 句 Markdown 概括其中的事实：结果、时间（注意时区，换算成北京时间时写明）、需要回复或完成的事项和期限。
-2. 对照这位学生的现有任务，给出卡片：新增需要做的事、调整已有任务、关闭已完成的跟进任务、把通知写进动态。日期来自原文时用 {"date":"YYYY-MM-DD"}；需要提前完成的，用原文日期往前推，并在 reason 说明。
+2. 对照现有任务，给出卡片：新增需要做的事、调整已有任务、关闭已完成的跟进任务、把通知写进动态。日期来自原文时用 {"date":"YYYY-MM-DD"}；需要提前完成的，用原文日期往前推，并在 reason 说明。
 3. 依据里引用原文请用 {"quote":"原文中逐字摘录的一句"}。
 4. 原文里的信息如果需要改申请状态、考试轮次、Offer 记录等，写进 manual。
-如果内容和这位学生无关或看不出任何待办，cards 返回空数组，并在 summary 里说明。
+如果内容无关或看不出任何待办，cards 返回空数组，并在 summary 里说明。
 输出：{"summary":"…","cards":[...],"manual":[...]}
 ${FQAI_CARD_RULES}`), { action: 'paste', studentId: X.B.student.id, pasted: text, data: X.ctx });
-  return { icon: 'paste', title: '转任务', sub: `${X.B.student.name} · 已对照现有任务，避免重复`, md: String(out.summary || ''), cards: fqaiCards(out.cards, X), manual: fqaiManual(out.manual) };
+  return { icon: 'paste', title: X.isDiy ? '邮件要点与待办提取' : '转任务', sub: `${X.B.student.name} · 已自动对照现有待办避免重复`, md: String(out.summary || ''), cards: fqaiCards(out.cards, X), manual: fqaiManual(out.manual) };
 }
 async function fqaiActDbscan(deps, run, user, scope) {
   const db = deps.db, idx = deps.idx, today = fqaiDay();
@@ -2583,7 +2611,7 @@ async function fqaiActDbscan(deps, run, user, scope) {
   const affected = [];
   for (const a of rows.filter(r => r.tbl === 'applications' && !r.withdrawn)) {
     const sch = fqaiSchoolOf(idx, a); if (!sch || !changed.has(sch.id)) continue;
-    const rel = changes.filter(c => c.school === sch.id && (c.type === 'deadline' || !c.level || c.level === 'ALL' || c.level === a.level) && (!c.majors || c.majors.includes('*') || c.majors.includes(a.majorId)));
+    const rel = changes.filter(c => c.school === sch.id && (c.type === 'deadline' || !c.level || c.level === 'ALL' || c.level === a.level) && (!c.majors || idx.matchMajors(c.majors, a.majorId)));
     if (rel.length) affected.push({ a, rel });
   }
   const name = id => scope.byId.get(id)?.name || id;
@@ -2899,7 +2927,7 @@ async function fqaiRunAction(deps, run, user, scope, body, emit) {
   let result, quotaReceipt = null;
   try {
     if (A.student && !scope.manage.has(String(body.studentId || ''))) throw new FqaiError(403, '你没有这位学生的管理权限');
-    if (isModelAction) { if (!deps.cfg.apiKey) throw new FqaiError(503, 'AI 助手尚未配置：请在 Cloudflare 项目设置中添加 DEEPSEEK_API_KEY'); quotaReceipt = await fqaiTakeQuota(deps.db, user, 'chat', deps.cfg.dailyChat, run); }
+    if (isModelAction) { if (!deps.cfg.apiKey) throw new FqaiError(503, user?.role === 'diy' ? 'AI 诊断服务暂时维护中，请稍后再试' : 'AI 智能服务暂未开启，请联系系统管理员'); quotaReceipt = await fqaiTakeQuota(deps.db, user, 'chat', deps.cfg.dailyChat, run); }
     if (action === 'brief') {
       emit({ type: 'status', text: '正在汇总你名下的事项…' });
       result = fqaiBrief(user, scope, await deps.data.rows(['applications', 'submissions', 'rounds', 'tasks', 'documents', 'refRequests', 'recommenders']), fqaiDay());
@@ -2911,10 +2939,11 @@ async function fqaiRunAction(deps, run, user, scope, body, emit) {
       result = await fqaiActDbscan(deps, run, user, scope);
     } else {
       const sid = String(body.studentId || '');
-      emit({ type: 'status', text: '正在读取学生的申请、任务和文书…' });
+      emit({ type: 'status', text: user?.role === 'diy' ? '正在读取你的目标院校、任务与文书进度…' : '正在读取学生的申请、任务和文书…' });
       const B = await fqaiLoadBundle(deps, sid);
       const cats = { check: ['process', 'audition', 'english', 'portfolio', 'academic'], audit: ['process', 'audition', 'english', 'portfolio', 'academic'], tasks: ['process', 'audition', 'english', 'portfolio', 'academic'], precheck: ['process', 'audition', 'english', 'portfolio', 'academic'], repertoire: ['audition', 'portfolio'], paste: ['process', 'audition'] }[action];
       const X = fqaiX(deps, B, { cats, docText: action === 'repertoire', action });
+      X.isDiy = user?.role === 'diy';
       X.ignored = await fqaiIgnored(deps.db, sid);
       emit({ type: 'status', text: { check: body.generate ? '正在综合检查并生成建议卡片…' : '正在逐项计算流程和提交前检查…', audit: '正在逐项检查任务的重复、顺序、关联和日期…', tasks: '正在对照院校库要求和已有任务…', precheck: '正在逐项检查…', repertoire: '正在对照各校考试曲目要求…', schools: '正在从院校库筛选…', draft: body.sub === 'refs' ? '正在起草推荐人邀请和提醒…' : '正在起草沟通消息…', comms: '正在起草…', refs: '正在起草邀请和提醒…', paste: '正在理解粘贴的内容…' }[action] });
       const fn = { check: fqaiActCheck, draft: fqaiActDraft, audit: fqaiActAudit, tasks: fqaiActTasks, precheck: fqaiActPrecheck, repertoire: fqaiActRepertoire, schools: fqaiActSchools, comms: fqaiActComms, refs: fqaiActRefs, paste: fqaiActPaste }[action];
@@ -3108,8 +3137,8 @@ async function fqaiDispatch(rawPath, method, body, deps) {
   }
   if (path === '/api/ai/essay') {
     if (!canEssay) throw new FqaiError(403, '文书助手未对你的账号开放');
-    if (isDiy && user.diyEnt?.readOnly && body.op !== 'length') throw new FqaiError(403, '会员已到期，当前为只读保护模式；续费后立即恢复 AI 文书助手');
-    if (!cfg.apiKey && body.op !== 'length') throw new FqaiError(503, 'AI 助手尚未配置：请在 Cloudflare 项目设置中添加 DEEPSEEK_API_KEY');
+    if (isDiy && user.diyEnt?.readOnly && body.op !== 'length') throw new FqaiError(403, '会员已到期，当前档案处于保留查阅模式；续期后即可继续使用 AI 文书助手');
+    if (!cfg.apiKey && body.op !== 'length') throw new FqaiError(503, isDiy ? 'AI 诊断服务暂时维护中，请稍后再试' : 'AI 智能服务暂未开启，请联系系统管理员');
     const t0 = Date.now();
     deps.idx = await deps.loadIdx(); deps.staff = await deps.data.staff();
     const scope = await fqaiScope(deps.data, user);
@@ -3124,7 +3153,7 @@ async function fqaiDispatch(rawPath, method, body, deps) {
     const act = String(body.action || '');
     if (isDiy && ['dbscan', 'auditAll', 'brief'].includes(act)) throw new FqaiError(403, '该功能仅对内部顾问开放');
     if (isDiy && user.diyEnt?.readOnly && !(act === 'check' && !body.generate)) {
-      throw new FqaiError(403, '会员已到期，当前为只读保护模式；续费后立即恢复 AI 诊断权限');
+      throw new FqaiError(403, '会员已到期，当前档案处于保留查阅模式；续期后即可继续使用 AI 诊断');
     }
     return { stream: async emit => {
       deps.idx = await deps.loadIdx(); deps.staff = await deps.data.staff();
@@ -3134,7 +3163,7 @@ async function fqaiDispatch(rawPath, method, body, deps) {
   }
   if (path === '/api/ai/verify') {
     if (isDiy) throw new FqaiError(403, 'DIY 模式不支持直接联网核实官网');
-    if (!cfg.apiKey) throw new FqaiError(503, 'AI 助手尚未配置：请在 Cloudflare 项目设置中添加 DEEPSEEK_API_KEY');
+    if (!cfg.apiKey) throw new FqaiError(503, 'AI 智能服务暂未开启，请联系系统管理员');
     const recId = String(body.id || '').trim();
     if (!/^[A-Za-z0-9_.:-]{2,120}$/.test(recId)) throw new FqaiError(400, '条目 ID 格式不对');
     return { stream: async emit => {
@@ -3155,9 +3184,9 @@ async function fqaiDispatch(rawPath, method, body, deps) {
       }
     } };
   }
-  if (!cfg.apiKey) throw new FqaiError(503, 'AI 助手尚未配置：请在 Cloudflare 项目设置中添加 DEEPSEEK_API_KEY');
+  if (!cfg.apiKey) throw new FqaiError(503, isDiy ? 'AI 诊断服务暂时维护中，请稍后再试' : 'AI 智能服务暂未开启，请联系系统管理员');
   if (path === '/api/ai/chat') {
-    if (isDiy && user.diyEnt?.readOnly) throw new FqaiError(403, '会员已到期，当前为只读保护模式；续费后立即恢复 AI 问答');
+    if (isDiy && user.diyEnt?.readOnly) throw new FqaiError(403, '会员已到期，当前档案处于保留查阅模式；续期后即可继续使用 AI 问答');
     return { stream: emit => fqaiChat(deps.env, run, db, user, body, emit, deps) };
   }
   throw new FqaiError(404, '接口不存在');
@@ -3212,6 +3241,10 @@ function fqaiDiyEntFallback(diyCfg, acct, nowMs = Date.now()) {
   const activeVip = !expired && rawPlan === 'escort_1299';
   const baseFlash = expired ? 0 : activeVip ? 200 : activePro ? 80 : activePaid ? 15 : 2;
   const basePro = expired ? 0 : activeVip ? 60 : activePro ? 20 : 0;
+  const clampQ = (val, fb) => { const n = Number(val); return Number.isFinite(n) && n >= 1 ? Math.min(100, Math.floor(n)) : fb; };
+  const escortQ = Number(diyCfg?.escortSchoolQuota) || 0;
+  const allSchools = !expired && (g.all === true || legacyFull || (activeVip && escortQ <= 0));
+  const schoolQuota = allSchools ? 9999 : activeVip ? Math.min(500, Math.max(1, Math.floor(escortQ))) : activePro ? clampQ(diyCfg?.proSchoolQuota, 8) : activePaid ? clampQ(diyCfg?.starterSchoolQuota, 5) : clampQ(diyCfg?.freeSchoolQuota, 3);
   return {
     plan: rawPlan,
     planEffective,
@@ -3222,8 +3255,8 @@ function fqaiDiyEntFallback(diyCfg, acct, nowMs = Date.now()) {
     readOnly,
     cycleKey: String(g.cycle_key || (g.expires_at ? rawPlan + ':' + String(g.expires_at).slice(0, 10) : 'free')),
     appLimit: activePaid || expired ? 30 : 3,
-    schoolQuota: activePaid ? 9999 : (Number(diyCfg?.freeSchoolQuota) || 15),
-    allSchools: activePaid,
+    schoolQuota,
+    allSchools,
     allTemplates: activePaid,
     multiSubmission: activePaid,
     hasRepertoire: activePro,

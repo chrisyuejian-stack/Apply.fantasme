@@ -3,7 +3,28 @@ var qn = ["CREATE TABLE IF NOT EXISTS records (tbl TEXT NOT NULL, id TEXT NOT NU
 async function Hn(t) {
   if (!t.DB || !Wt.has(t.DB)) {
     if (!t.DB) throw new I(500, "\u7533\u8BF7\u7CFB\u7EDF\u672A\u7ED1\u5B9A D1 \u6570\u636E\u5E93\uFF08wrangler.toml \u4E2D\u7684 APPLY_DB\uFF09");
-    await t.DB.batch([...qn, ...Ht].map(e => t.DB.prepare(e))), Wt.add(t.DB);
+    await t.DB.batch([...qn, ...Ht].map(e => t.DB.prepare(e)));
+    try {
+      let e = await t.DB.prepare("SELECT value FROM meta WHERE key = 'reqdb:head'").first();
+      if (e && e.value) {
+        let i = JSON.parse(e.value);
+        if (i && i.format === "fantasme-reqdb" && Array.isArray(i.schools) && i.schools.some(s => s.id === "rcm") && Array.isArray(Ye?.reqdb?.schools)) {
+          let n = new Set(i.schools.map(s => s.id)),
+            o = Ye.reqdb.schools.filter(s => !n.has(s.id));
+          if (o.length) {
+            let r = [];
+            for (let s of o) {
+              let a = (Ye.reqdb.records || []).filter(c => c.school === s.id);
+              i.schools.push(Object.assign({}, s, { recordCount: a.length }));
+              r.push(t.DB.prepare("INSERT OR IGNORE INTO meta (key, value) VALUES (?,?)").bind("reqdb:school:" + s.id, JSON.stringify(a)));
+            }
+            r.push(t.DB.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('reqdb:head', ?)").bind(JSON.stringify(i)));
+            await t.DB.batch(r);
+          }
+        }
+      }
+    } catch {}
+    Wt.add(t.DB);
   }
 }
 var I = class extends Error {

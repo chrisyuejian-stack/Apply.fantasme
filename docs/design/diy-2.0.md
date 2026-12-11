@@ -195,3 +195,19 @@
    - 新增 `#/recommenders`（2D 投递矩阵）、`#/membership`（四档权益、高熵渠道兑换码核销、扫码人工开通、体检券预约、无损转正字段预览）、`#/library` 单校按需加载 + 15 校小红书分享卡（不含要求正文）、30 天续航窗与到期只读横幅 + 一键备份导出。
    - `public/apply/app/ai.js` 支持 `IS_DIY` 模式切换至 `/api/diy/ai/*`，完整保留建议卡片逐条「采纳/撤销」与文书内嵌 `grammar / polish / structure / facts / length / note` 体验。
    - 主管后台升级：批量生成/导出/作废渠道兑换码、人工一键开通/顺延 365 天、核销体检券、预览并执行 1:1 全案无损转正。
+
+---
+
+## 5. DIY 2.1 新手首校 5 步实操向导与全链路营销转化契约（零 D1 DDL）
+
+1. **原子注册即自动登录（`POST /api/diy/register`）**：
+   - 当请求体显式传入 `autoLogin: true` 时，在同一 `DB.batch` 中原子写入 `diy_accounts`（初始化 `profile.onboarding`）、更新 `last_login`、签发首条 `diy_sessions` 并返回 `__Host-fq_diy` Cookie（`HttpOnly; Secure; SameSite=Strict; Path=/`），前端直接进入 `/#/onboarding`；未传 `autoLogin` 时完全保留原有无会话返回契约。
+2. **分步新手向导状态持久化（`POST /api/diy/profile` + `profile.onboarding`）**：
+   - 存放于 `diy_accounts.profile.onboarding` JSON：`{ step (1..5), appId, skipped, dismissed, tasksDone, aiDone, completedAt }`，带 3 次 CAS `_revision` 自动重试；前端 `diySaveOnboarding` 串行挂载至 `sa` 写入队列防并发竞态。
+   - 存量已有目标校或已付费账号缺省视为已完成向导（不强制劫持首页），仍可随时主动访问 `#/onboarding`；到期 `readOnly` 账号禁止进入向导写表单。
+   - 全屏 5 步动线：`① 补全申请画像与语言` → `② 免费解锁并创建第 1 所梦校` → `③ 语言自动算差 + 官方条款拆解 + 一键倒推排期` → `④ 首校专属 3 大隐形坑排雷 + 唤起 AI 助手体验` → `⑤ 《首校建档通关诊断书》自然衔接 ¥599 / ¥899 / ¥1,299 三档付费方案`；中途跳过在 `#/home` 顶部保留可恢复闯关进度条。
+3. **全链路营销转化与品牌视觉强化**：
+   - `/login` 升级为左海报右表单双栏营销着陆页（保留字面量 `<body>` 确保 `/embed-login` 嵌入单卡模式与 `#setup` 初始化模式兼容）。
+   - 锁态高保真毛玻璃橱窗（`考试与曲目 🔒` 跨校曲目时期矩阵、`推荐人矩阵 🔒` 教授×平台二维催交表）+ 场景化双通道付费/兑换弹窗 `diyOpenPaywall`（左侧场景权益与三档切换，右侧当场输码秒开 + 顾问微信二维码 + 主管可选配置的 `shopUrl` / `shopLabel` 小红书/微店 `http(s)` 自助拍码入口）。
+   - 全部梅紫渐变（`.fq-grad-plum` / `.diy-promo` / `.hero-poster`）与尊享黑金渐变（`.fq-grad-gold` / `.diy-tier-card.vip`）统一叠加枫琴官方纯白半透明 Logo 水印（`/logo.png`，`pointer-events: none`）。
+

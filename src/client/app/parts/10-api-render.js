@@ -159,13 +159,24 @@
   }
   function Ae(t, {
     error: e = !1,
+    ok: r = !1,
     action: s = null,
     actionLabel: i = "",
     ms: d = 3600
   } = {}) {
     const n = document.getElementById("toast"),
-      o = document.createElement("div");
-    if (o.className = "toast" + (e ? " err" : ""), o.innerHTML = `<span>${a(t)}</span>`, s) {
+      o = document.createElement("div"),
+      c = !e && (r || /^[✓✅🎉🔓]/.test(String(t || "").trim()));
+    const status = document.getElementById("diyStatus");
+    if (c && !s && status) {
+      const notice = document.createElement("div");
+      notice.className = "notice ok diy-inline-status";
+      notice.textContent = String(t);
+      status.replaceChildren(notice);
+      setTimeout(() => notice.remove(), d);
+      return;
+    }
+    if (o.className = "toast" + (e ? " err" : c ? " ok" : ""), o.innerHTML = `<span>${a(t)}</span>`, s) {
       const t = document.createElement("button");
       t.textContent = i, t.onclick = () => {
         o.remove(), s();
@@ -277,7 +288,7 @@
   }
   function Be(t, e, s, i = {}) {
     const d = Object.entries(i).map(([t, e]) => `data-${t}="${a(e)}"`).join(" ");
-    return `<div class="tabs">${t.map(([t, i, n]) => `<button class="tab ${t === e ? "active" : ""}" data-act="${s}" data-tab="${t}" ${d}>${a(i)}${n ? `<span class="count ${n.hot ? "hot" : ""}">${n.n ?? n}</span>` : ""}</button>`).join("")}</div>`;
+    return `<div class="tabs">${t.map(([t, i, n]) => `<button class="tab ${t === e ? "active" : ""}" data-act="${s}" data-tab="${t}" ${d}>${a(i)}${n ? `<span class="count ${n.hot ? "hot" : n.ok ? "ok" : ""}">${n.n ?? n}</span>` : ""}</button>`).join("")}</div>`;
   }
   /* FQ 任务排序：所有任务列表共用；排序方式记在本浏览器 */
   const fqTaskSort = {

@@ -2,78 +2,130 @@
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#3B2A5E"><meta name="robots" content="noindex,nofollow">
-<title>登录 · 枫琴申请工作站</title>
+<title>登录 / 免费注册 · 枫琴申请工作站</title>
 <link rel="icon" href="/logo.png">
 <style>
 :root{--bg:#EEEBF1;--fg:#1E1A26;--muted:#6B6476;--muted2:#8E8798;--line:#DDD8E4;--line2:#CEC7D7;--accent:#3B2A5E;--focus:#8E2F8C;--err:#A52F38;--errbg:#FBEAEC;--ok:#2F7D4F;--okbg:#E9F5EC;--warnbg:#FDF1E1}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font:14px/1.55 "Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:var(--bg);color:var(--fg)}
 .ribbon{height:5px;background:linear-gradient(90deg,#7A3FC0,#E8352E 55%,#F6A54A)}
 .wrap{min-height:calc(100vh - 5px);display:grid;place-items:center;padding:24px 16px}
-.card{width:min(440px,100%);background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 1px 2px rgba(36,27,51,.04),0 8px 28px rgba(36,27,51,.055);padding:26px}
+.auth-shell{width:min(1020px,100%);display:grid;grid-template-columns:1.28fr 1fr;gap:22px;align-items:stretch}
+.hero-poster{position:relative;overflow:hidden;border-radius:22px;padding:30px 28px;background:linear-gradient(135deg,#2D1E4A 0%,#482B72 58%,#6B2D6C 100%);color:#fff;display:flex;flex-direction:column;justify-content:flex-start;gap:28px;box-shadow:0 14px 36px rgba(36,24,58,.22)}
+.hero-poster::before{content:"";position:absolute;top:-70px;right:-60px;width:230px;height:230px;border-radius:50%;background:radial-gradient(circle,rgba(246,165,74,.26),transparent 70%);pointer-events:none}
+.fq-wm{position:absolute;right:26px;bottom:58px;width:158px;max-width:40%;height:auto;filter:brightness(0) invert(1);opacity:.095;transform:none;pointer-events:none;user-select:none;z-index:0}
+.hero-inner{position:relative;z-index:1}
+.hero-tags{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.hero-tag{display:inline-block;font-size:11.5px;font-weight:700;padding:4px 11px;border-radius:99px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22)}
+.hero-tag.gold{background:rgba(251,191,36,.2);border-color:rgba(253,224,71,.35);color:#FDE68A}
+.hero-poster h1{margin:0 0 10px;font-size:24px;line-height:1.36;font-weight:800;letter-spacing:-.01em;color:#fff}
+.hero-poster h1 span{color:#FCD34D}
+.hero-sub{margin:0 0 18px;font-size:13px;line-height:1.7;color:rgba(255,255,255,.86)}
+.hero-perks-label{font-size:11px;font-weight:800;letter-spacing:.06em;color:#FDE68A;margin-bottom:9px}
+.hero-perks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.hero-perk{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:12px 11px}
+.hero-perk strong{display:block;font-size:15px;color:#FCD34D;margin-bottom:2px}
+.hero-perk b{display:block;font-size:12px;color:#fff;margin-bottom:4px}
+.hero-perk span{display:block;font-size:11.5px;line-height:1.5;color:rgba(255,255,255,.78)}
+.hero-cta{width:auto;display:inline-flex;align-items:center;gap:6px;margin-top:16px;padding:9px 15px;border-radius:10px;background:#FCD34D;color:#3B1F0B;font-size:12.5px;font-weight:800}
+.hero-foot{position:relative;z-index:1;margin-top:20px;padding-top:14px;border-top:1px solid rgba(255,255,255,.15);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:11.5px;color:rgba(255,255,255,.8)}
+.hero-foot b{color:#FDE68A}
+.card{width:100%;background:#fff;border:1px solid var(--line);border-radius:22px;box-shadow:0 1px 2px rgba(36,27,51,.04),0 10px 30px rgba(36,27,51,.065);padding:26px;display:flex;flex-direction:column;justify-content:center}
 .brand{display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:16px}.brand img{width:52px;height:48px;object-fit:contain}
 .brand b{display:block;font-size:16px;color:var(--accent)}.brand i{font:italic 15px Georgia,serif;color:var(--muted)}
-h2{font-size:16px;color:var(--accent);margin:0 0 4px}p{margin:0 0 14px;color:var(--muted);font-size:12.5px}
-label{display:block;font-size:11.5px;font-weight:800;color:var(--muted);margin:10px 0 5px}
+h2{font-size:16px;color:var(--accent);margin:0 0 4px}p{margin:0 0 12px;color:var(--muted);font-size:12.5px}
+label{display:block;font-size:11.5px;font-weight:800;color:var(--muted);margin:9px 0 4px}
 input[type=text],input[type=password]{width:100%;border:1px solid var(--line2);border-radius:9px;padding:9px 11px;font:inherit;outline:none}
-input:focus{border-color:var(--focus);box-shadow:0 0 0 3px rgba(142,47,140,.1)}
-button{width:100%;margin-top:16px;border:0;border-radius:10px;padding:11px;background:var(--accent);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+input:focus,select:focus{border-color:var(--focus);box-shadow:0 0 0 3px rgba(142,47,140,.1)}
+button{width:100%;margin-top:15px;border:0;border-radius:10px;padding:11px;background:var(--accent);color:#fff;font:inherit;font-weight:700;cursor:pointer}
 button:disabled{opacity:.6;cursor:wait}
 .check{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:12.5px;color:var(--fg)}
 .msg{display:none;margin-top:12px;padding:9px 12px;border-radius:9px;font-size:12.5px}.msg.err{display:block;background:var(--errbg);color:var(--err)}.msg.ok{display:block;background:var(--okbg);color:var(--ok)}
 .back{display:block;margin-top:14px;text-align:center;font-size:12px;color:var(--muted);text-decoration:none}.back:hover{color:var(--accent)}
-.foot{margin-top:16px;text-align:center;font-size:11px;color:var(--muted2)}
+.foot{margin-top:13px;text-align:center;font-size:11px;color:var(--muted2)}
+.reg-perk-pill{background:#ECFDF5;border:1px solid #A7F3D0;border-radius:10px;padding:8px 11px;font-size:12px;color:#065F46;margin-bottom:8px;line-height:1.5}
+.reg-perk-pill b{color:#047857}
 table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left}code{background:#F4F1F7;padding:1px 5px;border-radius:4px}
 [hidden]{display:none!important}
 .seg{display:flex;gap:4px;background:#F1EEF4;border-radius:10px;padding:4px;margin-bottom:14px}
-.seg button{margin:0;flex:1;background:transparent;color:var(--muted);font-weight:500;padding:8px;border-radius:8px}
+.seg button{margin:0;flex:1;background:transparent;color:var(--muted);font-weight:600;padding:8px;border-radius:8px;font-size:13px}
 .seg button.on{background:#fff;color:var(--accent);font-weight:800;box-shadow:0 1px 2px rgba(0,0,0,.06)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
-select{width:100%;border:1px solid var(--line2);border-radius:9px;padding:9px 11px;font:inherit;background:#fff}
-.agree{display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:12px;color:var(--fg);line-height:1.5}
-.fq-embedded .wrap{min-height:0;padding:12px}.fq-embedded .ribbon,.fq-embedded .back{display:none}.fq-embedded .card{width:100%;box-shadow:none}.fq-embedded{background:transparent}
+select{width:100%;border:1px solid var(--line2);border-radius:9px;padding:9px 11px;font:inherit;background:#fff;outline:none}
+.agree{display:flex;gap:8px;align-items:flex-start;margin-top:11px;font-size:12px;color:var(--fg);line-height:1.5}
+@media (max-width:860px){.auth-shell{grid-template-columns:1fr;max-width:500px}.hero-poster{padding:22px 20px}.hero-poster h1{font-size:20px}.hero-perks{grid-template-columns:1fr}}
+.fq-setup .auth-shell,.fq-embedded .auth-shell{grid-template-columns:1fr;max-width:440px}
+.fq-setup .hero-poster,.fq-embedded .hero-poster{display:none!important}
+.fq-embedded .wrap{min-height:0;padding:12px}.fq-embedded .ribbon,.fq-embedded .back{display:none}.fq-embedded .card{width:100%;box-shadow:none;border-radius:18px}.fq-embedded{background:transparent}
+@media(min-width:861px){.hero-poster{align-self:start}}
 </style>
 </head><body><div class="ribbon"></div>
-<div class="wrap"><div class="card">
-  <div class="brand"><img src="/logo.png" alt="Fantasme"><div><b>枫琴申请工作站</b><i>Admissions Workspace</i></div></div>
+<div class="wrap"><div class="auth-shell">
+  <section class="hero-poster" aria-label="枫琴音乐学院申请工作站亮点">
+    <img class="fq-wm" src="/logo.png" alt="" aria-hidden="true">
+    <div class="hero-inner">
+      <div class="hero-tags">
+        <span class="hero-tag">枫琴音乐留学教研团队出品 · 官方要求核实</span>
+        <span class="hero-tag gold">英 · 美 · 欧顶尖音乐学院专用</span>
+      </div>
+      <h1>集中整理你的音乐留学申请——<br><span>从第一所目标校开始建立申请档案</span></h1>
+      <p class="hero-sub">音乐留学和综合类申请完全不同：<b>伯克利实时试音与英皇双通道截止错位</b>、<b>预审四时期背谱曲号限制</b>、<b>多位教授网推催交跟进</b>，漏看一条就可能耽误整整一年。</p>
+      <div class="hero-perks-label">免费注册 · 立享 3 项首校建档权益</div>
+      <div class="hero-perks">
+        <div class="hero-perk"><strong>免费解锁 3 所</strong><b>英美名校官方要求</b><span>按你的主申专业智能推荐，曲目单、作品集、语言直录与单项线一目了然。</span></div>
+        <div class="hero-perk"><strong>完整建档 3 所</strong><b>算语言差 + 倒推排期</b><span>自动比对你的雅思/托福差距，一键生成录制时间轴与在线申请文书台。</span></div>
+        <div class="hero-perk"><strong>赠送 2 次 AI</strong><b>音乐留学避坑诊断</b><span>针对所选目标院校排查提交通道错位、曲目时期漏项与推荐信准备盲区。</span></div>
+      </div>
+      <button type="button" class="hero-cta" id="heroGoReg" hidden>免费注册领 3 校解锁名额，开启首校建档向导 →</button>
+    </div>
+    <div class="hero-foot">
+      <span>覆盖 Berklee · Juilliard · RCM · RAM · Curtis · NEC · MSM · Guildhall 等名校</span>
+      <b>支持导出申请报告 PDF · 签约枫琴全程服务可完整衔接档案</b>
+    </div>
+  </section>
 
-  <div class="seg" id="seg" hidden><button type="button" data-tab="login" class="on">登录</button><button type="button" data-tab="reg">DIY 免费版注册</button></div>
-  <form id="login">
-    <label for="u">登录名 / 手机号</label><input id="u" type="text" autocomplete="username" placeholder="员工与学员：登录名；DIY 免费版：注册的手机号" required>
-    <label for="p">密码</label><input id="p" type="password" autocomplete="current-password" required>
-    <button type="submit">登录</button>
-    <div class="msg" id="loginMsg"></div>
-    <div class="foot">忘记密码请联系枫琴顾问重置 · 连续输错 5 次将锁定 15 分钟</div>
-  </form>
+  <div class="card">
+    <div class="brand"><img src="/logo.png" alt="Fantasme"><div><b>枫琴申请工作站</b><i>Admissions Workspace</i></div></div>
 
-  <form id="reg" hidden>
-    <p>永久免费 · 一个手机号注册一个账号 · 注册后用手机号在「登录」中登录</p>
-    <div class="row2"><div><label for="rp">手机号</label><input id="rp" type="text" inputmode="numeric" autocomplete="tel" placeholder="11 位手机号" required></div><div><label for="rn">姓名</label><input id="rn" type="text" required></div></div>
-    <div class="row2"><div><label for="rw">设置密码</label><input id="rw" type="password" autocomplete="new-password" placeholder="8 位以上，含字母和数字" required></div><div><label for="rw2">再次输入</label><input id="rw2" type="password" autocomplete="new-password" required></div></div>
-    <div class="row2"><div><label for="rl">申请层次</label><select id="rl"><option value="PG">研究生</option><option value="UG">本科</option></select></div><div><label for="rs">入学季</label><input id="rs" type="text" value="2027 Fall"></div></div>
-    <label for="rm">专业方向</label><select id="rm"></select>
-    <label class="agree"><input type="checkbox" id="ra"> 我已阅读并同意《用户协议》《隐私政策》，同意枫琴就申请事宜与我联系</label>
-    <button type="submit">注册</button>
-    <div class="msg" id="regMsg"></div>
-  </form>
+    <div class="seg" id="seg" hidden><button type="button" data-tab="login" class="on">已有账号登录</button><button type="button" data-tab="reg">免费注册体验</button></div>
+    <form id="login">
+      <label for="u">手机号 / 登录账号</label><input id="u" type="text" autocomplete="username" placeholder="请输入注册手机号或专属登录账号" required>
+      <label for="p">登录密码</label><input id="p" type="password" autocomplete="current-password" required>
+      <button type="submit">登录进入工作台</button>
+      <div class="msg" id="loginMsg"></div>
+      <div class="foot">忘记密码请联系枫琴规划顾问协助重置 · 账号受安全登录保护</div>
+    </form>
 
-  <form id="setup" hidden>
-    <h2>首次安装：创建申请主管账号</h2><p>系统中还没有任何账号。请创建第一个申请主管账号，之后由主管为其他成员开设账号。</p>
-    <label for="sk">安装密钥（wrangler.toml 中的 APPLY_SETUP_KEY）</label><input id="sk" type="password" required>
-    <label for="sn">主管姓名</label><input id="sn" type="text" required>
-    <label for="su">登录名（字母、数字或 . _ -）</label><input id="su" type="text" autocomplete="username" required>
-    <label for="sp">密码（至少 8 位，含字母和数字）</label><input id="sp" type="password" autocomplete="new-password" required>
-    <label for="sp2">再次输入密码</label><input id="sp2" type="password" autocomplete="new-password" required>
-    <label class="check"><input id="sd" type="checkbox"> 同时载入演示数据（3 位虚构学生与演示账号，用于培训）</label>
-    <button type="submit">创建并进入系统</button>
-    <div class="msg" id="setupMsg"></div>
-  </form>
+    <form id="reg" hidden>
+      <div class="reg-perk-pill">🎁 <b>免费享 3 所名校自选解锁 + 2 次 AI 避坑诊断</b> · 注册后自动开启首校建档向导</div>
+      <div class="row2"><div><label for="rp">手机号（登录账号）</label><input id="rp" type="text" inputmode="numeric" autocomplete="tel" placeholder="11 位手机号" required></div><div><label for="rn">学生姓名 / 称呼</label><input id="rn" type="text" placeholder="如 林知音" required></div></div>
+      <div class="row2"><div><label for="rwc">微信号（推荐填写，方便顾问联系）</label><input id="rwc" type="text" placeholder="微信号，或填“同手机号”"></div><div><label for="rm">主申专业方向</label><select id="rm"></select></div></div>
+      <div class="row2"><div><label for="rl">申请层次</label><select id="rl"><option value="PG">研究生</option><option value="UG">本科</option></select></div><div><label for="rs">目标入学季</label><input id="rs" type="text" value="2027 Fall" placeholder="如 2027 Fall"></div></div>
+      <div class="row2"><div><label for="rw">设置密码</label><input id="rw" type="password" autocomplete="new-password" placeholder="8 位以上，含字母和数字" required></div><div><label for="rw2">确认密码</label><input id="rw2" type="password" autocomplete="new-password" required></div></div>
+      <label class="agree"><input type="checkbox" id="ra"> 同意枫琴规划老师就留学申请事宜与我联系</label>
+      <button type="submit">免费注册，立即挑选我的第 1 所梦校 →</button>
+      <div class="foot">⚡ 注册完成即自动登录进入首校建档向导，无需重复输入密码</div>
+      <div class="msg" id="regMsg"></div>
+    </form>
 
-  <div id="done" hidden>
-    <h2>安装完成</h2><p>演示账号的初始密码只显示这一次，请复制保存；各账号首次登录时必须修改密码。</p>
-    <table id="acc"><thead><tr><th>姓名</th><th>登录名</th><th>初始密码</th></tr></thead><tbody></tbody></table>
-    <button type="button" id="enter">进入系统</button>
+    <form id="setup" hidden>
+      <h2>首次安装：创建申请主管账号</h2><p>系统中还没有任何账号。请创建第一个申请主管账号，之后由主管为其他成员开设账号。</p>
+      <label for="sk">安装密钥（wrangler.toml 中的 APPLY_SETUP_KEY）</label><input id="sk" type="password" required>
+      <label for="sn">主管姓名</label><input id="sn" type="text" required>
+      <label for="su">登录名（字母、数字或 . _ -）</label><input id="su" type="text" autocomplete="username" required>
+      <label for="sp">密码（至少 8 位，含字母和数字）</label><input id="sp" type="password" autocomplete="new-password" required>
+      <label for="sp2">再次输入密码</label><input id="sp2" type="password" autocomplete="new-password" required>
+      <label class="check"><input id="sd" type="checkbox"> 同时载入演示数据（3 位虚构学生与演示账号，用于培训）</label>
+      <button type="submit">创建并进入系统</button>
+      <div class="msg" id="setupMsg"></div>
+    </form>
+
+    <div id="done" hidden>
+      <h2>安装完成</h2><p>演示账号的初始密码只显示这一次，请复制保存；各账号首次登录时必须修改密码。</p>
+      <table id="acc"><thead><tr><th>姓名</th><th>登录名</th><th>初始密码</th></tr></thead><tbody></tbody></table>
+      <button type="button" id="enter">进入系统</button>
+    </div>
+    <a class="back" href="/__portal">← 返回枫琴官网</a>
   </div>
-  <a class="back" href="/__portal">← 返回枫琴官网</a>
 </div></div>
-<script src="/login.js?v=20261027-fast1"></script>
+<script src="/login.js?v=20261208-diy22"></script>
 </body></html>

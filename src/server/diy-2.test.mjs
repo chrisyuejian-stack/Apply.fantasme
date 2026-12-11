@@ -41,12 +41,13 @@ test('DIY 2.0 pure entitlement matrix, UTC boundaries, add-ons and legacy grants
   const dir=await mkdtemp(join(tmpdir(),'diy2-'));
   try{
     const path=join(dir,'worker.mjs');await writeFile(path,(await readFile(new URL('../../dist/_worker.js',import.meta.url),'utf8'))+'\nexport {fqDiyEntitlements};');
-    const {fqDiyEntitlements:e}=await import(pathToFileURL(path).href),now=Date.parse('2026-12-07T00:00:00Z'),cfg={freeSchools:['school-0','school-1','school-2']};
-    for(const [plan,flash,pro,advanced,voucher] of [['free',2,0,false,false],['starter_599',15,0,false,false],['pro_899',80,20,true,false],['escort_1299',200,60,true,true]]){
+    const {fqDiyEntitlements:e}=await import(pathToFileURL(path).href),now=Date.parse('2026-12-07T00:00:00Z'),cfg={freeSchools:[]};
+    for(const [plan,flash,pro,advanced,voucher,quota,allSchools] of [['free',2,0,false,false,3,false],['starter_599',15,0,false,false,5,false],['pro_899',80,20,true,false,8,false],['escort_1299',200,60,true,true,9999,true]]){
       const ent=e(cfg,{grants:{plan,expires_at:new Date(now+365*day).toISOString()}},now);
-      assert.equal(ent.aiFlashLimit,flash);assert.equal(ent.aiProLimit,pro);assert.equal(ent.hasRepertoire,advanced);assert.equal(ent.hasVoucher,voucher);assert.equal(ent.appLimit,plan==='free'?3:30);assert.equal(ent.readOnly,false);
+      assert.equal(ent.aiFlashLimit,flash);assert.equal(ent.aiProLimit,pro);assert.equal(ent.hasRepertoire,advanced);assert.equal(ent.hasVoucher,voucher);assert.equal(ent.schoolQuota,quota);assert.equal(ent.allSchools,allSchools);assert.equal(ent.appLimit,plan==='free'?3:30);assert.equal(ent.readOnly,false);
     }
     assert.equal(e(cfg,{grants:{all:true}},now).aiProLimit,20);
+    assert.equal(e(cfg,{grants:{all:true}},now).allSchools,true);
     assert.equal(e(cfg,{grants:{all:true,plan:'free'}},now).allSchools,true);
     const grants={plan:'pro_899',expires_at:new Date(now+30*day).toISOString(),unlocked_school_ids:['school-4'],addon_ai_flash:7,addon_ai_pro:3};
     assert.equal(e(cfg,{grants},now).renewingWindow,true);assert.equal(e(cfg,{grants},now).daysLeft,30);assert.equal(e(cfg,{grants},now).aiFlashLimit,87);
@@ -67,19 +68,25 @@ test('DIY sessions keep latest two; mustChange and internal AI separation remain
   }finally{h.db.close();}
 });
 
-test('School bootstrap is minimal; 15 permanent unlocks, watermark, ownership and rates',async()=>{
+test('School bootstrap is minimal; 3/5/8/unlimited tier unlocks, watermark, ownership and rates',async()=>{
   const h=await fixture();try{
     const a=await h.member(),b=await h.member(),boot=okay(await a.call('/bootstrap'));
-    assert.deepEqual(boot.reqdb.records,[]);assert.equal(boot.reqdb.schools.filter(s=>s.open).length,3);assert.equal(boot.reqdb.schools[4].web,undefined);
+    assert.deepEqual(boot.reqdb.records,[]);assert.equal(boot.reqdb.schools.filter(s=>s.open).length,0);assert.equal(boot.reqdb.schools[4].web,undefined);
     assert.equal((await a.put('apps','locked-app',{schoolId:'school-4'})).status,403);
-    for(let i=3;i<15;i++)okay(await a.call('/reqdb/unlock',{schoolId:'school-'+i}));
-    const repeated=okay(await a.call('/reqdb/unlock',{schoolId:'school-4'}));assert.equal(repeated.unlockedSchoolIds.length,15);
+    for(const id of ['school-0','school-1','school-4'])okay(await a.call('/reqdb/unlock',{schoolId:id}));
+    const repeated=okay(await a.call('/reqdb/unlock',{schoolId:'school-4'}));assert.equal(repeated.unlockedSchoolIds.length,3);
     assert.equal((await a.call('/reqdb/unlock',{schoolId:'school-15'})).status,403);
+    okay(await a.activate('starter_599'));
+    for(const id of ['school-5','school-6'])okay(await a.call('/reqdb/unlock',{schoolId:id}));
+    assert.equal((await a.call('/reqdb/unlock',{schoolId:'school-7'})).status,403);
+    okay(await a.activate('pro_899'));
+    for(const id of ['school-7','school-8','school-9'])okay(await a.call('/reqdb/unlock',{schoolId:id}));
+    assert.equal((await a.call('/reqdb/unlock',{schoolId:'school-10'})).status,403);
     assert.equal((await b.call('/reqdb/school/school-4')).status,403);
     const one=okay(await a.call('/reqdb/school/school-4')),two=okay(await a.call('/reqdb/school/school-4'));
     assert.deepEqual(one.records,two.records);assert.equal(one.records[0].zh.match(/[\u200b\u200c]/g).length,16);assert.ok(one.watermark.includes('****'));
     assert.equal(JSON.parse(h.db.raw.prepare("SELECT value FROM meta WHERE key='reqdb:school:school-4'").get().value)[0].zh,'第一行\n第二行');
-    for(let i=0;i<6;i++)await a.call('/reqdb/unlock',{schoolId:'school-4'});
+    for(let i=0;i<8;i++)await a.call('/reqdb/unlock',{schoolId:'school-4'});
     assert.equal((await a.call('/reqdb/unlock',{schoolId:'school-4'})).status,429);
     h.db.raw.prepare("INSERT OR REPLACE INTO login_attempts(key,count,locked_until,updated_at) VALUES(?,80,0,?)").run('diyreq|'+a.id,Date.now());
     assert.equal((await a.call('/reqdb/school/school-4')).status,429);
@@ -88,7 +95,7 @@ test('School bootstrap is minimal; 15 permanent unlocks, watermark, ownership an
 
 test('Expired plans retain data, previous school reads and backups, reject writes, allow renew/delete',async()=>{
   const h=await fixture();try{
-    const a=await h.member();okay(await a.activate());okay(await a.put('apps','retained',{name:'Custom'}));okay(await a.call('/reqdb/school/school-8'));
+    const a=await h.member();okay(await a.activate());okay(await a.put('apps','retained',{name:'Custom'}));okay(await a.call('/reqdb/unlock',{schoolId:'school-8'}));okay(await a.call('/reqdb/school/school-8'));
     h.grants(a.id,{expires_at:new Date(Date.now()-1).toISOString()});
     for(const [path,method,body] of [['/t/tasks/new-task','PUT',{title:'x'}],['/t/apps/retained','DELETE',undefined],['/profile','POST',{name:'x'}],['/reqdb/unlock','POST',{schoolId:'school-9'}],['/voucher/book','POST',{choice:'essay'}]]){
       const res=await a.call(path,body,method);assert.equal(res.status,403,res.text);assert.equal(res.data.expired,true);assert.match(res.data.error,/只读/);
