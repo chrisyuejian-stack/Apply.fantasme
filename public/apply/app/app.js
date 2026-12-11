@@ -8788,7 +8788,7 @@
         title: "编辑个人申请档案",
         body: `<div class="form-grid">${Le("name", "姓名", e.name, "text", {
           required: !0
-        })}${Le("wechat", "微信号（方便顾问发送资料包）", e.wechat || "", "text", {
+        })}${Le("wechat", "微信号（方便顾问联系）", e.wechat || "", "text", {
           placeholder: "填写微信号或填“同手机号”"
         })}${Le("season", "目标入学季", e.season)}${Le("level", "申请学位层次", e.level, "select", {
           options: us
@@ -9574,7 +9574,7 @@
       if (s && (s.value = i_next ? "1" : ""), t.classList.toggle("ok-done", i_next), t.textContent = i_next ? "✓ 我已添加顾问微信" : "＋ 我已扫码 / 搜索添加顾问微信", a_card && a_card.classList.toggle("done", i_next), e) {
         const d_wx = document.querySelector('#diyObStep1Form input[name="wechat"]')?.value?.trim() || e.wechat || "";
         diySaveOnboarding(e, {}, { wechatAdded: i_next, wechat: /^同手机/.test(d_wx) ? e.phone || "" : d_wx });
-        i_next && Ae("✓ 已标记添加顾问微信，顾问将优先为你发送本专业资料包！", { ok: !0 });
+        i_next && Ae("✓ 已标记添加顾问微信", { ok: !0 });
       }
     },
     "diy-request-direct"(e) {
