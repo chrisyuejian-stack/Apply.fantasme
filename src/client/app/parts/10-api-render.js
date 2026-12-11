@@ -167,6 +167,15 @@
     const n = document.getElementById("toast"),
       o = document.createElement("div"),
       c = !e && (r || /^[✓✅🎉🔓]/.test(String(t || "").trim()));
+    const status = document.getElementById("diyStatus");
+    if (c && !s && status) {
+      const notice = document.createElement("div");
+      notice.className = "notice ok diy-inline-status";
+      notice.textContent = String(t);
+      status.replaceChildren(notice);
+      setTimeout(() => notice.remove(), d);
+      return;
+    }
     if (o.className = "toast" + (e ? " err" : c ? " ok" : ""), o.innerHTML = `<span>${a(t)}</span>`, s) {
       const t = document.createElement("button");
       t.textContent = i, t.onclick = () => {

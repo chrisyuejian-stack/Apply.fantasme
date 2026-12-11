@@ -10,7 +10,7 @@
 .ribbon{height:5px;background:linear-gradient(90deg,#7A3FC0,#E8352E 55%,#F6A54A)}
 .wrap{min-height:calc(100vh - 5px);display:grid;place-items:center;padding:24px 16px}
 .auth-shell{width:min(1020px,100%);display:grid;grid-template-columns:1.28fr 1fr;gap:22px;align-items:stretch}
-.hero-poster{position:relative;overflow:hidden;border-radius:22px;padding:30px 28px;background:linear-gradient(135deg,#2D1E4A 0%,#482B72 58%,#6B2D6C 100%);color:#fff;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 14px 36px rgba(36,24,58,.22)}
+.hero-poster{position:relative;overflow:hidden;border-radius:22px;padding:30px 28px;background:linear-gradient(135deg,#2D1E4A 0%,#482B72 58%,#6B2D6C 100%);color:#fff;display:flex;flex-direction:column;justify-content:flex-start;gap:28px;box-shadow:0 14px 36px rgba(36,24,58,.22)}
 .hero-poster::before{content:"";position:absolute;top:-70px;right:-60px;width:230px;height:230px;border-radius:50%;background:radial-gradient(circle,rgba(246,165,74,.26),transparent 70%);pointer-events:none}
 .fq-wm{position:absolute;right:26px;bottom:58px;width:158px;max-width:40%;height:auto;filter:brightness(0) invert(1);opacity:.095;transform:none;pointer-events:none;user-select:none;z-index:0}
 .hero-inner{position:relative;z-index:1}
@@ -56,6 +56,7 @@ select{width:100%;border:1px solid var(--line2);border-radius:9px;padding:9px 11
 .fq-setup .auth-shell,.fq-embedded .auth-shell{grid-template-columns:1fr;max-width:440px}
 .fq-setup .hero-poster,.fq-embedded .hero-poster{display:none!important}
 .fq-embedded .wrap{min-height:0;padding:12px}.fq-embedded .ribbon,.fq-embedded .back{display:none}.fq-embedded .card{width:100%;box-shadow:none;border-radius:18px}.fq-embedded{background:transparent}
+@media(min-width:861px){.hero-poster{align-self:start}}
 </style>
 </head><body><div class="ribbon"></div>
 <div class="wrap"><div class="auth-shell">
@@ -66,9 +67,9 @@ select{width:100%;border:1px solid var(--line2);border-radius:9px;padding:9px 11
         <span class="hero-tag">枫琴音乐留学教研团队出品 · 官方要求核实</span>
         <span class="hero-tag gold">英 · 美 · 欧顶尖音乐学院专用</span>
       </div>
-      <h1>别用零散表格赌梦校截止日——<br><span>3 分钟建好你的第一所音乐学院申请档案</span></h1>
+      <h1>集中整理你的音乐留学申请——<br><span>从第一所目标校开始建立申请档案</span></h1>
       <p class="hero-sub">音乐留学和综合类申请完全不同：<b>伯克利实时试音与英皇双通道截止错位</b>、<b>预审四时期背谱曲号限制</b>、<b>多位教授网推催交跟进</b>，漏看一条就可能耽误整整一年。</p>
-      <div class="hero-perks-label">今日免费注册 · 立享 3 项首校建档权益</div>
+      <div class="hero-perks-label">免费注册 · 立享 3 项首校建档权益</div>
       <div class="hero-perks">
         <div class="hero-perk"><strong>免费解锁 3 所</strong><b>英美名校官方要求</b><span>按你的主申专业智能推荐，曲目单、作品集、语言直录与单项线一目了然。</span></div>
         <div class="hero-perk"><strong>完整建档 3 所</strong><b>算语言差 + 倒推排期</b><span>自动比对你的雅思/托福差距，一键生成录制时间轴与在线申请文书台。</span></div>
@@ -97,10 +98,10 @@ select{width:100%;border:1px solid var(--line2);border-radius:9px;padding:9px 11
     <form id="reg" hidden>
       <div class="reg-perk-pill">🎁 <b>免费享 3 所名校自选解锁 + 2 次 AI 避坑诊断</b> · 注册后自动开启首校建档向导</div>
       <div class="row2"><div><label for="rp">手机号（登录账号）</label><input id="rp" type="text" inputmode="numeric" autocomplete="tel" placeholder="11 位手机号" required></div><div><label for="rn">学生姓名 / 称呼</label><input id="rn" type="text" placeholder="如 林知音" required></div></div>
-      <div class="row2"><div><label for="rwc">微信号（推荐填写，领本专业曲目参考包）</label><input id="rwc" type="text" placeholder="微信号，或填“同手机号”"></div><div><label for="rm">主申专业方向</label><select id="rm"></select></div></div>
+      <div class="row2"><div><label for="rwc">微信号（推荐填写，方便顾问联系）</label><input id="rwc" type="text" placeholder="微信号，或填“同手机号”"></div><div><label for="rm">主申专业方向</label><select id="rm"></select></div></div>
       <div class="row2"><div><label for="rl">申请层次</label><select id="rl"><option value="PG">研究生</option><option value="UG">本科</option></select></div><div><label for="rs">目标入学季</label><input id="rs" type="text" value="2027 Fall" placeholder="如 2027 Fall"></div></div>
       <div class="row2"><div><label for="rw">设置密码</label><input id="rw" type="password" autocomplete="new-password" placeholder="8 位以上，含字母和数字" required></div><div><label for="rw2">确认密码</label><input id="rw2" type="password" autocomplete="new-password" required></div></div>
-      <label class="agree"><input type="checkbox" id="ra"> 我已阅读并同意《用户协议》《隐私政策》，同意枫琴规划老师就留学申请事宜与我联系</label>
+      <label class="agree"><input type="checkbox" id="ra"> 同意枫琴规划老师就留学申请事宜与我联系</label>
       <button type="submit">免费注册，立即挑选我的第 1 所梦校 →</button>
       <div class="foot">⚡ 注册完成即自动登录进入首校建档向导，无需重复输入密码</div>
       <div class="msg" id="regMsg"></div>

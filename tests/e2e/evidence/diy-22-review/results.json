@@ -1,0 +1,163 @@
+{
+  "pass": true,
+  "measurements": [
+    {
+      "localMajorCount": 12
+    },
+    {
+      "width": 390,
+      "page": "register",
+      "scroll": 390,
+      "body": 390,
+      "offenders": []
+    },
+    {
+      "width": 390,
+      "page": "step-1",
+      "scroll": 390,
+      "body": 390,
+      "offenders": []
+    },
+    {
+      "width": 390,
+      "page": "step-2",
+      "scroll": 390,
+      "body": 390,
+      "offenders": []
+    },
+    {
+      "width": 390,
+      "page": "step-3",
+      "scroll": 390,
+      "body": 390,
+      "offenders": []
+    },
+    {
+      "width": 390,
+      "page": "step-4",
+      "scroll": 390,
+      "body": 390,
+      "offenders": []
+    },
+    {
+      "width": 390,
+      "page": "step-5",
+      "scroll": 390,
+      "body": 390,
+      "offenders": []
+    },
+    {
+      "width": 390,
+      "page": "home",
+      "scroll": 390,
+      "body": 390,
+      "offenders": []
+    },
+    {
+      "width": 390,
+      "page": "school-overview",
+      "scroll": 390,
+      "body": 390,
+      "offenders": []
+    },
+    {
+      "width": 390,
+      "page": "library",
+      "scroll": 390,
+      "body": 390,
+      "offenders": []
+    },
+    {
+      "width": 390,
+      "page": "membership",
+      "scroll": 390,
+      "body": 390,
+      "offenders": []
+    },
+    {
+      "width": 390,
+      "page": "paywall",
+      "scroll": 390,
+      "body": 390,
+      "offenders": []
+    },
+    {
+      "width": 1440,
+      "page": "register",
+      "scroll": 1440,
+      "body": 1440,
+      "offenders": []
+    },
+    {
+      "width": 1440,
+      "page": "step-1",
+      "scroll": 1440,
+      "body": 1440,
+      "offenders": []
+    },
+    {
+      "width": 1440,
+      "page": "step-2",
+      "scroll": 1440,
+      "body": 1440,
+      "offenders": []
+    },
+    {
+      "width": 1440,
+      "page": "step-3",
+      "scroll": 1440,
+      "body": 1440,
+      "offenders": []
+    },
+    {
+      "width": 1440,
+      "page": "step-4",
+      "scroll": 1440,
+      "body": 1440,
+      "offenders": []
+    },
+    {
+      "width": 1440,
+      "page": "step-5",
+      "scroll": 1440,
+      "body": 1440,
+      "offenders": []
+    },
+    {
+      "width": 1440,
+      "page": "home",
+      "scroll": 1440,
+      "body": 1440,
+      "offenders": []
+    },
+    {
+      "width": 1440,
+      "page": "school-overview",
+      "scroll": 1440,
+      "body": 1440,
+      "offenders": []
+    },
+    {
+      "width": 1440,
+      "page": "library",
+      "scroll": 1440,
+      "body": 1440,
+      "offenders": []
+    },
+    {
+      "width": 1440,
+      "page": "membership",
+      "scroll": 1440,
+      "body": 1440,
+      "offenders": []
+    },
+    {
+      "width": 1440,
+      "page": "paywall",
+      "scroll": 1440,
+      "body": 1440,
+      "offenders": []
+    }
+  ],
+  "pageErrors": []
+}

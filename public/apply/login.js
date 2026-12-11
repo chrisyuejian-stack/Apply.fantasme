@@ -63,7 +63,7 @@
     e.preventDefault(); const b = e.target.querySelector('button[type=submit]'); b.disabled = true;
     const name = $('u').value.trim(), pw = $('p').value;
     try {
-      // 11 位手机号优先尝试 DIY 免费版账号；若 401/429 则回退尝试正式学员/员工账号（避免无 DIY 账号时连登 5 次被 DIY 限流锁死）
+      // 11 位手机号优先尝试 DIY 免费体验版账号；若 401/429 则回退尝试正式学员/员工账号（避免无 DIY 账号时连登 5 次被 DIY 限流锁死）
       if (/^1\d{10}$/.test(name)) {
         try { await call('/diy/login', { phone: name, password: pw }); }
         catch (diyErr) {
@@ -81,7 +81,7 @@
   $('reg').addEventListener('submit', async e => {
     e.preventDefault();
     if ($('rw').value !== $('rw2').value) return msg('regMsg', '两次输入的密码不一致');
-    if (!$('ra').checked) return msg('regMsg', '请先阅读并同意用户协议与隐私政策');
+    if (!$('ra').checked) return msg('regMsg', '请先同意枫琴规划老师就留学申请事宜与你联系');
     const b = e.target.querySelector('button[type=submit]'); b.disabled = true;
     try {
       const phone = $('rp').value.trim(), rawWc = ($('rwc') ? $('rwc').value.trim() : '');

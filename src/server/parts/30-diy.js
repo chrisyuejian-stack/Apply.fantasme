@@ -216,7 +216,7 @@ async function Vt(t, e, i, n, o) {
     if (!m) throw new s(400, "\u8BF7\u586B\u5199\u59D3\u540D");
     let g = re(S.password);
     if (g) throw new s(400, g);
-    if (!S.agree) throw new s(400, "\u8BF7\u5148\u9605\u8BFB\u5E76\u540C\u610F\u7528\u6237\u534F\u8BAE\u4E0E\u9690\u79C1\u653F\u7B56");
+    if (!S.agree) throw new s(400, "请先同意枫琴规划老师就留学申请事宜与你联系");
     if (await e.DB.prepare("SELECT 1 FROM diy_accounts WHERE phone = ?").bind(E).first()) throw new s(409, "\u8BE5\u624B\u673A\u53F7\u5DF2\u6CE8\u518C\uFF0C\u8BF7\u76F4\u63A5\u767B\u5F55");
     let k = (u?.taxonomy?.majors || []).map(C => C.id),
       M = {
@@ -539,7 +539,7 @@ async function fqDiyMemberRoute(request,env,path,method,acct,cfg,head,o) {
       const row=await fqDiyRaw(env,acct.id),fresh=fqDiyEntitlements(cfg,it(row));
       if(fresh.readOnly)throw new I(403,'会员已到期，当前只读',{expired:true});
       if(fresh.unlockedSchoolIds.includes(id))return o.json({ok:true,unlockedSchoolIds:fresh.unlockedSchoolIds,records:await fqDiyWatermark(env,o,id,acct)});
-      if(!fresh.allSchools&&fresh.unlockedSchoolIds.length>=fresh.schoolQuota)throw new I(403,fresh.planEffective==='free'?`免费体验版最多自选解锁 ${fresh.schoolQuota} 所院校要求，升级启航版（${Number(cfg.starterSchoolQuota)||5} 所）、进阶版（${Number(cfg.proSchoolQuota)||8} 所）或护航版（全库不限）即可继续解锁`:fresh.planEffective==='starter_599'?`当前启航版最多解锁 ${fresh.schoolQuota} 所院校要求，升级进阶版（${Number(cfg.proSchoolQuota)||8} 所）或护航版（全库不限）即可继续解锁`:`当前套餐最多解锁 ${fresh.schoolQuota} 所院校要求，升级护航版即可解锁整座院校库`);
+      if(!fresh.allSchools&&fresh.unlockedSchoolIds.length>=fresh.schoolQuota)throw new I(403,fresh.planEffective==='free'?`免费体验版最多自选解锁 ${fresh.schoolQuota} 所院校要求，升级启航版（${Number(cfg.starterSchoolQuota)||5} 所）、联申进阶版（${Number(cfg.proSchoolQuota)||8} 所）或尊享护航版（全库不限）即可继续解锁`:fresh.planEffective==='starter_599'?`当前启航版最多解锁 ${fresh.schoolQuota} 所院校要求，升级联申进阶版（${Number(cfg.proSchoolQuota)||8} 所）或尊享护航版（全库不限）即可继续解锁`:`当前套餐最多解锁 ${fresh.schoolQuota} 所院校要求，升级尊享护航版即可解锁整座院校库`);
       const ids=[...fresh.unlockedSchoolIds,id];
       try{await fqDiyTxn(env,row,{grants:{unlocked_school_ids:ids}},'diy:'+acct.id,'school-unlock',{schoolId:id});}catch(error){if(error.status===409&&attempt<2)continue;throw error;}
       return o.json({ok:true,unlockedSchoolIds:ids,records:await fqDiyWatermark(env,o,id,acct)});
@@ -655,12 +655,12 @@ function fqDiyValidate(table,body,ent,cfg,head,acct,id){
   }
   const required={apps:'',tasks:'title',docs:'title',mats:'title',repertoire:'composer title',recommenders:'name',versions:'documentId',refRequests:'recommenderId'}[table]||'',fieldZh={title:'标题',composer:'作曲家',name:'姓名',documentId:'关联文书',recommenderId:'推荐人'};
   for(const key of required.split(' ').filter(Boolean))if(typeof result[key]!=='string'||!result[key].trim())throw new I(400,'请填写'+(fieldZh[key]||'必填项'));
-  if(['rounds','repertoire'].includes(table)&&!ent.hasRepertoire||['recommenders','refRequests'].includes(table)&&!ent.hasRecommenders||table==='versions'&&!ent.hasEssayVersions||table==='docs'&&result.parentDocumentId&&!ent.hasEssayVersions)throw new I(403,'请升级进阶版以使用此功能');
+  if(['rounds','repertoire'].includes(table)&&!ent.hasRepertoire||['recommenders','refRequests'].includes(table)&&!ent.hasRecommenders||table==='versions'&&!ent.hasEssayVersions||table==='docs'&&result.parentDocumentId&&!ent.hasEssayVersions)throw new I(403,'请升级联申进阶版以使用此功能');
   if(table==='apps'){
     if(result.schoolId&&(!(head?.schools||[]).some(s=>s.id===result.schoolId)||!qt(cfg,acct,result.schoolId)))throw new I(403,'该院校尚未开通');
     if(!result.schoolId&&!U(result.name||result.schoolName,120))throw new I(400,'请填写院校名称');
     result.parts=result.parts??[];if(!Array.isArray(result.parts)||result.parts.length>300)throw new I(400,'提交项格式无效');
-    if(!ent.multiSubmission&&result.parts.length>1)throw new I(403,'免费版每校最多一个提交项');
+    if(!ent.multiSubmission&&result.parts.length>1)throw new I(403,'免费体验版每校最多一个提交项');
     result.stage=fqDiyInt(result.stage,0,5,0);
     for(const key of ['reqConfirmed','outcome','decision'])if(result[key]!==undefined&&result[key]!==null)fqDiyObject(result[key]);
   }
@@ -695,7 +695,7 @@ async function fqDiyRecord(request,env,acct,cfg,head,table,id,method,o){
     if(method==='PUT'){
       record=fqDiyValidate(table,rawBody,ent,cfg,head,fresh,id);fqDiyRefs(record,table,data);
       if(!existing&&(count>=On||table==='apps'&&count>=ent.appLimit||table==='submissions'&&!ent.multiSubmission&&count>=Math.max(3,data.apps.length)))throw new I(403,'记录数量已达套餐上限');
-      if(table==='submissions'&&!ent.multiSubmission&&record.applicationId&&data.submissions.some(s=>s.id!==id&&s.applicationId===record.applicationId))throw new I(403,'免费版每校最多一个提交项');
+      if(table==='submissions'&&!ent.multiSubmission&&record.applicationId&&data.submissions.some(s=>s.id!==id&&s.applicationId===record.applicationId))throw new I(403,'免费体验版每校最多一个提交项');
       record.createdAt=existing?JSON.parse(existing.data).createdAt||_e():_e();record.updatedAt=_e();
     }else{
       if(!existing)return o.json({ok:true});
