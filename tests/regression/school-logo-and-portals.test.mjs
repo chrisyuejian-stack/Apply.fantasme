@@ -225,7 +225,7 @@ test("fqResolveSchoolPortals & fqResolveSubmissionUrl enforce 3-tier precedence,
   // Tier 3 falls back to global platform URL when school is locked or has no matching portal
   assert.equal(
     fqResolveSubmissionUrl({ platform: "common_app" }, { schoolId: "rcm", level: "UG" }),
-    "https://www.commonapp.org/"
+    "https://apply.commonapp.org"
   );
   assert.equal(
     fqResolveSubmissionUrl({ platform: "school_portal" }, { schoolId: "locked-sch", level: "UG" }),

@@ -1236,7 +1236,7 @@
                 ok: !0
               }), Vs();
             } catch (t) {
-              if (404 === t.status) throw new Error("服务端院校单校保存接口（PATCH /api/reqdb/school/:id）尚未上线，待后端合并后可用");
+              if (404 === t.status && !t.data?.error) throw new Error("服务端院校单校保存接口尚未上线，待后端合并后可用");
               throw t;
             }
           } else {
@@ -1268,7 +1268,7 @@
       };
       if (t) ge.call("DELETE", "/reqdb/school/" + encodeURIComponent(s.id) + "/logo").then(t => {
         t.school && fqUpdateLocalReqdbSchool(s.id, t.school), i();
-      }).catch(t => Ae(404 === t.status ? "服务端 Logo 删除接口尚未上线，待后端合并后可用" : t.message, {
+      }).catch(t => Ae(404 === t.status && !t.data?.error ? "服务端 Logo 删除接口尚未上线，待后端合并后可用" : t.message, {
         error: !0
       }));
       else i(), st.setReqDB(it());
@@ -1411,7 +1411,7 @@
         try {
           o = await n.json();
         } catch (t) {}
-        if (!n.ok) throw new Error(404 === n.status ? "服务端 Logo 上传接口尚未上线，待后端合并后可用" : o.error || "校徽上传失败（" + n.status + "）");
+        if (!n.ok) throw new Error(o.error || (404 === n.status ? "服务端 Logo 上传接口尚未上线，待后端合并后可用" : "校徽上传失败（" + n.status + "）"));
         const l = o.school || Object.assign({}, dt(i), {
           logo: o.logo
         });

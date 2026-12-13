@@ -487,7 +487,7 @@
       id: "ucas_ug",
       label: "UCAS Undergraduate",
       short: "UCAS 本科",
-      url: "https://www.ucas.com/undergraduate/applying-to-university",
+      url: "https://www.ucas.com",
       shared: !0,
       kind: "primary",
       note: "英国综合大学本科统一申请平台"
@@ -495,7 +495,7 @@
       id: "common_app",
       label: "Common App",
       short: "Common App",
-      url: "https://www.commonapp.org/",
+      url: "https://apply.commonapp.org",
       shared: !0,
       kind: "primary",
       note: "美国综合大学及附属音乐学院主申请平台"
@@ -503,7 +503,7 @@
       id: "acceptd",
       label: "Acceptd",
       short: "Acceptd 预审",
-      url: "https://app.getacceptd.com/",
+      url: "https://app.getacceptd.com",
       shared: !1,
       kind: "media",
       note: "欧美音乐学院预审视频、作品集与补充申请常用上传平台"
@@ -511,7 +511,7 @@
       id: "slideroom",
       label: "SlideRoom",
       short: "SlideRoom 作品集",
-      url: "https://www.slideroom.com/",
+      url: "https://www.slideroom.com",
       shared: !1,
       kind: "media",
       note: "艺术与音乐作品集上传平台"
@@ -519,18 +519,18 @@
       id: "embark",
       label: "Embark",
       short: "Embark",
-      url: "https://www.embark.com/",
+      url: "https://app.embark.com",
       shared: !1,
-      kind: "primary",
-      note: "部分音乐学院使用的独立网申系统"
+      kind: "media",
+      note: "院校预审与面试申请系统"
     }, {
       id: "decision_desk",
       label: "DecisionDesk",
       short: "DecisionDesk",
-      url: "https://app.decisiondesk.com/",
+      url: "https://www.decisiondesk.com",
       shared: !1,
       kind: "media",
-      note: "部分院校预审录像与曲目提交平台"
+      note: "部分院校预审录像与媒体评审平台"
     }, {
       id: "school_portal",
       label: "学校自有申请系统",
@@ -4230,7 +4230,7 @@
                 ok: !0
               }), Vs();
             } catch (t) {
-              if (404 === t.status) throw new Error("服务端院校单校保存接口（PATCH /api/reqdb/school/:id）尚未上线，待后端合并后可用");
+              if (404 === t.status && !t.data?.error) throw new Error("服务端院校单校保存接口尚未上线，待后端合并后可用");
               throw t;
             }
           } else {
@@ -4262,7 +4262,7 @@
       };
       if (t) ge.call("DELETE", "/reqdb/school/" + encodeURIComponent(s.id) + "/logo").then(t => {
         t.school && fqUpdateLocalReqdbSchool(s.id, t.school), i();
-      }).catch(t => Ae(404 === t.status ? "服务端 Logo 删除接口尚未上线，待后端合并后可用" : t.message, {
+      }).catch(t => Ae(404 === t.status && !t.data?.error ? "服务端 Logo 删除接口尚未上线，待后端合并后可用" : t.message, {
         error: !0
       }));
       else i(), st.setReqDB(it());
@@ -4405,7 +4405,7 @@
         try {
           o = await n.json();
         } catch (t) {}
-        if (!n.ok) throw new Error(404 === n.status ? "服务端 Logo 上传接口尚未上线，待后端合并后可用" : o.error || "校徽上传失败（" + n.status + "）");
+        if (!n.ok) throw new Error(o.error || (404 === n.status ? "服务端 Logo 上传接口尚未上线，待后端合并后可用" : "校徽上传失败（" + n.status + "）"));
         const l = o.school || Object.assign({}, dt(i), {
           logo: o.logo
         });
