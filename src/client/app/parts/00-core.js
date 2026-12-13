@@ -475,6 +475,261 @@
     const e = dt(t)?.system || "";
     return /acceptd/i.test(e) ? "Acceptd" : /youtube|vimeo/i.test(e) ? "YouTube / Vimeo 链接" : /embark/i.test(e) ? "Embark" : "";
   }
+  const FQ_DEFAULT_PLATFORMS = [{
+      id: "ucas_conservatoires",
+      label: "UCAS Conservatoires",
+      short: "UCAS 音乐学院",
+      url: "https://www.ucas.com/conservatoires",
+      shared: !0,
+      kind: "primary",
+      note: "英国音乐学院统一申请平台（RCM / RAM / GSMD / RNCM / RCS 等）"
+    }, {
+      id: "ucas_ug",
+      label: "UCAS Undergraduate",
+      short: "UCAS 本科",
+      url: "https://www.ucas.com/undergraduate/applying-to-university",
+      shared: !0,
+      kind: "primary",
+      note: "英国综合大学本科统一申请平台"
+    }, {
+      id: "common_app",
+      label: "Common App",
+      short: "Common App",
+      url: "https://www.commonapp.org/",
+      shared: !0,
+      kind: "primary",
+      note: "美国综合大学及附属音乐学院主申请平台"
+    }, {
+      id: "acceptd",
+      label: "Acceptd",
+      short: "Acceptd 预审",
+      url: "https://app.getacceptd.com/",
+      shared: !1,
+      kind: "media",
+      note: "欧美音乐学院预审视频、作品集与补充申请常用上传平台"
+    }, {
+      id: "slideroom",
+      label: "SlideRoom",
+      short: "SlideRoom 作品集",
+      url: "https://www.slideroom.com/",
+      shared: !1,
+      kind: "media",
+      note: "艺术与音乐作品集上传平台"
+    }, {
+      id: "embark",
+      label: "Embark",
+      short: "Embark",
+      url: "https://www.embark.com/",
+      shared: !1,
+      kind: "primary",
+      note: "部分音乐学院使用的独立网申系统"
+    }, {
+      id: "decision_desk",
+      label: "DecisionDesk",
+      short: "DecisionDesk",
+      url: "https://app.decisiondesk.com/",
+      shared: !1,
+      kind: "media",
+      note: "部分院校预审录像与曲目提交平台"
+    }, {
+      id: "school_portal",
+      label: "学校自有申请系统",
+      short: "学校网申",
+      url: "",
+      shared: !1,
+      kind: "primary",
+      note: "各音乐学院官方独立网申系统"
+    }, {
+      id: "direct",
+      label: "邮件 / 直申",
+      short: "直申",
+      url: "",
+      shared: !1,
+      kind: "primary",
+      note: "按学校官网指引邮件或表格直申"
+    }, {
+      id: "other",
+      label: "其他平台",
+      short: "其他",
+      url: "",
+      shared: !1,
+      kind: "info",
+      note: "其他补充申请或状态追踪入口"
+    }],
+    FQ_PORTAL_ROLES = {
+      primary: {
+        label: "主网申",
+        cls: "primary",
+        order: 0
+      },
+      media: {
+        label: "预审 / 作品集",
+        cls: "media",
+        order: 1
+      },
+      status: {
+        label: "状态追踪",
+        cls: "status",
+        order: 2
+      },
+      info: {
+        label: "官网 / 简章",
+        cls: "info",
+        order: 3
+      }
+    };
+  function fqValidHttpUrl(t) {
+    const e = String(t || "").trim();
+    if (!e || e.length > 500) return "";
+    try {
+      const t = new URL(e);
+      return "https:" === t.protocol || "http:" === t.protocol ? e : "";
+    } catch (t) {
+      return "";
+    }
+  }
+  function fqPlatformRoleOf(t) {
+    return "media" === t ? "media" : "status" === t ? "status" : "info" === t || "other" === t ? "info" : "primary";
+  }
+  function fqAllPlatforms() {
+    const t = Array.isArray(it()?.taxonomy?.platforms) ? it().taxonomy.platforms : [],
+      e = new Map();
+    for (const t of FQ_DEFAULT_PLATFORMS) e.set(t.id, Object.assign({}, t, {
+      defaultRole: fqPlatformRoleOf(t.kind)
+    }));
+    for (const s of t) {
+      if (!s || !s.id) continue;
+      const t = e.get(s.id) || {},
+        a = String(s.label || s.name || t.label || s.id).trim(),
+        i = String(s.short || t.short || s.zh || s.name || a).trim(),
+        d = String(s.note || s.hint || s.zh || t.note || "").trim(),
+        n = s.kind || t.kind || "primary";
+      e.set(s.id, Object.assign({}, t, s, {
+        label: a,
+        short: i,
+        note: d,
+        defaultRole: fqPlatformRoleOf(n),
+        shared: void 0 !== s.shared ? !!s.shared : "shared" === n || !!t.shared,
+        url: fqValidHttpUrl(s.url) || t.url || ""
+      }));
+    }
+    return [...e.values()];
+  }
+  function fqPlatformInfo(t) {
+    return fqAllPlatforms().find(e => e.id === t) || null;
+  }
+  function fqSafeLogoUrl(t) {
+    const e = String(t || "").trim();
+    return /^\/school-logos\/[a-z0-9_-]{1,64}\.(png|webp|jpg|jpeg)$/.test(e) || /^\/api\/reqdb\/logo\/logos\/[A-Za-z0-9_-]{1,64}\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(png|webp|jpg)$/.test(e) ? e : "";
+  }
+  function fqSafeLogoBg(t) {
+    const e = String(t || "").trim();
+    return /^#[0-9A-Fa-f]{3}([0-9A-Fa-f]{3})?$/.test(e) ? e : "";
+  }
+  function fqSchoolObj(t) {
+    return !t ? null : "string" == typeof t ? dt(t) : t.schoolId && !t.portals && !t.logo ? dt(t.schoolId) || t : t;
+  }
+  function fqSchoolLogo(t, e = 40, s = "") {
+    const i = fqSchoolObj(t),
+      d = fqSafeLogoUrl(i?.logo || t?.logo),
+      n = fqSafeLogoBg(i?.logoBg || t?.logoBg),
+      o = String(i?.abbr || t?.abbr || (t?.schoolId ? dt(t.schoolId)?.abbr : "") || t?.schoolName || t?.name || i?.en || "SCH").trim().slice(0, 6) || "SCH",
+      l = String(i?.zh || i?.en || t?.name || t?.schoolName || o),
+      r = o.length > 4 ? " long" : "";
+    return `<span class="fq-sch-logo fq-sch-logo-${Number(e) || 40}${s ? " " + a(s) : ""}"${n ? ` style="background:${a(n)}"` : ""} title="${a(l)}">${d ? `<img class="fq-sch-logo-img" src="${a(d)}" alt="${a(l)}" loading="lazy"><span class="fq-sch-logo-fb${r}" hidden>${a(o)}</span>` : `<span class="fq-sch-logo-fb${r}">${a(o)}</span>`}</span>`;
+  }
+  function fqResolveSchoolPortals(t, e = "") {
+    const s = fqSchoolObj(t);
+    if (!s || !1 === s.open) return [];
+    const a = Array.isArray(s.portals) ? s.portals : [],
+      i = a.filter(t => {
+        if (!t || !S(t.url)) return !1;
+        if (!e || !Array.isArray(t.levels) || !t.levels.length) return !0;
+        return t.levels.includes("ALL") || t.levels.includes(e);
+      }).map((t, e) => ({
+        id: t.id || "p-" + e,
+        platform: t.platform || "school_portal",
+        label: String(t.label || fqPlatformInfo(t.platform)?.label || "申请入口").trim(),
+        role: FQ_PORTAL_ROLES[t.role] ? t.role : "primary",
+        levels: Array.isArray(t.levels) && t.levels.length ? t.levels : ["UG", "PG"],
+        url: S(t.url),
+        code: String(t.code || "").trim(),
+        note: String(t.note || "").trim()
+      }));
+    if (!i.length && S(s.web)) i.push({
+      id: "web",
+      platform: "school_portal",
+      label: "学校官网",
+      role: "info",
+      levels: ["UG", "PG"],
+      url: S(s.web),
+      code: "",
+      note: ""
+    });
+    return i.sort((t, e) => (FQ_PORTAL_ROLES[t.role]?.order ?? 9) - (FQ_PORTAL_ROLES[e.role]?.order ?? 9));
+  }
+  function fqResolveSubmissionUrl(t, e) {
+    const s = S(t?.portalUrl);
+    if (s) return s;
+    const a = e?.schoolId ? dt(e.schoolId) : null;
+    if (a && !1 !== a.open) {
+      const s = fqResolveSchoolPortals(a, e?.level || ""),
+        i = s.find(e => e.platform === t?.platform);
+      if (i) return i.url;
+      const d = fqResolveSchoolPortals(a, ""),
+        n = d.find(e => e.platform === t?.platform);
+      if (n) return n.url;
+      if ("school_portal" === t?.platform) {
+        const t = s.find(t => "primary" === t.role) || s[0];
+        if (t) return t.url;
+      }
+      if (S(a.web) && (!t?.platform || "school_portal" === t.platform || "direct" === t.platform)) return S(a.web);
+    }
+    return S(fqPlatformInfo(t?.platform)?.url) || "";
+  }
+  function fqPortalStripHtml(t, e = "", s = {}) {
+    const i = fqResolveSchoolPortals(t, e);
+    if (!i.length) return "";
+    const d = Number(s.max) || 4,
+      n = i.slice(0, d),
+      o = !!s.disabled,
+      l = !1 !== s.showCodes,
+      r = n.map(t => {
+        const e = FQ_PORTAL_ROLES[t.role] || FQ_PORTAL_ROLES.primary,
+          s = t.label.length > 18 ? t.label.slice(0, 17) + "…" : t.label;
+        return o ? `<span class="fq-portal-btn ${e.cls} is-disabled" title="${a(t.note || t.label)}">${a(s)} ${I("external")}</span>` : `<a class="fq-portal-btn ${e.cls}" href="${a(t.url)}" target="_blank" rel="noopener noreferrer" title="${a(t.note || t.label)}">${a(s)} ${I("external")}</a>`;
+      }).join(""),
+      c = l ? n.filter(t => t.code).map(t => `<button type="button" class="fq-code-chip" data-act="fq-copy-code" data-code="${a(t.code)}" title="点击复制院校代码 / 送分码" ${o ? "disabled" : ""}>代码 <b>${a(t.code)}</b> ${I("copy")}</button>`).join("") : "";
+    return `<div class="fq-portal-strip">${r}${c}</div>`;
+  }
+  function fqPortalCardsHtml(t, e = "") {
+    const s = fqResolveSchoolPortals(t, e);
+    if (!s.length) return "";
+    return `<div class="card"><div class="row between" style="flex-wrap:wrap;gap:6px"><b class="small" style="color:var(--accent)">申请平台一键直达（${s.length}）</b><span class="tiny muted2">均在新标签页打开官方网申 / 预审上传入口</span></div><div class="fq-portal-cards">${s.map(t => {
+      const e = FQ_PORTAL_ROLES[t.role] || FQ_PORTAL_ROLES.primary,
+        s = fqPlatformInfo(t.platform)?.label || t.platform;
+      return `<div class="fq-portal-card ${e.cls}"><div class="fq-portal-card-head"><span class="fq-portal-role ${e.cls}">${a(e.label)}</span><span class="tiny muted2">${a(s)}</span></div><div class="fq-portal-card-title">${a(t.label)}</div>${t.note ? `<div class="fq-portal-card-meta">${a(t.note)}</div>` : ""}<div class="fq-portal-card-foot">${t.code ? `<button type="button" class="fq-code-chip" data-act="fq-copy-code" data-code="${a(t.code)}" title="点击复制院校代码">代码 <b>${a(t.code)}</b> ${I("copy")}</button>` : "<span></span>"}<a class="fq-portal-btn ${e.cls}" href="${a(t.url)}" target="_blank" rel="noopener noreferrer">进入平台 ${I("external")}</a></div></div>`;
+    }).join("")}</div></div>`;
+  }
+  function fqMediaPortalsHtml(t, e = "") {
+    const s = fqResolveSchoolPortals(t, e).filter(t => "media" === t.role || ["acceptd", "slideroom", "decision_desk"].includes(t.platform));
+    if (!s.length) return "";
+    return `<div class="fq-media-bar"><div class="small"><b style="color:#5B21B6">🎬 预审录像 / 作品集上传入口</b><span class="muted" style="margin-left:8px">${a(s.map(t => t.note || t.label).filter(Boolean).slice(0, 1)[0] || "点击右侧直达本校预审视频与作品集提交平台")}</span></div><div class="row" style="gap:6px;flex-wrap:wrap">${s.map(t => `<a class="fq-portal-btn media" href="${a(t.url)}" target="_blank" rel="noopener noreferrer">${a(t.label)} ${I("external")}</a>`).join("")}</div></div>`;
+  }
+  function fqGlobalPlatformsBarHtml(t = {}) {
+    const e = fqAllPlatforms().filter(t => S(t.url));
+    if (!e.length) return "";
+    const s = t.title || "常用申请平台直达";
+    return `<div class="fq-global-plats"><span class="fq-global-plats-hd">${I("external")} ${a(s)}</span>${e.map(t => `<a class="fq-global-plat-chip" href="${a(S(t.url))}" target="_blank" rel="noopener noreferrer" title="${a(t.note || t.label)}">${a(t.short || t.label)} ${I("external")}</a>`).join("")}</div>`;
+  }
+  if ("undefined" != typeof document) document.addEventListener("error", t => {
+    const e = t.target;
+    if (e && e.classList && e.classList.contains("fq-sch-logo-img")) {
+      e.hidden = !0;
+      const t = e.nextElementSibling;
+      t && t.classList.contains("fq-sch-logo-fb") && (t.hidden = !1);
+    }
+  }, !0);
   function ht() {
     const t = {};
     tt.forEach(e => t[e] = []);
