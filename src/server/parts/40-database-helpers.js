@@ -16,7 +16,7 @@ async function Hn(t) {
           if (!Object.hasOwn(i.taxonomy,'platforms')) i.taxonomy.platforms=fqValidatePlatforms();
           for (const school of i.schools) {
             const seed=Ye.reqdb.schools.find(item=>item.id===school.id);if(!seed)continue;
-            for(const key of ['logo','logoBg','portals'])if(!Object.hasOwn(school,key))school[key]=seed[key]??(key==='portals'?[]:'');
+            for(const key of ['logo','logoBg','portals'])if(Object.hasOwn(seed,key)&&!Object.hasOwn(school,key))school[key]=seed[key];
           }
           if (o.length || before!==JSON.stringify(i)) {
             let r = [];
@@ -133,7 +133,8 @@ function fqValidateImportReqdb(e) {
   Object.assign(e || {}, fqNormalizeReqdb(e));
 }
 async function at(t, e) {
-  fqValidateImportReqdb(e);
+  // Keep authored seed fields distinct from normalized storage defaults.
+  e = fqNormalizeReqdb(e);
   let n = (await t.DB.prepare("SELECT key FROM meta WHERE key LIKE 'reqdb:school:%'").all()).results.map(r => r.key).map(r => t.DB.prepare("DELETE FROM meta WHERE key = ?").bind(r)),
     o = {};
   for (let r of e.schools) {

@@ -83,6 +83,8 @@ test('#122 PATCH validates metadata, cannot forge R2 references; DIY strips lock
 test('#122 formal student bootstrap includes only applied schools with logos, portals and platform fallback; both submission routes validate URLs',async()=>{
  const h=await fixture();try{
  const advisor=await h.account('advisor','advisor');ok(await h.put('students',{id:'student-one',name:'Synthetic',advisorId:advisor.id}));const student=await h.account('student','student','student-one');ok(await h.put('applications',{id:'app-one',studentId:'student-one',schoolId:'rcm'}));ok(await h.school('PATCH',{portals:[portal],logo:'/school-logos/rcm.png',web:'https://school.test',system:'UCAS'}));
+ const legacyHead=JSON.parse(h.db.raw.prepare("SELECT value FROM meta WHERE key='reqdb:head'").get().value);legacyHead.taxonomy.platforms=null;h.db.raw.prepare("UPDATE meta SET value=? WHERE key='reqdb:head'").run(JSON.stringify(legacyHead));
+ const diyFallback=ok(await h.call('/api/diy/bootstrap',{cookie:h.diy}));assert.equal(diyFallback.reqdb.taxonomy.platforms.length,10);
  const data=ok(await h.call('/api/bootstrap',{cookie:student.cookie}));assert.equal(data.reqdb.schools.length,1);assert.equal(data.reqdb.schools[0].portals[0].url,portal.url);assert.equal(data.reqdb.schools[0].web,'https://school.test');assert.equal(data.reqdb.schools[0].logo,'/school-logos/rcm.png');assert.equal(data.reqdb.taxonomy.platforms.length,10);
  for(const portalUrl of ['javascript:x','data:x','file:///x','https://','https://a.test/'+'x'.repeat(500)]){
   assert.equal((await h.put('submissions',{id:'bad-sub',studentId:'student-one',portalUrl})).status,400);
@@ -107,10 +109,16 @@ test('#122 full library and backup imports reject malicious metadata before repl
 
 test('#122 cold start fills missing defaults while preserving manual empty/custom school fields',async()=>{
  const h=await fixture();try{
- const row=h.db.raw.prepare("SELECT value FROM meta WHERE key='reqdb:head'").get(),head=JSON.parse(row.value);delete head.taxonomy.platforms;const school=head.schools.find(s=>s.id==='rcm');school.logo='';school.portals=[portal];school.logoBg='#abc';const other=head.schools.find(s=>s.id==='ram');delete other.logo;delete other.portals;h.db.raw.prepare("UPDATE meta SET value=? WHERE key='reqdb:head'").run(JSON.stringify(head));
+ const row=h.db.raw.prepare("SELECT value FROM meta WHERE key='reqdb:head'").get(),head=JSON.parse(row.value);delete head.taxonomy.platforms;const school=head.schools.find(s=>s.id==='rcm');school.logo='';school.portals=[portal];school.logoBg='#abc';const other=head.schools.find(s=>s.id==='ram');delete other.logo;delete other.logoBg;delete other.portals;h.db.raw.prepare("UPDATE meta SET value=? WHERE key='reqdb:head'").run(JSON.stringify(head));
  // A fresh adapter identity emulates a worker cold start against this same persisted DB.
  const proxy={prepare:h.db.prepare.bind(h.db),batch:h.db.batch.bind(h.db)};h.env.APPLY_DB=proxy;ok(await h.call('/api/setup-status'));
- const updated=JSON.parse(h.db.raw.prepare("SELECT value FROM meta WHERE key='reqdb:head'").get().value);assert.equal(updated.taxonomy.platforms.length,10);assert.deepEqual(updated.schools.find(s=>s.id==='rcm').portals,[portal]);assert.equal(updated.schools.find(s=>s.id==='rcm').logo,'');assert.equal(updated.schools.find(s=>s.id==='rcm').logoBg,'#abc');assert.equal(updated.schools.find(s=>s.id==='ram').logo,'');
+ const updated=JSON.parse(h.db.raw.prepare("SELECT value FROM meta WHERE key='reqdb:head'").get().value);assert.equal(updated.taxonomy.platforms.length,10);assert.deepEqual(updated.schools.find(s=>s.id==='rcm').portals,[portal]);assert.equal(updated.schools.find(s=>s.id==='rcm').logo,'');assert.equal(updated.schools.find(s=>s.id==='rcm').logoBg,'#abc');const ram=updated.schools.find(s=>s.id==='ram');
+ for(const key of ['logo','logoBg','portals'])assert.equal(Object.hasOwn(ram,key),false,'Phase 1 must leave missing seed fields absent: '+key);
+ // A future seed can backfill absent fields; explicit manual values still win.
+ ctx.Ht=[];ctx.Ye={reqdb:{schools:[{id:'ram',logo:'/school-logos/ram.webp',logoBg:'#fff',portals:[portal]},{id:'rcm',logo:'/school-logos/rcm.webp',logoBg:'#000',portals:[]}]}};
+ await ctx.Hn({DB:h.db});
+ const phase2=JSON.parse(h.db.raw.prepare("SELECT value FROM meta WHERE key='reqdb:head'").get().value),filled=phase2.schools.find(s=>s.id==='ram'),manual=phase2.schools.find(s=>s.id==='rcm');
+ assert.equal(filled.logo,'/school-logos/ram.webp');assert.equal(filled.logoBg,'#fff');assert.deepEqual(filled.portals,[portal]);assert.equal(manual.logo,'');assert.equal(manual.logoBg,'#abc');assert.deepEqual(manual.portals,[portal]);
  }finally{h.db.close();}
 });
 

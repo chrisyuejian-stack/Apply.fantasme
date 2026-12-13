@@ -24,7 +24,7 @@ async function Jn(t, e) {
     d && o[a.tbl].push(d);
   }
   let s = await xe(t);
-  if(s&&(s.format==='fantasme-reqdb'||s.taxonomy?.platforms))s={...s,taxonomy:{...s.taxonomy,platforms:fqValidatePlatforms(s.taxonomy?.platforms)}};
+  if(s&&(s.format==='fantasme-reqdb'||s.taxonomy?.platforms))s={...s,taxonomy:{...s.taxonomy,platforms:fqValidatePlatforms(s.taxonomy?.platforms ?? undefined)}};
   if (s && !ve(e)) {
     let a = new Set(o.applications.map(d => d.schoolId));
     s = {

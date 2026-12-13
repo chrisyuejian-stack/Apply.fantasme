@@ -319,7 +319,7 @@ async function Vt(t, e, i, n, o) {
           majors: [],
           levels: [],
           cats: []
-        }), platforms:fqValidatePlatforms(u?.taxonomy?.platforms)},
+        }), platforms:fqValidatePlatforms(u?.taxonomy?.platforms ?? undefined)},
         schools: l,
         records: v
       }
