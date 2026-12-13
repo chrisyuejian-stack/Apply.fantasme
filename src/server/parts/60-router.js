@@ -68,6 +68,7 @@ async function Yn(t, e, i) {
       return u ? JSON.parse(u.value) : [];
     }
   });
+  if(n.startsWith('/reqdb/logo/')&&['GET','HEAD'].includes(o))return fqReqdbLogoRead(t,e,n.slice(12));
   let r = await Ce(e, t);
   if (!r && n === "/bootstrap" && o === "GET" && (await Ne(e, t))) return D({
     diy: !0,
@@ -101,6 +102,8 @@ async function Yn(t, e, i) {
   if (s.mustChange) throw new I(403, "\u8BF7\u5148\u4FEE\u6539\u521D\u59CB\u5BC6\u7801", {
     mustChange: !0
   });
+  const schoolAsset=n.match(/^\/reqdb\/school\/([A-Za-z0-9_-]{1,64})(\/logo)?$/);
+  if(schoolAsset&&((schoolAsset[2]&&['POST','DELETE'].includes(o))||(!schoolAsset[2]&&o==='PATCH')))return fqReqdbSchoolWrite(t,e,s,schoolAsset[1],!!schoolAsset[2]);
   const boardAction=n.match(/^\/board\/tasks\/([A-Za-z0-9_-]{2,80})\/(claim|release|block|done|reassign|delete)$/);
   if (boardAction && o==='POST') return fqBoardAction(t,e,s,boardAction[1],boardAction[2]);
   if (n==='/fees'||n.startsWith('/fees/')) return fqFees(t,e,s,i);

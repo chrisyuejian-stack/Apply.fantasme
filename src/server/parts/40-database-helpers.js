@@ -11,14 +11,21 @@ async function Hn(t) {
         if (i && i.format === "fantasme-reqdb" && Array.isArray(i.schools) && i.schools.some(s => s.id === "rcm") && Array.isArray(Ye?.reqdb?.schools)) {
           let n = new Set(i.schools.map(s => s.id)),
             o = Ye.reqdb.schools.filter(s => !n.has(s.id));
-          if (o.length) {
+          const before=JSON.stringify(i);
+          i.taxonomy ||= {};
+          if (!Object.hasOwn(i.taxonomy,'platforms')) i.taxonomy.platforms=fqValidatePlatforms();
+          for (const school of i.schools) {
+            const seed=Ye.reqdb.schools.find(item=>item.id===school.id);if(!seed)continue;
+            for(const key of ['logo','logoBg','portals'])if(!Object.hasOwn(school,key))school[key]=seed[key]??(key==='portals'?[]:'');
+          }
+          if (o.length || before!==JSON.stringify(i)) {
             let r = [];
             for (let s of o) {
               let a = (Ye.reqdb.records || []).filter(c => c.school === s.id);
               i.schools.push(Object.assign({}, s, { recordCount: a.length }));
               r.push(t.DB.prepare("INSERT OR IGNORE INTO meta (key, value) VALUES (?,?)").bind("reqdb:school:" + s.id, JSON.stringify(a)));
             }
-            r.push(t.DB.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('reqdb:head', ?)").bind(JSON.stringify(i)));
+            r.push(t.DB.prepare("UPDATE meta SET value=? WHERE key='reqdb:head' AND value=?").bind(JSON.stringify(i),e.value));
             await t.DB.batch(r);
           }
         }
@@ -123,7 +130,7 @@ async function Zt(t) {
   return (await t.DB.prepare("SELECT * FROM users ORDER BY created_at").all()).results.map(se);
 }
 function fqValidateImportReqdb(e) {
-  if (!e || !Array.isArray(e.schools) || !Array.isArray(e.records) || !e.taxonomy) throw new I(400, "\u9662\u6821\u5E93\u683C\u5F0F\u4E0D\u5BF9\uFF1A\u9700\u8981 taxonomy\u3001schools\u3001records");
+  Object.assign(e || {}, fqNormalizeReqdb(e));
 }
 async function at(t, e) {
   fqValidateImportReqdb(e);
@@ -191,4 +198,61 @@ async function Jt(t, e) {
     }), o.push(t.DB.prepare("INSERT OR REPLACE INTO users (id, username, name, role, student_id, active, pw_hash, pw_salt, must_change, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)").bind(r.id, r.username, r.name, r.role, r.studentId || null, 1, a.hash, a.salt, 1, i, i));
   }
   return await t.DB.batch(o), e && (await t.DB.prepare(`UPDATE records SET data = REPLACE(data, '"u-sup"', ?) WHERE data LIKE '%"u-sup"%'`).bind(JSON.stringify(e)).run()), n;
+}
+
+// Shared fallbacks are public platform entry points, never school-specific codes.
+const FQ_DEFAULT_PLATFORMS = [
+  ['ucas_conservatoires','UCAS Conservatoires','英国音乐学院主网申','shared','https://www.ucas.com/conservatoires'],
+  ['ucas_ug','UCAS Undergraduate','英国综合大学本科','shared','https://www.ucas.com'],
+  ['common_app','Common App','美国本科通用网申','shared','https://apply.commonapp.org'],
+  ['acceptd','Acceptd','音乐预审与作品集平台','media','https://app.getacceptd.com'],
+  ['slideroom','SlideRoom','艺术与音乐作品集平台','media','https://www.slideroom.com'],
+  ['embark','Embark','院校预审与面试系统','media','https://app.embark.com'],
+  ['decision_desk','DecisionDesk','院校媒体评审平台','media','https://www.decisiondesk.com'],
+  ['school_portal','学校官网网申','院校自有申请系统','direct',''],
+  ['direct','学校直申','院校官网直申','direct',''],['other','其他平台','其他申请渠道','other','']
+].map(([id,name,zh,kind,url])=>({id,name,zh,kind,url,hint:''}));
+const fqSchoolLogoStatic=/^\/school-logos\/[a-z0-9_-]{1,64}\.(png|webp|jpg|jpeg)$/;
+const fqSchoolLogoKey=/^logos\/[A-Za-z0-9_-]{1,64}\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(png|webp|jpg)$/;
+function fqReqdbText(value,max,label,required=false){
+  if(value===undefined&&!required)return '';
+  if(typeof value!=='string'||value.length>max||(required&&!value.trim()))throw new I(400,label+'格式无效');
+  return value.trim();
+}
+function fqReqdbUrl(value,required=false){
+  const text=fqReqdbText(value,500,'链接',required);if(!text)return text;
+  let url;try{url=new URL(text);}catch{}
+  if(!/^https?:\/\//i.test(text)||!url||!['https:','http:'].includes(url.protocol))throw new I(400,'链接仅支持 http:// 或 https://');return text;
+}
+function fqValidateSchoolLogo(value=''){
+  if(typeof value!=='string'||(value!==''&&!fqSchoolLogoStatic.test(value)&&!(value.startsWith('/api/reqdb/logo/')&&fqSchoolLogoKey.test(value.slice(16)))))throw new I(400,'院校 Logo 路径无效');
+  return value;
+}
+function fqValidateLogoBg(value=''){
+  if(typeof value!=='string'||value!==''&&!/^#[0-9A-Fa-f]{3}([0-9A-Fa-f]{3})?$/.test(value))throw new I(400,'Logo 背景颜色无效');return value;
+}
+function fqValidatePortals(value=[]){
+  if(!Array.isArray(value)||value.length>12)throw new I(400,'申请通道最多 12 项');const ids=new Set();
+  return value.map((item,index)=>{
+    if(!item||typeof item!=='object'||Array.isArray(item))throw new I(400,'申请通道格式无效');
+    const id=item.id===undefined?'p-'+index:item.id,platform=item.platform===undefined?'school_portal':item.platform,role=item.role===undefined?'primary':item.role,levels=item.levels===undefined?['UG','PG']:item.levels;
+    if(typeof id!=='string'||!/^[A-Za-z0-9_-]{1,64}$/.test(id)||ids.has(id)||typeof platform!=='string'||!/^[a-z0-9_-]{1,40}$/.test(platform)||!['primary','media','status','info'].includes(role)||!Array.isArray(levels)||!levels.length||levels.some(level=>!['UG','PG','ALL'].includes(level)))throw new I(400,'申请通道字段无效');ids.add(id);
+    if(typeof item.label!=='string'||!item.label.trim())throw new I(400,'请填写申请通道名称');
+    return {id,platform,label:item.label.trim().slice(0,60),role,levels:[...new Set(levels)],url:fqReqdbUrl(item.url,true),code:fqReqdbText(item.code,40,'院校代码'),note:fqReqdbText(item.note,200,'通道说明')};
+  });
+}
+function fqValidatePlatforms(value=[]){
+  if(!Array.isArray(value)||value.length>100)throw new I(400,'通用平台字典格式无效');const ids=new Set(),custom=value.map(item=>{
+    if(!item||typeof item!=='object'||Array.isArray(item)||typeof item.id!=='string'||!/^[a-z0-9_-]{1,40}$/.test(item.id)||ids.has(item.id)||!['shared','media','direct','other'].includes(item.kind))throw new I(400,'通用平台字段无效');ids.add(item.id);
+    return {id:item.id,name:fqReqdbText(item.name,80,'平台名称',true),zh:fqReqdbText(item.zh,80,'平台中文名称'),kind:item.kind,url:fqReqdbUrl(item.url),hint:fqReqdbText(item.hint,200,'平台说明')};
+  });
+  return [...FQ_DEFAULT_PLATFORMS.filter(item=>!ids.has(item.id)).map(item=>({...item})),...custom];
+}
+function fqNormalizeReqdb(data){
+  if(!data||!Array.isArray(data.schools)||!Array.isArray(data.records)||!data.taxonomy||typeof data.taxonomy!=='object'||Array.isArray(data.taxonomy))throw new I(400,'院校库格式无效');
+  const ids=new Set();const schools=data.schools.map(school=>{
+    if(!school||typeof school!=='object'||Array.isArray(school)||typeof school.id!=='string'||!/^[A-Za-z0-9_-]{1,64}$/.test(school.id)||ids.has(school.id))throw new I(400,'院校编号无效或重复');ids.add(school.id);
+    return {...school,...(Object.hasOwn(school,'web')?{web:fqReqdbUrl(school.web)}:{}),logo:fqValidateSchoolLogo(school.logo),logoBg:fqValidateLogoBg(school.logoBg),portals:fqValidatePortals(school.portals)};
+  });
+  return {...data,schools,taxonomy:{...data.taxonomy,platforms:fqValidatePlatforms(data.taxonomy.platforms)}};
 }
