@@ -103,7 +103,7 @@ async function fqReqdbWrite(request,env,user,path,legacyReplace=false){
       const bySchool=new Map(oldSchools.map(s=>[s.id,s]));
       for(const school of schools){const previous=bySchool.get(school.id);const combined={...previous,...school};if(previous)for(const key of ['logo','logoBg','portals'])if(Object.hasOwn(previous,key)&&(school[key]===undefined||school[key]===''||Array.isArray(school[key])&&!school[key].length))combined[key]=previous[key];bySchool.set(school.id,combined);}
       schools=[...bySchool.values()];const byRecord=new Map(oldSchools.flatMap(s=>fqReqdbBlobRecords(blobs,s.id)).map(record=>[record.id,record]));
-      for(const record of records)byRecord.set(record.id,{...(byRecord.get(record.id)||{}),...record});records=[...byRecord.values()];
+      for(const record of records){const prevRecord=byRecord.get(record.id);if(prevRecord&&prevRecord.school!==record.school)throw new I(409,'要求条目编号已被其他院校占用');byRecord.set(record.id,{...(prevRecord||{}),...record});}records=[...byRecord.values()];
       const incomingTax=structuredClone((body.data||{}).taxonomy||{}); // Do not overwrite configured platforms with normalization defaults.
       if(!Object.hasOwn(incomingTax,'platforms'))delete incomingTax.platforms;
       head={...head,version:incoming.version??head.version,exportedAt:incoming.exportedAt??head.exportedAt,taxonomy:fqReqdbTaxonomy(fqReqdbMergeTaxonomy(head.taxonomy,incomingTax)),schools};

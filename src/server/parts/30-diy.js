@@ -287,7 +287,8 @@ async function Vt(t, e, i, n, o) {
   if (f === "/bootstrap" && n === "GET") {
     const l=(u?.schools||[]).map(school=>{
       if(qt(c,y,school.id)) {const result={...fqReqdbStudentSchool(school),open:true};delete result.recordCount;return result;}
-      return {id:school.id,abbr:school.abbr,en:school.en,zh:school.zh,country:school.country,city_zh:school.city_zh,system:school.system,majors:school.majors,levels:school.levels,order:school.order,offers:school.offers,related:school.related,notOffered:school.notOffered,recordCount:school.recordCount,logo:school.logo||'',logoBg:school.logoBg||'',portalCount:(school.portals||[]).length,portalPlatforms:[...new Set((school.portals||[]).map(portal=>portal.platform))],open:false};
+      const lockedNotOffered=school.notOffered&&typeof school.notOffered==='object'?Object.fromEntries(Object.keys(school.notOffered).map(k=>[k,true])):{};
+      return {id:school.id,abbr:school.abbr,en:school.en,zh:school.zh,country:school.country,city_zh:school.city_zh,system:school.system,majors:school.majors,levels:school.levels,order:school.order,offers:school.offers,related:school.related,notOffered:lockedNotOffered,recordCount:school.recordCount,logo:school.logo||'',logoBg:school.logoBg||'',portalCount:(school.portals||[]).length,portalPlatforms:[...new Set((school.portals||[]).map(portal=>portal.platform))],open:false};
     });
     const v=[];
     let T = (await e.DB.prepare("SELECT tbl, data FROM diy_records WHERE acct = ?").bind(y.id).all()).results,

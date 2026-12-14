@@ -426,3 +426,18 @@ test("sidebar, routes, student home, internal app requirements, and DIY cache sy
   // DIY unlock invalidates studio cache
   assert.ok((diyBootJs.match(/fqReqInvalidateCache\(\)/g) || []).length >= 4, "diy-unlock-school and onboarding unlock should invalidate studio cache");
 });
+
+test("export notes defaults to false without persisting to localStorage and boolean notOffered returns empty note", () => {
+  const studioSrc = read("src/client/app/parts/38-reqdb-studio.js");
+  assert.ok(studioSrc.includes('fqReqLsGet(FQREQ_LS_EXP) || {}, { notes: false }'), "exp.notes must be forced false on load");
+  assert.ok(studioSrc.includes('const { notes: _omitNotes, ...safeExp } = fqReqState.exp;'), "fqReqSaveExp must strip notes before saving");
+  assert.ok(studioSrc.includes('fqReqState.exp.notes = false;'), "fqReqOpenExportDlg must reset notes to false");
+
+  const adv = createStudioSandbox({ role: "advisor" });
+  assert.equal(adv.fqReqState.exp.notes, false);
+  const note = adv.sandbox.fqReqNoteOf
+    ? adv.sandbox.fqReqNoteOf({ notOffered: { "UG:piano": true } }, "UG", "piano")
+    : vm.runInContext('fqReqNoteOf({ notOffered: { "UG:piano": true } }, "UG", "piano")', adv.sandbox);
+  assert.equal(note, "", "boolean notOffered flag must not render as 'true'");
+});
+

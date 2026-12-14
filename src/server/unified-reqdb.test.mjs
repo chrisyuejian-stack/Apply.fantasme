@@ -234,3 +234,31 @@ test('#128 hardening: POST with recordId rejected with 404 and merge preserves v
  }finally{h.db.close();}
 });
 
+test('#133 P2 polish: merge rejects cross-school record ID collision (409) and locked DIY bootstrap strips notOffered text',async()=>{
+ const h=await fixture();try{
+ // P2-3: cross-school record ID collision must return 409 without mutating either school
+ h.setRecords('ram',[record('shared-rec-id','ram')]);
+ const ramBefore=h.blob('ram'),rcmBefore=h.blob('rcm');
+ const curHead=h.head();
+ const hijack={
+  format:'fantasme-reqdb',
+  taxonomy:curHead.taxonomy,
+  schools:[{id:'rcm',abbr:'RCM',country:'UK',zh:'皇家音乐学院'}],
+  records:[record('shared-rec-id','rcm')]
+ };
+ assert.equal((await h.api('/reqdb/import',{mode:'merge',data:hijack})).status,409);
+ assert.equal(h.blob('ram'),ramBefore);
+ assert.equal(h.blob('rcm'),rcmBefore);
+
+ // P2-2: locked DIY schools keep boolean notOffered keys for major-hinting, but strip explanatory text
+ curHead.schools.find(s=>s.id==='ram').notOffered={'UG:pop':'SECRET NOT OFFERED EXPLANATION'};
+ h.setHead(curHead);
+ const boot=ok(await h.api('/diy/bootstrap',undefined,'GET',h.diy));
+ const lockedRam=boot.reqdb.schools.find(s=>s.id==='ram');
+ assert.equal(lockedRam.open,false);
+ assert.deepEqual(lockedRam.notOffered,{'UG:pop':true});
+ assert.equal(JSON.stringify(lockedRam).includes('SECRET NOT OFFERED EXPLANATION'),false);
+ }finally{h.db.close();}
+});
+
+
