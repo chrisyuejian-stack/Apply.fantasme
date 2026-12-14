@@ -222,9 +222,9 @@ async function fqaiLog(db, entry) {
 /* ---------- 院校库读取（随导入自动更新） ---------- */
 const fqaiMemo = new WeakMap();
 async function fqaiLoad(db) {
-  // 指纹：导入院校库时原代码会删除并重写所有 reqdb:* 行，rowid 与长度随之变化，从而触发重新读取。
-  const rows = (await db.prepare("SELECT key, rowid AS r, length(value) AS l FROM meta WHERE key = 'reqdb:head' OR key LIKE 'reqdb:school:%' ORDER BY key").all()).results;
-  const fp = rows.map(x => x.key + ':' + x.r + ':' + x.l).join('|');
+  // 指纹：同时跟踪 rowid、字节长度与 reqdb:head._assetRevision，保证同长度原地 UPDATE 也能立即失效缓存。
+  const rows = (await db.prepare("SELECT key, rowid AS r, length(value) AS l, CASE WHEN key = 'reqdb:head' THEN COALESCE(json_extract(value, '$._assetRevision'), '') ELSE '' END AS rev FROM meta WHERE key = 'reqdb:head' OR key LIKE 'reqdb:school:%' ORDER BY key").all()).results;
+  const fp = rows.map(x => x.key + ':' + x.r + ':' + x.l + (x.rev ? ':' + x.rev : '')).join('|');
   const cached = fqaiMemo.get(db);
   if (cached && cached.fp === fp) return cached;
   if (!rows.some(x => x.key === 'reqdb:head')) throw new FqaiError(503, '服务器上还没有院校库数据，请主管先导入院校库');

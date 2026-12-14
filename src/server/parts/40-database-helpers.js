@@ -272,6 +272,7 @@ function fqSanitizeStudentRecord(record){const safe={...record};for(const key of
 function fqReqdbStudentSchool(school){
   return Object.fromEntries(['id','order','country','abbr','zh','en','city_zh','city_en','web','system','china','verified','cycle','offers','related','notOffered','deadlines','recordCount','logo','logoBg','portals','majors','levels'].filter(key=>Object.hasOwn(school,key)).map(key=>[key,school[key]]));
 }
+function fqReqdbPublicHead(head,schools){if(!head||typeof head!=='object')return head;const out={...head};delete out._assetRevision;delete out._deletedSchoolIds;if(schools)out.schools=schools;return out;}
 function fqReqdbStudentHead(head,schools){return {...Object.fromEntries(['format','version','exportedAt','taxonomy'].filter(k=>Object.hasOwn(head,k)).map(k=>[k,head[k]])),schools:schools.map(fqReqdbStudentSchool)};}
 async function fqReqdbStudentIds(env,user){
   if(user.role!=='student'||!user.studentId)return new Set();
@@ -287,7 +288,7 @@ async function fqReqdbQuery(env,user,country=''){
   const head=await xe(env)||{taxonomy:{},schools:[]},allowed=ve(user)?null:await fqReqdbStudentIds(env,user);
   const schools=head.schools.filter(s=>(!country||s.country===country)&&(!allowed||allowed.has(s.id))),blobs=await fqReqdbBlobs(env,schools.map(s=>s.id));
   const records=schools.flatMap(s=>fqReqdbBlobRecords(blobs,s.id).filter(r=>r.school===s.id).map(r=>allowed?fqSanitizeStudentRecord(r):r));
-  return D({ok:true,head:allowed?fqReqdbStudentHead(head,schools):{...head,schools},records});
+  return D({ok:true,head:allowed?fqReqdbStudentHead(head,schools):fqReqdbPublicHead(head,schools),records});
 }
 function fqReqdbNumber(value,min,max,label){if(typeof value!=='number'||!Number.isFinite(value)||value<min||value>max)throw new I(400,label+'无效');return value;}
 function fqReqdbArray(value,label,max=300){if(!Array.isArray(value)||value.length>max)throw new I(400,label+'格式无效');return value;}

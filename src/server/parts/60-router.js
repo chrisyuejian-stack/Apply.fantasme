@@ -1,10 +1,22 @@
+function fqCanonicalPath(pathname) {
+  let cur = pathname;
+  for (let k = 0; k < 5; k++) {
+    let next;
+    try { next = decodeURIComponent(cur); } catch { throw new I(400, '路径无效'); }
+    if (next === cur) break;
+    cur = next;
+  }
+  if (/%[0-9a-f]{2}/i.test(cur)) throw new I(400, '路径无效');
+  const collapsed = cur.replace(/\\/g, '/').replace(/\/+/g, '/');
+  return new URL(collapsed.startsWith('/') ? collapsed : '/' + collapsed, 'https://fq.invalid').pathname;
+}
 async function Wn(t, e, i) {
   let n = i.pathname,
     o = await Ce(e, t),
     r = a => e.ASSETS.fetch(new Request(new URL(a, i.origin), t)),
     s = o ? null : await Ne(e, t);
-  let decodedPath;try{decodedPath=decodeURIComponent(n);}catch{throw new I(400,'路径无效');}
-  if(decodedPath.startsWith('/app/vendor/')&&(!o||!ve(o.user)))throw new I(403,'只有内部员工可以访问导出组件');
+  const canonicalPath = fqCanonicalPath(n);
+  if (/^\/app\/vendor(?:\/|$)/i.test(canonicalPath) && (!o || !ve(o.user) || o.user.mustChange)) throw new I(403, '只有内部员工可以访问导出组件');
   if (n === '/embed-login') {
     let origins;
     try { origins = [new URL(e.SITE_URL).origin]; } catch {
@@ -32,7 +44,7 @@ async function Wn(t, e, i) {
   }
   return n === "/login" || n === "/login.html" ? o || s ? Response.redirect(i.origin + "/", 302) : Te(await r("/login.html"), {
     "Cache-Control": "no-store"
-  }) : n.startsWith("/app/") ? !o && !s ? new Response("\u9700\u8981\u767B\u5F55", {
+  }) : /^\/app(?:\/|$)/i.test(canonicalPath) ? !o && !s ? new Response("\u9700\u8981\u767B\u5F55", {
     status: 401,
     headers: ot
   }) : Te(await e.ASSETS.fetch(t), {
@@ -105,7 +117,7 @@ async function Yn(t, e, i) {
     mustChange: !0
   });
   if(n==='/reqdb/query'&&o==='GET')return fqReqdbQuery(e,s,i.searchParams.get('country')||'');
-  if((n==='/reqdb/schools'&&o==='POST')||(n==='/reqdb/taxonomy'&&o==='PUT')||(n==='/reqdb/import'&&o==='POST')||(/^\/reqdb\/school\/[A-Za-z0-9_-]{1,64}(?:\/records(?:\/[A-Za-z0-9_-]{2,80})?)?$/.test(n)&&((n.includes('/records')&&['POST','PUT','DELETE'].includes(o))||o==='DELETE')))return fqReqdbWrite(t,e,s,n);
+  if((n==='/reqdb/schools'&&o==='POST')||(n==='/reqdb/taxonomy'&&o==='PUT')||(n==='/reqdb/import'&&o==='POST')||(/^\/reqdb\/school\/[A-Za-z0-9_-]{1,64}$/.test(n)&&o==='DELETE')||(/^\/reqdb\/school\/[A-Za-z0-9_-]{1,64}\/records$/.test(n)&&o==='POST')||(/^\/reqdb\/school\/[A-Za-z0-9_-]{1,64}\/records\/[A-Za-z0-9_-]{2,80}$/.test(n)&&['PUT','DELETE'].includes(o)))return fqReqdbWrite(t,e,s,n);
   const schoolAsset=n.match(/^\/reqdb\/school\/([A-Za-z0-9_-]{1,64})(\/logo)?$/);
   if(schoolAsset&&((schoolAsset[2]&&['POST','DELETE'].includes(o))||(!schoolAsset[2]&&o==='PATCH')))return fqReqdbSchoolWrite(t,e,s,schoolAsset[1],!!schoolAsset[2]);
   const boardAction=n.match(/^\/board\/tasks\/([A-Za-z0-9_-]{2,80})\/(claim|release|block|done|reassign|delete)$/);

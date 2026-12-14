@@ -55,7 +55,7 @@ async function fqReqdbSchoolWrite(request,env,user,id,isLogo){
     await fqReqdbCommit(env,source,head,user,action,id,changes);
   }catch(error){if(uploaded)await fqReqdbLogoCleanup(env,uploaded);throw error;}
   if(oldLogo!==school.logo)await fqReqdbLogoCleanup(env,oldLogo);
-  return D({ok:true,logo:school.logo||'',school,head});
+  return D({ok:true,logo:school.logo||'',school,head:fqReqdbPublicHead(head)});
 }
 
 async function fqReqdbBody(request){
@@ -71,7 +71,10 @@ async function fqReqdbCommit(env,source,head,user,action,id,changes=[]){
   const result=await env.DB.batch(stmts);if(result[0].meta.changes!==1)throw new I(409,'院校库已更新，请刷新后重试');return head;
 }
 function fqReqdbMergeTaxonomy(current,incoming){
-  const next={...current,...incoming};for(const key of ['countries','groups','majors','platforms','cats','stages','levels']){
+  const next={...current,...incoming};
+  const vCur=Number(current?.version)||0,vInc=Number(incoming?.version)||0;
+  if(vCur||vInc)next.version=Math.max(vCur,vInc);
+  for(const key of ['countries','groups','majors','platforms','cats','stages','levels']){
     if(!Array.isArray(incoming[key]))continue;const map=new Map((current[key]||[]).map(row=>[row.id,row]));for(const row of incoming[key])map.set(row.id,key==='platforms'&&map.has(row.id)?map.get(row.id):{...(map.get(row.id)||{}),...row});next[key]=[...map.values()];
   }return next;
 }
@@ -86,11 +89,11 @@ async function fqReqdbWrite(request,env,user,path,legacyReplace=false){
     const school=stamp({...fqReqdbSchoolFields(input,head.taxonomy,{create:true}),recordCount:0}),key='reqdb:school:'+school.id,prior=await env.DB.prepare('SELECT value FROM meta WHERE key=?').bind(key).first();
     // Do not replace a stale orphan record blob merely because its head entry is absent.
     if(prior)throw new I(409,'该院校编号仍有关联记录');head.schools.push(school);head._deletedSchoolIds=(head._deletedSchoolIds||[]).filter(id=>id!==school.id);
-    await fqReqdbCommit(env,source,head,user,'reqdb-school-create',school.id,[{key,value:'[]',oldValue:null}]);return D({ok:true,school,head});
+    await fqReqdbCommit(env,source,head,user,'reqdb-school-create',school.id,[{key,value:'[]',oldValue:null}]);return D({ok:true,school,head:fqReqdbPublicHead(head)});
   }
   if(path==='/reqdb/taxonomy'){
     const taxonomy=fqReqdbTaxonomy(body.taxonomy||body);if(head.schools.some(s=>!taxonomy.countries?.some(c=>c.id===s.country)))throw new I(400,'不能删除仍被院校引用的国家');
-    head.taxonomy=taxonomy;await fqReqdbCommit(env,source,head,user,'reqdb-taxonomy-update','');return D({ok:true,taxonomy,head});
+    head.taxonomy=taxonomy;await fqReqdbCommit(env,source,head,user,'reqdb-taxonomy-update','');return D({ok:true,taxonomy,head:fqReqdbPublicHead(head)});
   }
   if(path==='/reqdb/import'||legacyReplace){
     const mode=legacyReplace?'replace':body.mode;if(!['merge','replace'].includes(mode))throw new I(400,'导入模式无效');
@@ -103,7 +106,7 @@ async function fqReqdbWrite(request,env,user,path,legacyReplace=false){
       for(const record of records)byRecord.set(record.id,{...(byRecord.get(record.id)||{}),...record});records=[...byRecord.values()];
       const incomingTax=structuredClone((body.data||{}).taxonomy||{}); // Do not overwrite configured platforms with normalization defaults.
       if(!Object.hasOwn(incomingTax,'platforms'))delete incomingTax.platforms;
-      head={...head,version:incoming.version,exportedAt:incoming.exportedAt,taxonomy:fqReqdbTaxonomy(fqReqdbMergeTaxonomy(head.taxonomy,incomingTax)),schools};
+      head={...head,version:incoming.version??head.version,exportedAt:incoming.exportedAt??head.exportedAt,taxonomy:fqReqdbTaxonomy(fqReqdbMergeTaxonomy(head.taxonomy,incomingTax)),schools};
     }else head={format:incoming.format||'fantasme-reqdb',version:incoming.version,exportedAt:incoming.exportedAt,taxonomy:incoming.taxonomy,schools};
     const liveIds=new Set(schools.map(s=>s.id));head._deletedSchoolIds=mode==='replace'?(Ye.reqdb.schools||[]).filter(s=>!liveIds.has(s.id)).map(s=>s.id):(head._deletedSchoolIds||[]).filter(id=>!liveIds.has(id));
     const grouped=new Map(schools.map(s=>[s.id,[]]));for(const record of records){if(!grouped.has(record.school))throw new I(400,'要求条目所属院校不存在');grouped.get(record.school).push(record);}
@@ -113,14 +116,14 @@ async function fqReqdbWrite(request,env,user,path,legacyReplace=false){
       changes.push({key:'reqdb:school:'+id,oldValue:oldValue??null,value:grouped.has(id)?JSON.stringify(grouped.get(id)):null});}
     await fqReqdbCommit(env,source,head,user,mode==='merge'?'reqdb-import-merge':'reqdb-import','',changes);
     for(const school of oldSchools)if(school.logo&&!head.schools.some(s=>s.logo===school.logo))await fqReqdbLogoCleanup(env,school.logo);
-    return D({ok:true,head,counts:{schools:head.schools.length,records:records.length}});
+    return D({ok:true,head:fqReqdbPublicHead(head),counts:{schools:head.schools.length,records:records.length}});
   }
   const match=path.match(/^\/reqdb\/school\/([A-Za-z0-9_-]{1,64})(?:\/records(?:\/([A-Za-z0-9_-]{2,80}))?)?$/);if(!match)throw new I(404,'接口不存在');
   const [,schoolId,recordId]=match,school=head.schools.find(s=>s.id===schoolId);if(!school)throw new I(404,'院校不存在');
   const blobs=await fqReqdbBlobs(env,head.schools.map(s=>s.id)),oldValue=blobs.get(schoolId)??null,records=fqReqdbBlobRecords(blobs,schoolId),key='reqdb:school:'+schoolId;
   if(!path.includes('/records')){
     const logo=school.logo;head.schools=head.schools.filter(s=>s.id!==schoolId);head._deletedSchoolIds=[...new Set([...(head._deletedSchoolIds||[]),schoolId])];
-    await fqReqdbCommit(env,source,head,user,'reqdb-school-delete',schoolId,[{key,oldValue,value:null}]);await fqReqdbLogoCleanup(env,logo);return D({ok:true,head});
+    await fqReqdbCommit(env,source,head,user,'reqdb-school-delete',schoolId,[{key,oldValue,value:null}]);await fqReqdbLogoCleanup(env,logo);return D({ok:true,head:fqReqdbPublicHead(head)});
   }
   let record,action;
   if(request.method==='POST'){
@@ -132,5 +135,5 @@ async function fqReqdbWrite(request,env,user,path,legacyReplace=false){
     if(request.method==='DELETE'){records.splice(index,1);action='reqdb-record-delete';}
     else{const input=body.record||body;if(input.id!==undefined&&input.id!==recordId)throw new I(400,'条目编号不一致');record=stamp(fqReqdbRecord({...records[index],...input,id:recordId},school,head.taxonomy));records[index]=record;action='reqdb-record-update';}
   }
-  school.recordCount=records.length;await fqReqdbCommit(env,source,head,user,action,record?.id||recordId,[{key,oldValue,value:JSON.stringify(records)}]);return D({ok:true,...(record?{record}:{}),records,head});
+  school.recordCount=records.length;await fqReqdbCommit(env,source,head,user,action,record?.id||recordId,[{key,oldValue,value:JSON.stringify(records)}]);return D({ok:true,...(record?{record}:{}),records,head:fqReqdbPublicHead(head)});
 }
