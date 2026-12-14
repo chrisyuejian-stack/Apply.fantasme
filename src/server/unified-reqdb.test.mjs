@@ -143,3 +143,94 @@ test('#128 generated record IDs remain valid for a maximum-length school ID',asy
  const created=ok(await h.api('/reqdb/school/'+id+'/records',{cat:'academic',level:'ALL',majors:['*'],zh:'Requirement'}));assert.match(created.record.id,/^[A-Za-z0-9_-]{2,80}$/);assert.equal(created.record.school,id);
  }finally{h.db.close();}
 });
+
+test('#128 hardening: /app/vendor gate blocks duplicate/encoded slashes, dot-segments, casing and mustChange',async()=>{
+ const h=await fixture();try{
+ const bypassPaths=[
+  '/app//vendor/exceljs.min.js',
+  '/app/%2fvendor/exceljs.min.js',
+  '/app/%2576endor/exceljs.min.js',
+  '/app/x/../vendor/exceljs.min.js',
+  '/app/%5cvendor/exceljs.min.js',
+  '/app/VENDOR/exceljs.min.js',
+  '/app/vendor'
+ ];
+ for(const cookie of [h.student.cookie,h.diy,'']){
+  for(const path of bypassPaths){
+   const res=await h.call(path,{cookie,method:'GET'});
+   assert.ok(res.status===403||res.status===400,`${path} expected 403/400, got ${res.status}`);
+  }
+ }
+ // Staff user with mustChange=1 cannot download vendor bundles either
+ h.db.raw.prepare("UPDATE users SET must_change=1 WHERE id=?").run(h.advisor.id);
+ assert.equal((await h.call('/app/vendor/exceljs.min.js',{cookie:h.advisor.cookie})).status,403);
+ // Normal staff still allowed
+ assert.notEqual((await h.call('/app/vendor/exceljs.min.js',{cookie:h.sup})).status,403);
+ }finally{h.db.close();}
+});
+
+test('#128 hardening: staff head responses strip internal _assetRevision and _deletedSchoolIds',async()=>{
+ const h=await fixture();try{
+ const deleted=ok(await h.api('/reqdb/school/ram',undefined,'DELETE'));
+ assert.equal(deleted.head._assetRevision,undefined);
+ assert.equal(deleted.head._deletedSchoolIds,undefined);
+ // Verify internal fields ARE still persisted in D1
+ const raw=h.head();
+ assert.ok(raw._assetRevision);
+ assert.ok(Array.isArray(raw._deletedSchoolIds)&&raw._deletedSchoolIds.includes('ram'));
+ // Verify GET /api/reqdb/query, /api/bootstrap, and all write endpoints strip them for staff
+ const q=ok(await h.api('/reqdb/query?country=UK'));
+ assert.equal(q.head._assetRevision,undefined);
+ assert.equal(q.head._deletedSchoolIds,undefined);
+ const boot=ok(await h.api('/bootstrap'));
+ assert.equal(boot.reqdb._assetRevision,undefined);
+ assert.equal(boot.reqdb._deletedSchoolIds,undefined);
+ const patched=ok(await h.api('/reqdb/school/rcm',{cycle:'2027 Fall'},'PATCH'));
+ assert.equal(patched.head._assetRevision,undefined);
+ assert.equal(patched.head._deletedSchoolIds,undefined);
+ const created=ok(await h.api('/reqdb/school/rcm/records',{cat:'academic',level:'UG',majors:['piano'],zh:'Check'}));
+ assert.equal(created.head._assetRevision,undefined);
+ assert.equal(created.head._deletedSchoolIds,undefined);
+ const taxRes=ok(await h.api('/reqdb/taxonomy',{taxonomy:boot.reqdb.taxonomy},'PUT'));
+ assert.equal(taxRes.head._assetRevision,undefined);
+ assert.equal(taxRes.head._deletedSchoolIds,undefined);
+ }finally{h.db.close();}
+});
+
+test('#128 hardening: same-byte-length in-place record edit busts fqaiLoad cache via _assetRevision',async()=>{
+ const h=await fixture();try{
+ const rec=ok(await h.api('/reqdb/school/rcm/records',{id:'rcm-cache-test',cat:'academic',level:'UG',majors:['piano'],zh:'IELTS 6.0 required'}));
+ ok(await h.api('/diy/reqdb/unlock',{schoolId:'rcm'},'POST',h.diy));
+ const first=ok(await h.api('/diy/ai/record/rcm-cache-test',undefined,'GET',h.diy));
+ assert.equal(first.record.zh,'IELTS 6.0 required');
+ // Perform an exact same-byte-length update ("6.0" -> "6.5")
+ ok(await h.api('/reqdb/school/rcm/records/rcm-cache-test',{...rec.record,zh:'IELTS 6.5 required'},'PUT'));
+ const second=ok(await h.api('/diy/ai/record/rcm-cache-test',undefined,'GET',h.diy));
+ assert.equal(second.record.zh,'IELTS 6.5 required');
+ }finally{h.db.close();}
+});
+
+test('#128 hardening: POST with recordId rejected with 404 and merge preserves version/exportedAt/max taxonomy.version',async()=>{
+ const h=await fixture();try{
+ const beforeCount=JSON.parse(h.blob('rcm')).length;
+ assert.equal((await h.api('/reqdb/school/rcm/records/some-id',{cat:'academic',level:'UG',majors:['piano'],zh:'Should fail'},'POST')).status,404);
+ assert.equal(JSON.parse(h.blob('rcm')).length,beforeCount);
+ assert.equal((await h.api('/reqdb/school/rcm/records',{},'PUT')).status,404);
+ assert.equal((await h.api('/reqdb/school/rcm/records',undefined,'DELETE')).status,404);
+
+ const curHead=h.head();
+ const partialMerge={
+  format:'fantasme-reqdb',
+  taxonomy:{version:2,countries:curHead.taxonomy.countries,majors:curHead.taxonomy.majors,cats:curHead.taxonomy.cats},
+  schools:[{id:'rcm',abbr:'RCM',country:'UK',zh:'皇家音乐学院'}],
+  records:[]
+ };
+ const merged=ok(await h.api('/reqdb/import',{mode:'merge',data:partialMerge}));
+ assert.equal(merged.head.version,curHead.version);
+ assert.equal(merged.head.exportedAt,curHead.exportedAt);
+ assert.equal(merged.head.taxonomy.version,3);
+ assert.equal(merged.head._assetRevision,undefined);
+ assert.equal(merged.head._deletedSchoolIds,undefined);
+ }finally{h.db.close();}
+});
+
