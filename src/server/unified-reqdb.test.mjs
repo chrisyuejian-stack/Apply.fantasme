@@ -379,5 +379,40 @@ test('scalable import: two-phase safe replace (pruneMissingExcept + replaceSchoo
  }finally{h.db.close();}
 });
 
+test('DIY /api/diy/ai/status and scoped fqaiDiyLoadIdx avoid full reqdb:school:% scans',async()=>{
+ const h=await fixture();
+ try{
+  ok(await h.api('/reqdb/school/rcm/records',{id:'rcm-diy-status-test',cat:'academic',level:'UG',majors:['piano'],zh:'RCM test'}));
+  ok(await h.api('/reqdb/school/ram/records',{id:'ram-diy-locked-test',cat:'academic',level:'UG',majors:['piano'],zh:'RAM locked'}));
+  ok(await h.api('/diy/reqdb/unlock',{schoolId:'rcm'},'POST',h.diy));
+
+  const queries=[];
+  const origPrepare=h.db.prepare.bind(h.db);
+  h.db.prepare=sql=>{queries.push(sql);return origPrepare(sql);};
+
+  // 1. /api/diy/ai/status reads only reqdb:head (zero reqdb:school:% scans)
+  const st=ok(await h.api('/diy/ai/status',undefined,'GET',h.diy));
+  assert.equal(st.assistant,true);
+  assert.equal(st.essay,true);
+  assert.equal(st.data.schools,1,'only 1 unlocked school (rcm)');
+  assert.ok(st.data.totalSchools>=2,'head reports total schools');
+  assert.equal(queries.some(q=>q.includes("reqdb:school:%")),false,'/diy/ai/status must NEVER scan reqdb:school:%');
+
+  // 2. /api/diy/ai/record/:id (fqaiDiyLoadIdx) only queries unlocked school keys via IN (...), never LIKE 'reqdb:school:%'
+  queries.length=0;
+  const rec=ok(await h.api('/diy/ai/record/rcm-diy-status-test',undefined,'GET',h.diy));
+  assert.equal(rec.record.school,'RCM');
+  assert.equal(queries.some(q=>q.includes("reqdb:school:%")),false,'scoped DIY loadIdx must NEVER scan all reqdb:school:% rows');
+  assert.ok(queries.some(q=>q.includes("WHERE key IN (")),'scoped DIY loadIdx loads only unlocked school keys');
+
+  // 3. Locked school record still rejected with 403
+  const locked=await h.api('/diy/ai/record/ram-diy-locked-test',undefined,'GET',h.diy);
+  assert.equal(locked.status,403);
+  h.db.prepare=origPrepare;
+ }finally{h.db.close();}
+});
+
+
+
 
 
