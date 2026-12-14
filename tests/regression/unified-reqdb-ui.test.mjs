@@ -209,7 +209,7 @@ function createStudioSandbox({ role = "supervisor", studentId = "stu-1", applied
   };
   vm.createContext(sandbox);
   vm.runInContext(
-    `${studioCode}\nthis.__exports = { fqReqdbStudioPage, fqReqState, fqReqRich, fqReqPerms, fqReqInvalidateCache, fqReqLoadData, fqReqRndVar, fqReqTax, fqReqMergeHead };`,
+    `${studioCode}\nthis.__exports = { fqReqdbStudioPage, fqReqState, fqReqRich, fqReqPerms, fqReqInvalidateCache, fqReqLoadData, fqReqRndVar, fqReqTax, fqReqMergeHead, fqReqTopbarActionsHTML, fqReqTopbarStatusHTML, fqReqOnRouteLeave, fqReqBuildView, fqReqExpModel, fqReqExpMeta };`,
     sandbox
   );
   return { ...sandbox.__exports, sandbox, fetchedPaths };
@@ -257,11 +257,13 @@ test("unified reqdb assets, local vendors, scoped CSS, and strict CSP hygiene", 
 });
 
 test("role isolation: supervisor vs advisor vs writer in staff mode", () => {
-  // 1. Supervisor: edit starts OFF by default on first entry; toggling edit ON reveals edit controls
+  // 1. Supervisor: edit starts OFF by default on first entry; topbar actions hold edit-toggle & open-data (zero duplicate .fqreq-top)
   const sup = createStudioSandbox({ role: "supervisor" });
   const supInitHtml = sup.fqReqdbStudioPage({ mode: "staff" });
-  assert.ok(supInitHtml.includes('data-fqreq="edit-toggle"'), "supervisor sees edit mode toggle");
-  assert.ok(supInitHtml.includes('data-fqreq="open-data"'), "supervisor sees data management");
+  const supTopActions = sup.fqReqTopbarActionsHTML("staff");
+  assert.equal(supInitHtml.includes("fqreq-top"), false, "studio page must NOT render duplicate second header (.fqreq-top)");
+  assert.ok(supTopActions.includes('data-fqreq="edit-toggle"'), "supervisor topbar sees edit mode toggle");
+  assert.ok(supTopActions.includes('data-fqreq="open-data"'), "supervisor topbar sees data management");
   assert.ok(supInitHtml.includes('data-fqreq="open-export"'), "supervisor sees student export button");
   assert.equal(supInitHtml.includes('data-fqreq="edit-school"'), false, "edit controls stay hidden until edit mode toggled ON");
 
@@ -280,6 +282,8 @@ test("role isolation: supervisor vs advisor vs writer in staff mode", () => {
   adv.fqReqdbStudioPage({ mode: "staff" });
   adv.fqReqState.edit = true;
   const advHtml = adv.fqReqdbStudioPage({ mode: "staff" });
+  const advTopActions = adv.fqReqTopbarActionsHTML("staff");
+  assert.equal(advTopActions, "", "advisor topbar actions must be empty");
   assert.equal(advHtml.includes('data-fqreq="edit-toggle"'), false, "advisor must NOT see edit toggle");
   assert.equal(advHtml.includes('data-fqreq="open-data"'), false, "advisor must NOT see data management");
   assert.equal(advHtml.includes('data-fqreq="edit-school"'), false, "advisor must NOT see edit school button");
@@ -290,6 +294,7 @@ test("role isolation: supervisor vs advisor vs writer in staff mode", () => {
   // 3. Writer: read-only + notes, ZERO edit and ZERO export
   const wri = createStudioSandbox({ role: "writer" });
   const wriHtml = wri.fqReqdbStudioPage({ mode: "staff" });
+  assert.equal(wri.fqReqTopbarActionsHTML("staff"), "", "writer topbar actions must be empty");
   assert.equal(wriHtml.includes('data-fqreq="edit-toggle"'), false, "writer must NOT see edit toggle");
   assert.equal(wriHtml.includes('data-fqreq="open-export"'), false, "writer must NOT see export button");
   assert.equal(wriHtml.includes('data-fqreq="sel-rec"'), false, "writer must NOT see export checkboxes");
@@ -526,5 +531,65 @@ test("fqReqdbRunChunkedImport auto-chunks by school count & 1.2MB budget, suppor
     err => err.completedBatches === 1 && err.doneSchools === 10 && /第 2 \/ 3 批导入失败/.test(err.message) && /线上库未被清空/.test(err.message)
   );
 });
+
+test("UI overhaul regressions: single topbar, container queries, auto-refresh modal guard, DIY unoffered filter, bilingual matrix, and route leave cleanup", () => {
+  const actionsJs = read("src/client/app/parts/20-actions.js");
+  const apiRenderJs = read("src/client/app/parts/10-api-render.js");
+  const navPagesJs = read("src/client/app/parts/30-nav-pages.js");
+  const reqdbCss = read("public/apply/app/reqdb.css");
+
+  // P0-1: Single merged topbar (staff & DIY), no global-search on #/library, dynamic --fq-shell-top sync
+  assert.ok(actionsJs.includes('id="fqreqTopStatus"') && actionsJs.includes('id="fqreqTopActions"'), "staff topbar mounts merged status and supervisor actions");
+  assert.ok(actionsJs.includes("fqReqSyncTopOffset"), "staff topbar syncs --fq-shell-top");
+  assert.ok(navPagesJs.includes('id="fqreqTopStatus"') && navPagesJs.includes("sidebar-backdrop"), "DIY topbar mounts merged status and sidebar backdrop");
+  assert.ok(navPagesJs.includes("fqReqOnRouteLeave"), "hashchange invokes fqReqOnRouteLeave");
+  assert.equal(reqdbCss.includes(".fqreq-top {"), false, "reqdb.css must not keep removed .fqreq-top header styles");
+
+  // P0-2 & P0-3: Container queries + full specificity override for lang-zh / lang-en / no-cb
+  assert.ok(reqdbCss.includes("container-name: fqreq-main;"), "reqdb.css enables container query on .fqreq-main");
+  assert.ok(reqdbCss.includes("@container fqreq-main (max-width: 920px)"), "reqdb.css uses @container for row layout");
+  assert.ok(reqdbCss.includes("@container fqreq-main (max-width: 680px)"), "reqdb.css uses @container for single-column mobile layout");
+  const narrowBlock = reqdbCss.slice(reqdbCss.indexOf("@container fqreq-main (max-width: 680px)"));
+  assert.ok(narrowBlock.includes(".fqreq-row.no-cb.lang-zh .fqreq-stg-wrap"), "reqdb.css overrides .no-cb.lang-zh specificity on narrow containers");
+
+  // P0-4: Background auto-refresh must NOT destroy open #fqreqDlgRoot modal
+  assert.ok(apiRenderJs.includes('document.getElementById("fqreqDlgRoot")?.innerHTML'), "we() must skip rerender while #fqreqDlgRoot modal is open");
+
+  // P0-6: DIY unoffered locked school is hidden when showNone is false and flagged when showNone is true
+  const diy = createStudioSandbox({ role: "diy", diyOpenIds: ["rcm"], diyQuota: 3 });
+  const ram = diy.sandbox.st.reqdb.schools.find(s => s.id === "ram");
+  ram.offers = { UG: [], PG: [] };
+  ram.none = { UG: ["piano"], PG: [] };
+  diy.fqReqState.ui.showNone = false;
+  const hiddenView = diy.fqReqBuildView("diy", { id: "diy-1", level: "UG", majorId: "piano" });
+  assert.equal(hiddenView.items.some(x => x.s.id === "ram"), false, "unoffered locked school must be hidden when showNone=false");
+  diy.fqReqState.ui.showNone = true;
+  const shownHtml = diy.fqReqdbStudioPage({ mode: "diy", account: { id: "diy-1", level: "UG", majorId: "piano" } });
+  assert.ok(shownHtml.includes("当前方向未开设") && shownHtml.includes("建议优先解锁开设目标专业的院校"), "unoffered locked DIY school warns before spending unlock quota");
+
+  // P1-2: Compare matrix renders bilingual (Chinese + English) when ui.lang === 'both'
+  const sup = createStudioSandbox({ role: "supervisor" });
+  sup.fqReqState.ui.lang = "both";
+  sup.fqReqState.ui.view = "mx";
+  const mxHtml = sup.fqReqdbStudioPage({ mode: "staff" });
+  assert.ok(mxHtml.includes("巴赫前奏曲与赋格"), "matrix both mode includes Chinese text");
+  assert.ok(mxHtml.includes("fqreq-mx-en") && mxHtml.includes("Two contrasting pieces"), "matrix both mode also includes English text");
+
+  // P1-3: Export inclNone works even when left-rail showNone is false
+  const sup2 = createStudioSandbox({ role: "supervisor" });
+  const ram2 = sup2.sandbox.st.reqdb.schools.find(s => s.id === "ram");
+  ram2.offers = { UG: [], PG: [] };
+  ram2.none = { UG: ["piano"], PG: [] };
+  sup2.fqReqState.ui.showNone = false;
+  sup2.fqReqState.exp.inclNone = true;
+  const expBuilt = sup2.fqReqExpModel();
+  assert.ok(expBuilt.model.some(x => x.s.id === "ram" && x.st === "none"), "export inclNone includes unoffered school even when showNone=false");
+
+  // P2: Route leave closes mobile rail
+  sup2.fqReqState.railOpen = true;
+  sup2.fqReqOnRouteLeave();
+  assert.equal(sup2.fqReqState.railOpen, false, "fqReqOnRouteLeave resets railOpen");
+});
+
 
 

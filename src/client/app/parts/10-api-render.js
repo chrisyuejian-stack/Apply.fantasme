@@ -122,6 +122,7 @@
   }
   function we() {
     if (document.getElementById("modal")?.innerHTML) return !1;
+    if (document.getElementById("fqreqDlgRoot")?.innerHTML) return !1;
     if (document.getElementById("intakeForm")) return !1;
     const t = document.activeElement;
     return !t || !["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName);

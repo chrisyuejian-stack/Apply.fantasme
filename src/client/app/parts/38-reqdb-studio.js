@@ -128,6 +128,7 @@
     account: null,
     edit: false,
     railOpen: false,
+    railCollapsed: false,
     loadedKey: "",
     loadingKey: "",
     err: "",
@@ -135,6 +136,7 @@
     desel: new Set(),
     expanded: new Set(),
     focusedSchoolId: "",
+    pendingScrollSchoolId: "",
     lastRouteSchool: "",
     initializedForRole: "",
     busyExport: false,
@@ -564,26 +566,27 @@
   }
 
   /* ---------------- View Model ---------------- */
-  function fqReqBuildView(mode, account) {
+  function fqReqBuildView(mode, account, { forceShowNone = false } = {}) {
     const ui = fqReqState.ui,
       perms = fqReqPerms(mode),
       q = ui.q.trim(),
+      showNone = forceShowNone || ui.showNone,
       schools = fqReqSortSchools(fqReqAllSchools(mode).filter(s => s.country === ui.country)),
       recsAll = fqReqCountryRecords(mode, account, ui.country),
       out = [];
     for (const s of schools) {
       if (ui.schoolsOff.includes(s.id)) continue;
+      const stCode = fqReqStatusOf(s, ui.level, ui.major);
+      if (fqReqIsOut(stCode) && !showNone) continue;
       const open = fqReqIsSchoolOpen(mode, account, s);
       if (mode === "diy" && !open) {
         if (q) {
           const hit = [s.abbr, s.zh, s.en, s.city_zh, s.city_en].some(x => String(x || "").toLowerCase().includes(q.toLowerCase()));
           if (!hit) continue;
         }
-        out.push({ s, open: false, st: fqReqStatusOf(s, ui.level, ui.major), note: "", recs: [] });
+        out.push({ s, open: false, st: stCode, note: "", recs: [] });
         continue;
       }
-      const stCode = fqReqStatusOf(s, ui.level, ui.major);
-      if (fqReqIsOut(stCode) && !ui.showNone) continue;
       let recs = fqReqIsOut(stCode)
         ? []
         : recsAll.filter(r => r.school === s.id && (r.level === ui.level || r.level === "ALL") && fqReqExpandMajors(r.majors).has(ui.major) && ui.cats.includes(r.cat));
@@ -612,9 +615,10 @@
     return { ielts, dl };
   }
 
-  /* ---------------- Renderers (Exact v6.2 layout + School Logo + Role Isolation) ---------------- */
-  function fqReqRenderTop(mode, account, perms) {
+  /* ---------------- Single-Topbar Helpers & Renderers ---------------- */
+  function fqReqTopbarStatusHTML(mode, account) {
     const ui = fqReqState.ui,
+      perms = fqReqPerms(mode),
       allSchools = fqReqAllSchools(mode),
       countryRecs = fqReqCountryRecords(mode, account, ui.country),
       co = fqReqCountryById(ui.country),
@@ -628,31 +632,43 @@
       const ent = account && typeof diyEnt === "function" ? diyEnt(account) : null;
       const openCnt = allSchools.filter(s => fqReqIsSchoolOpen(mode, account, s)).length;
       statusText = ent?.allSchools
-        ? `全库已解锁<span class="long"> · ${allSchools.length} 所院校 · ${countryRecs.length} 条（${a(co.zh)}）</span>`
-        : `已解锁 ${openCnt} / ${ent?.schoolQuota ?? openCnt} 所<span class="long"> · 共收录 ${allSchools.length} 所院校</span>`;
+        ? `全库已解锁<span class="long"> · ${allSchools.length} 所 · ${countryRecs.length} 条（${a(co.zh)}）</span>`
+        : `已解锁 ${openCnt}/${ent?.schoolQuota ?? openCnt} 所<span class="long"> · 共收录 ${allSchools.length} 所</span>`;
     } else {
-      statusText = `共享数据库<span class="long"> · ${allSchools.length} 所院校 · ${countryRecs.length} 条（${a(co.zh)}）</span>${perms.canEdit ? "" : " · 只读"}`;
+      statusText = `共享库<span class="long"> · ${allSchools.length} 所 · ${countryRecs.length} 条（${a(co.zh)}）</span>${perms.canEdit ? "" : " · 只读"}`;
     }
-    const diyTopBtns = mode === "diy" && account && typeof diyEnt === "function"
-      ? (() => {
-        const ent = diyEnt(account), upHint = typeof diyNextQuotaHint === "function" ? diyNextQuotaHint(ent) : null;
-        return `<button type="button" class="fqreq-btn sm" data-act="diy-share-card">生成选校分享卡</button>${!ent.allSchools && upHint ? `<button type="button" class="fqreq-btn sm pri" data-act="diy-paywall" data-key="library_quota" data-tier="${a(upHint.tier)}">${a(upHint.btn)}</button>` : ""}`;
-      })()
-      : "";
-    return `<header class="fqreq-top"><div class="fqreq-top-in">
-      <button type="button" class="fqreq-ib fqreq-only-m" data-fqreq="open-rail" aria-label="打开筛选">${FQREQ_ICON.menu}</button>
-      <div class="fqreq-brand">
-        <img src="${a(typeof e === "string" ? e : "/logo.png")}" alt="枫琴国际艺术学院">
-        <div class="fqreq-brand-t"><b>院校要求库</b><i>Entry Requirements Library</i></div>
-      </div>
-      <div class="fqreq-src" data-s="${statusAttr}"><i class="dot"></i><span>${statusText}</span></div>
-      <div class="grow"></div>
-      <div class="fqreq-top-act">
-        ${perms.canEdit ? `<label class="fqreq-tog fqreq-hide-m"><input type="checkbox" data-fqreq="edit-toggle" ${fqReqState.edit ? "checked" : ""}> 编辑模式</label>
-        <button type="button" class="fqreq-btn" data-fqreq="open-data">${FQREQ_ICON.db}<span class="fqreq-hide-m">数据管理</span></button>` : ""}
-        ${diyTopBtns}
-      </div>
-    </div></header>`;
+    return `<div class="fqreq-src" data-s="${statusAttr}"><i class="dot"></i><span>${statusText}</span></div>`;
+  }
+
+  function fqReqTopbarActionsHTML(mode) {
+    const perms = fqReqPerms(mode);
+    if (!perms.canEdit) return "";
+    return `<label class="fqreq-tog"><input type="checkbox" data-fqreq="edit-toggle" ${fqReqState.edit ? "checked" : ""}> 编辑模式</label>
+      <button type="button" class="fqreq-btn sm" data-fqreq="open-data">${FQREQ_ICON.db}<span>数据管理</span></button>`;
+  }
+
+  function fqReqSyncTopOffset() {
+    if (typeof document === "undefined") return;
+    const root = document.getElementById("fqreqRoot");
+    const bar = document.querySelector(".topbar");
+    if (root && bar && bar.offsetHeight) {
+      root.style.setProperty("--fq-shell-top", bar.offsetHeight + "px");
+    }
+  }
+
+  function fqReqCloseRail() {
+    if (!fqReqState.railOpen) return;
+    fqReqState.railOpen = false;
+    if (typeof document !== "undefined") {
+      const root = document.getElementById("fqreqRoot");
+      if (root) root.classList.remove("rail-open");
+    }
+  }
+
+  function fqReqOnRouteLeave() {
+    fqReqState.railOpen = false;
+    fqReqState.pendingScrollSchoolId = "";
+    fqReqCloseDlg();
   }
 
   function fqReqRenderRail(mode, account) {
@@ -674,14 +690,15 @@
       inc = inCountry.filter(s => !ui.schoolsOff.includes(s.id) && fqReqIsSchoolOpen(mode, account, s) && (ui.showNone || !fqReqIsOut(fqReqStatusOf(s, ui.level, ui.major)))),
       catCount = cid => recsAll.filter(r => r.cat === cid && inc.some(s => s.id === r.school && !fqReqIsOut(fqReqStatusOf(s, ui.level, ui.major))) && (r.level === ui.level || r.level === "ALL") && fqReqExpandMajors(r.majors).has(ui.major)).length,
       rndPool = recsAll.filter(r => r.stages && (r.cat === "audition" || r.cat === "portfolio") && inc.some(s => s.id === r.school && !fqReqIsOut(fqReqStatusOf(s, ui.level, ui.major))) && (r.level === ui.level || r.level === "ALL") && fqReqExpandMajors(r.majors).has(ui.major)),
-      rndCount = kid => rndPool.reduce((acc, r) => acc + r.stages.filter(sg => fqReqRndKinds(sg).includes(kid)).length, 0);
+      rndCount = kid => rndPool.reduce((acc, r) => acc + r.stages.filter(sg => fqReqRndKinds(sg).includes(kid)).length, 0),
+      anyCountryOff = inCountry.some(s => ui.schoolsOff.includes(s.id));
 
     const groupsHtml = tax.groups.map(g => {
       const mjs = tax.majors.filter(m => m.group === g.id);
       if (!mjs.length) return "";
       return `<div class="fqreq-mgrp">${a(g.zh)}</div>` + mjs.map(m => {
         const c = majorCounts(m.id);
-        return `<button type="button" class="fqreq-mi${c.o + c.r ? "" : " zero"}" data-fqreq="major" data-val="${a(m.id)}" aria-pressed="${ui.major === m.id}"><span class="mn">${a(m.zh)}<i>${a(m.en)}</i></span><span class="ct">${c.o} 所${c.r ? ` +${c.r} 相近` : ""}</span></button>`;
+        return `<button type="button" class="fqreq-mi${c.o + c.r ? "" : " zero"}" data-fqreq="major" data-val="${a(m.id)}" aria-pressed="${ui.major === m.id}"><span class="mn">${a(m.zh)}<i>${a(m.en)}</i></span><span class="ct">${c.o} 所${c.r ? ` +${c.r}` : ""}</span></button>`;
       }).join("");
     }).join("");
 
@@ -690,9 +707,9 @@
       const stCode = fqReqStatusOf(s, ui.level, ui.major);
       const off = ui.schoolsOff.includes(s.id);
       const badge = mode === "diy" && !open
-        ? '<span class="fqreq-st locked">未解锁</span>'
+        ? `<span class="fqreq-st ${fqReqIsOut(stCode) ? stCode : "locked"}">${fqReqIsOut(stCode) ? (FQREQ_ST_LABEL[stCode] || stCode) : "未解锁"}</span>`
         : `<span class="fqreq-st ${stCode}">${FQREQ_ST_LABEL[stCode] || stCode}</span>`;
-      return `<label class="fqreq-si${fqReqIsOut(stCode) && !ui.showNone && open ? " dim" : ""}">
+      return `<label class="fqreq-si${fqReqIsOut(stCode) && !ui.showNone ? " dim" : ""}">
         <input type="checkbox" data-fqreq="school-chk" data-val="${a(s.id)}" ${off ? "" : "checked"}>
         ${fqSchoolLogo(s, 24, mode === "diy" && !open ? "locked" : "")}
         <span class="sn"><b>${a(s.abbr)}</b><span>${a(s.zh)}</span></span>
@@ -711,7 +728,7 @@
         <div class="fqreq-seg">${tax.levels.map(lv => `<button type="button" data-fqreq="level" data-val="${a(lv.id)}" aria-pressed="${ui.level === lv.id}">${a(lv.zh)}<i>${a(lv.en)}</i></button>`).join("")}</div></section>
       <section class="fqreq-fs"><div class="fqreq-fs-h"><b>专业</b><i>Major</i></div>
         <div class="fqreq-mlist">${groupsHtml}</div></section>
-      <section class="fqreq-fs"><div class="fqreq-fs-h"><b>院校</b><i>Schools</i><button type="button" class="lnk" data-fqreq="school-all">${ui.schoolsOff.length ? "全选" : "清空"}</button></div>
+      <section class="fqreq-fs"><div class="fqreq-fs-h"><b>院校</b><i>Schools</i><button type="button" class="lnk" data-fqreq="school-all">${anyCountryOff ? "全选" : "清空"}</button></div>
         <div class="fqreq-slist">${schoolItemsHtml}</div>
         <label class="fqreq-tog"><input type="checkbox" data-fqreq="show-none" ${ui.showNone ? "checked" : ""}> 显示未开设 / 待收录该方向的院校</label></section>
       <section class="fqreq-fs"><div class="fqreq-fs-h"><b>内容类目</b><i>Contents</i></div>
@@ -781,12 +798,16 @@
       canUnlock = !ent.readOnly && !ent.allSchools && used < ent.schoolQuota,
       upHint = typeof diyNextQuotaHint === "function" ? diyNextQuotaHint(ent) : { tier: "starter_599", btn: "升级解锁更多名校", desc: "升级档位即可扩展名校解锁名额" },
       pCnt = Number(s.portalCount) || 0,
-      focused = fqReqState.focusedSchoolId === s.id;
+      focused = fqReqState.focusedSchoolId === s.id,
+      stOut = fqReqIsOut(x.st);
     return `<section class="fqreq-sch is-locked${focused ? " is-focused" : ""}" data-sid="${a(s.id)}">
       <div class="fqreq-sch-h no-cb">
         <div class="fqreq-sch-logo-wrap">${fqSchoolLogo(s, 40, "locked")}</div>
         <div class="fqreq-sch-name"><span class="ab">${a(s.abbr)}</span><span class="zh">${a(s.zh)}</span><span class="enn">${a(s.en)}</span></div>
-        <div class="fqreq-sch-r"><span class="fqreq-st locked">未解锁</span></div>
+        <div class="fqreq-sch-r">
+          <span class="fqreq-st ${x.st}">${FQREQ_ST_LABEL[x.st] || x.st}</span>
+          <span class="fqreq-st locked">未解锁</span>
+        </div>
         <div class="fqreq-sch-meta">
           <span><em>城市</em>${a(s.city_zh || "")} ${a(s.city_en || "")}</span>
           ${s.system ? `<span><em>申请</em>${a(s.system)}</span>` : ""}
@@ -805,11 +826,11 @@
           </div>
           <div class="diy-cover-msg">
             <div>
-              <span class="diy-badge">名校要求库已收录</span>
+              <span class="diy-badge">${stOut ? "当前方向" + (FQREQ_ST_LABEL[x.st] || "未开设") : "名校要求库已收录"}</span>
               <h4 style="margin:6px 0 4px;color:var(--accent);font-size:15px">解锁「${a(s.zh || s.en)}」官方完整要求</h4>
-              <div class="small muted">${canUnlock ? `当前档位可自选永久解锁 ${ent.schoolQuota} 所名校要求（已用 ${used} / ${ent.schoolQuota} 所，解锁后永久在线可查）` : ent.readOnly ? "当前处于到期只读保护状态，仅可查阅历史已解锁院校" : `当前档位的 ${ent.schoolQuota} 所名校解锁名额已用满；${upHint.desc}`}</div>
+              <div class="small muted">${stOut ? "提示：本校在当前所选专业/级别下标记为「" + (FQREQ_ST_LABEL[x.st] || "未开设") + "」，建议优先解锁开设目标专业的院校。" : canUnlock ? `当前档位可自选永久解锁 ${ent.schoolQuota} 所名校要求（已用 ${used} / ${ent.schoolQuota} 所，解锁后永久在线可查）` : ent.readOnly ? "当前处于到期只读保护状态，仅可查阅历史已解锁院校" : `当前档位的 ${ent.schoolQuota} 所名校解锁名额已用满；${upHint.desc}`}</div>
               <div class="row mt8" style="justify-content:center;gap:8px;flex-wrap:wrap">
-                ${canUnlock ? `<button type="button" class="btn sm primary" data-act="diy-unlock-school" data-school="${a(s.id)}">使用名额永久解锁本校（剩 ${ent.schoolQuota - used} 所）</button>` : `<button type="button" class="btn sm primary" data-act="diy-paywall" data-key="library_quota" data-tier="${a(upHint.tier)}" data-ref="${a(s.id)}">${a(upHint.btn)}</button>`}
+                ${canUnlock ? `<button type="button" class="fqreq-btn sm pri" data-act="diy-unlock-school" data-school="${a(s.id)}">使用名额永久解锁本校（剩 ${ent.schoolQuota - used} 所）</button>` : `<button type="button" class="fqreq-btn sm pri" data-act="diy-paywall" data-key="library_quota" data-tier="${a(upHint.tier)}" data-ref="${a(s.id)}">${a(upHint.btn)}</button>`}
               </div>
             </div>
           </div>
@@ -858,13 +879,27 @@
     </section>`;
   }
 
+  function fqReqMatrixCellHTML(r, q) {
+    const L = fqReqState.ui.lang;
+    if (r.stages && r.stages.length) {
+      if (L !== "both") return fqReqRoundsMini(r, q);
+      let h = (r.zh ? `<div class="fqreq-tx">${fqReqRich(r.zh, q)}</div>` : "") + (r.en ? `<div class="fqreq-tx fqreq-mx-en">${fqReqRich(r.en, q)}</div>` : "");
+      for (const sg of fqReqRecRounds(r)) {
+        h += `<div class="fqreq-mx-r" style="--sc:${fqReqRndVar(sg)}"><b>${a(fqReqRndLabel(sg, false))}</b>${sg.zh ? `<div class="fqreq-tx">${fqReqRich(sg.zh, q)}</div>` : ""}${sg.en ? `<div class="fqreq-tx fqreq-mx-en">${fqReqRich(sg.en, q)}</div>` : ""}</div>`;
+      }
+      return h;
+    }
+    if (L === "en") return `<div class="fqreq-tx">${fqReqRich(r.en || r.zh, q)}</div>`;
+    if (L === "zh") return `<div class="fqreq-tx">${fqReqRich(r.zh || r.en, q)}</div>`;
+    return `${r.zh ? `<div class="fqreq-tx">${fqReqRich(r.zh, q)}</div>` : ""}${r.en ? `<div class="fqreq-tx fqreq-mx-en">${fqReqRich(r.en, q)}</div>` : ""}`;
+  }
+
   function fqReqMatrixHTML(items, mode, account, recsAll) {
     const ui = fqReqState.ui,
       cats = fqReqTax().cats.filter(c => ui.cats.includes(c.id)),
-      q = ui.q.trim(),
-      pick = r => ui.lang === "en" ? r.en : r.zh;
+      q = ui.q.trim();
     if (!cats.length) return '<div class="fqreq-empty"><h2>请至少勾选 1 个内容类目</h2><p>在左侧勾选类目后即可横向对比多所院校。</p></div>';
-    let h = `<div class="fqreq-mx-wrap"><div class="fqreq-mx" style="grid-template-columns: 206px repeat(${cats.length}, minmax(260px, 1fr))">`;
+    let h = `<div class="fqreq-mx-wrap"><div class="fqreq-mx" style="grid-template-columns: minmax(140px, 190px) repeat(${cats.length}, minmax(240px, 1fr))">`;
     h += `<div class="fqreq-mx-h fqreq-mx-s">院校<i>School</i></div>` + cats.map(c => `<div class="fqreq-mx-h" style="color:${fqReqCatVar(c.id)}">${a(c.zh)}<i>${a(fqReqCatShortEn(c))}</i></div>`).join("");
     for (const x of items) {
       if (mode === "diy" && !x.open) {
@@ -872,11 +907,11 @@
         const used = (ent.unlockedSchoolIds || []).length;
         const canUnlock = !ent.readOnly && !ent.allSchools && used < ent.schoolQuota;
         const upHint = typeof diyNextQuotaHint === "function" ? diyNextQuotaHint(ent) : { tier: "starter_599", btn: "升级解锁" };
-        h += `<div class="fqreq-mx-s"><div class="fqreq-mx-s-in">${fqSchoolLogo(x.s, 28, "locked")}<div><b>${a(x.s.abbr)}</b><span class="zh-sub">${a(x.s.zh)}</span><div><span class="fqreq-st locked">未解锁</span></div></div></div></div>`;
+        h += `<div class="fqreq-mx-s"><div class="fqreq-mx-s-in">${fqSchoolLogo(x.s, 28, "locked")}<div><b>${a(x.s.abbr)}</b><span class="zh-sub">${a(x.s.zh)}</span><div><span class="fqreq-st ${x.st}">${FQREQ_ST_LABEL[x.st] || x.st}</span> <span class="fqreq-st locked">未解锁</span></div></div></div></div>`;
         h += `<div class="fqreq-mx-c fqreq-mx-locked" style="grid-column: span ${cats.length}">
           <div class="row between" style="gap:10px;flex-wrap:wrap;align-items:center">
             <span class="small muted">未解锁该校官方要求（已隐藏具体条款以保护授权内容）</span>
-            ${canUnlock ? `<button type="button" class="btn sm primary" data-act="diy-unlock-school" data-school="${a(x.s.id)}">解锁本校（剩 ${ent.schoolQuota - used} 所）</button>` : `<button type="button" class="btn sm primary" data-act="diy-paywall" data-key="library_quota" data-tier="${a(upHint.tier)}" data-ref="${a(x.s.id)}">${a(upHint.btn)}</button>`}
+            ${canUnlock ? `<button type="button" class="fqreq-btn sm pri" data-act="diy-unlock-school" data-school="${a(x.s.id)}">解锁本校（剩 ${ent.schoolQuota - used} 所）</button>` : `<button type="button" class="fqreq-btn sm pri" data-act="diy-paywall" data-key="library_quota" data-tier="${a(upHint.tier)}" data-ref="${a(x.s.id)}">${a(upHint.btn)}</button>`}
           </div>
         </div>`;
         continue;
@@ -888,7 +923,7 @@
       }
       for (const c of cats) {
         const rs = x.recs.filter(r => r.cat === c.id);
-        h += `<div class="fqreq-mx-c">${rs.length ? rs.map(r => `<div class="blk">${r.prog ? `<div class="pg">${a(r.prog)}</div>` : ""}${r.stages && r.stages.length ? fqReqRoundsMini(r, q) : `<div class="fqreq-tx">${fqReqRich(pick(r), q)}</div>`}</div>`).join("") : '<span class="na">—</span>'}</div>`;
+        h += `<div class="fqreq-mx-c">${rs.length ? rs.map(r => `<div class="blk">${r.prog ? `<div class="pg">${a(r.prog)}</div>` : ""}${fqReqMatrixCellHTML(r, q)}</div>`).join("") : '<span class="na">—</span>'}</div>`;
       }
     }
     return h + "</div></div>";
@@ -921,6 +956,7 @@
       built = isLoading ? { items: [], recsAll: [] } : fqReqBuildView(mode, account),
       v = built.items,
       recsAll = built.recsAll,
+      sumSchools = isLoading ? [] : fqReqSumSchools(mode, account),
       openItems = v.filter(x => x.open),
       lockedCount = v.length - openItems.length,
       nOffer = openItems.filter(x => x.st === "offer").length,
@@ -928,17 +964,30 @@
       nRec = openItems.reduce((acc, x) => acc + x.recs.length, 0),
       nSel = perms.canExport ? openItems.reduce((acc, x) => acc + x.recs.filter(r => !fqReqState.desel.has(r.id)).length, 0) : 0;
 
-    const head = `<div class="fqreq-mh"><div class="fqreq-mh-t"><div class="fqreq-mh-k">ENTRY REQUIREMENTS · 申请要求查询</div>
-      <h1>${a(co.zh)}<span class="sep">/</span>${a(lv.zh)}<span class="sep">/</span>${a(mj.zh)}</h1>
-      <div class="en-sub">${a(co.en)} · ${a(lv.en)} · ${a(mj.en)}</div>
-      ${!isLoading ? `<div class="fqreq-mh-stats">
+    const diyActBtns = mode === "diy" && account && typeof diyEnt === "function"
+      ? (() => {
+        const ent = diyEnt(account), upHint = typeof diyNextQuotaHint === "function" ? diyNextQuotaHint(ent) : null;
+        return `<button type="button" class="fqreq-btn sm" data-act="diy-share-card">生成选校分享卡</button>${!ent.allSchools && upHint ? `<button type="button" class="fqreq-btn sm pri" data-act="diy-paywall" data-key="library_quota" data-tier="${a(upHint.tier)}">${a(upHint.btn)}</button>` : ""}`;
+      })()
+      : "";
+
+    const statsHtml = isLoading ? "" : (ui.view === "sum"
+      ? `<div class="fqreq-mh-stats"><span><b>${sumSchools.length}</b> 所院校纳入汇总</span><span>雅思分数线与申请截止日期总览</span></div>`
+      : `<div class="fqreq-mh-stats">
         <span><b>${nOffer}</b> 所开设</span>
         ${nRel ? `<span><b>${nRel}</b> 所相近方向</span>` : ""}
         ${lockedCount ? `<span><b>${lockedCount}</b> 所待解锁</span>` : ""}
         <span><b>${nRec}</b> 条要求</span>
         ${perms.canExport ? `<span>已选 <b>${nSel}</b> 条用于导出</span>` : ""}
-      </div>` : ""}</div>
+      </div>`);
+
+    const head = `<div class="fqreq-mh"><div class="fqreq-mh-t"><div class="fqreq-mh-k">ENTRY REQUIREMENTS · 申请要求查询</div>
+      <h1>${a(co.zh)}<span class="sep">/</span>${a(lv.zh)}<span class="sep">/</span>${a(mj.zh)}</h1>
+      <div class="en-sub">${a(co.en)} · ${a(lv.en)} · ${a(mj.en)}</div>
+      ${statsHtml}</div>
       <div class="fqreq-mh-act">
+        <button type="button" class="fqreq-btn sm fqreq-only-m" data-fqreq="open-rail">${FQREQ_ICON.menu}筛选</button>
+        <button type="button" class="fqreq-btn sm fqreq-only-d" data-fqreq="toggle-rail-desktop">${FQREQ_ICON.menu}${fqReqState.railCollapsed ? "展开筛选" : "收起筛选"}</button>
         <div class="fqreq-seg mini" role="group" aria-label="显示语言">
           <button type="button" data-fqreq="lang" data-val="both" aria-pressed="${ui.lang === "both"}">中英</button>
           <button type="button" data-fqreq="lang" data-val="zh" aria-pressed="${ui.lang === "zh"}">中文</button>
@@ -950,7 +999,8 @@
           <button type="button" data-fqreq="view" data-val="sum" aria-pressed="${ui.view === "sum"}">雅思·截止汇总</button>
         </div>
         ${ui.view === "list" ? `<label class="fqreq-tog fqreq-hide-m"><input type="checkbox" data-fqreq="exp-all" ${ui.expandAll ? "checked" : ""}> 全部展开</label>` : ""}
-        ${perms.canExport ? `<button type="button" class="fqreq-btn pri" data-fqreq="open-export" ${!isLoading && (nSel || (ui.view === "sum" && fqReqSumSchools(mode, account).length)) ? "" : "disabled"}>${FQREQ_ICON.dl}导出给学生</button>` : ""}
+        ${diyActBtns}
+        ${perms.canExport ? `<button type="button" class="fqreq-btn sm pri" data-fqreq="open-export" ${!isLoading && (nSel || (ui.view === "sum" && sumSchools.length)) ? "" : "disabled"}>${FQREQ_ICON.dl}导出给学生</button>` : ""}
       </div></div>`;
 
     let body = "";
@@ -963,7 +1013,7 @@
         ? '<div class="fqreq-empty"><h2>暂无已申请院校</h2><p>当顾问为你添加目标院校后，这里会自动展示你已申请院校的官方曲目、语言与截止要求。</p></div>'
         : `<div class="fqreq-empty"><h2>院校库暂无数据</h2><p>${perms.canEdit ? "点击右上角「数据管理」导入院校库 JSON 或新增院校。" : "请联系申请主管维护院校要求库。"}</p></div>`;
     } else if (ui.view === "sum") {
-      const sc = fqReqSumSchools(mode, account);
+      const sc = sumSchools;
       const lockedInCountry = mode === "diy" ? allSchools.filter(s => s.country === ui.country && !ui.schoolsOff.includes(s.id) && !fqReqIsSchoolOpen(mode, account, s)).length : 0;
       if (!sc.length) {
         body = `<div class="fqreq-empty"><h2>没有可汇总的${mode === "diy" ? "已解锁" : ""}院校</h2><p>${mode === "diy" && lockedInCountry ? `当前国家还有 ${lockedInCountry} 所名校尚未解锁，切回「列表」解锁后即可查看其雅思与截止日汇总。` : "当前专业与级别下没有开设或相近方向的院校。"}</p></div>`;
@@ -1004,6 +1054,7 @@
     }
     if (schoolId) {
       fqReqState.focusedSchoolId = schoolId;
+      fqReqState.pendingScrollSchoolId = schoolId;
       const target = allSchools.find(s => s.id === schoolId);
       if (target) {
         if (target.country) fqReqState.ui.country = target.country;
@@ -1014,14 +1065,9 @@
           fqReqState.ui.showNone = true;
         }
       }
-      if (typeof document !== "undefined") {
-        setTimeout(() => {
-          const el = document.querySelector(`#fqreqRoot .fqreq-sch[data-sid="${CSS.escape(schoolId)}"]`);
-          if (el && typeof el.scrollIntoView === "function") el.scrollIntoView({ behavior: "smooth", block: "start" });
-        }, 60);
-      }
     } else {
       fqReqState.focusedSchoolId = "";
+      fqReqState.pendingScrollSchoolId = "";
     }
     if (allSchools.length && !allSchools.some(s => s.country === fqReqState.ui.country)) {
       fqReqState.ui.country = allSchools[0].country || "UK";
@@ -1038,8 +1084,7 @@
     const perms = fqReqPerms(mode);
     if (!perms.canEdit) fqReqState.edit = false;
     fqReqLoadData(mode, account, fqReqState.ui.country);
-    return `<div class="fqreq-root${fqReqState.railOpen ? " rail-open" : ""}" id="fqreqRoot" data-mode="${a(mode)}">
-      ${fqReqRenderTop(mode, account, perms)}
+    return `<div class="fqreq-root${fqReqState.railOpen ? " rail-open" : ""}${fqReqState.railCollapsed ? " rail-collapsed" : ""}" id="fqreqRoot" data-mode="${a(mode)}">
       <div class="fqreq-scrim" data-fqreq="close-rail"></div>
       <div class="fqreq-shell">
         ${fqReqRenderRail(mode, account)}
@@ -1058,20 +1103,36 @@
     const keepSearchFocus = active && active.id === "fqreqSearchInput";
     const selStart = keepSearchFocus ? active.selectionStart : null;
     const selEnd = keepSearchFocus ? active.selectionEnd : null;
+    const prevRailScroll = root.querySelector(".fqreq-rail")?.scrollTop || 0;
     const mode = fqReqState.mode, account = fqReqState.account, perms = fqReqPerms(mode);
     if (!perms.canEdit) fqReqState.edit = false;
     root.classList.toggle("rail-open", !!fqReqState.railOpen);
+    root.classList.toggle("rail-collapsed", !!fqReqState.railCollapsed);
+    const topStatusEl = document.getElementById("fqreqTopStatus");
+    if (topStatusEl) topStatusEl.innerHTML = fqReqTopbarStatusHTML(mode, account);
+    const topActEl = document.getElementById("fqreqTopActions");
+    if (topActEl) topActEl.innerHTML = fqReqTopbarActionsHTML(mode);
+    fqReqSyncTopOffset();
     const dlg = document.getElementById("fqreqDlgRoot");
     const dlgHtml = dlg ? dlg.innerHTML : "";
-    const topEl = root.querySelector(".fqreq-top"), shellEl = root.querySelector(".fqreq-shell");
-    if (topEl) topEl.outerHTML = fqReqRenderTop(mode, account, perms);
+    const shellEl = root.querySelector(".fqreq-shell");
     if (shellEl) shellEl.innerHTML = fqReqRenderRail(mode, account) + fqReqRenderMain(mode, account, perms);
+    const nextRail = root.querySelector(".fqreq-rail");
+    if (nextRail && prevRailScroll) nextRail.scrollTop = prevRailScroll;
     if (dlg && dlgHtml && !dlg.innerHTML) dlg.innerHTML = dlgHtml;
     if (keepSearchFocus) {
       const inp = document.getElementById("fqreqSearchInput");
       if (inp) {
         inp.focus();
         if (selStart != null) try { inp.setSelectionRange(selStart, selEnd); } catch (err) {}
+      }
+    }
+    if (fqReqState.pendingScrollSchoolId) {
+      const sid = fqReqState.pendingScrollSchoolId;
+      const targetEl = root.querySelector(`.fqreq-sch[data-sid="${typeof CSS !== "undefined" && CSS.escape ? CSS.escape(sid) : sid.replace(/"/g, '\\"')}"]`);
+      if (targetEl) {
+        fqReqState.pendingScrollSchoolId = "";
+        if (typeof targetEl.scrollIntoView === "function") targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
       }
     }
   }
@@ -1086,12 +1147,16 @@
     }
     root.innerHTML = `<div class="fqreq-dlg-bg"${keep ? ' data-keep="1"' : ""}><div class="fqreq-dlg${narrow ? " narrow" : ""}" role="dialog" aria-modal="true" aria-label="${a(title)}"><div class="fqreq-dlg-h"><h2>${a(title)}${en ? `<i>${a(en)}</i>` : ""}</h2><div class="grow"></div><button type="button" class="fqreq-ib" data-fqreq-close aria-label="关闭">${FQREQ_ICON.x}</button></div><div class="fqreq-dlg-b">${body}</div>${foot ? `<div class="fqreq-dlg-f">${foot}</div>` : ""}</div></div>`;
     const bg = root.firstChild;
+    let downOnBg = false;
+    bg.addEventListener("mousedown", ev => { downOnBg = ev.target === bg; });
     bg.addEventListener("click", ev => {
-      if (ev.target.closest("[data-fqreq-close]") || (ev.target === bg && !keep)) fqReqCloseDlg();
+      if (ev.target.closest("[data-fqreq-close]") || (ev.target === bg && downOnBg && !keep)) fqReqCloseDlg();
+      downOnBg = false;
     });
     return bg.querySelector(".fqreq-dlg");
   }
   function fqReqCloseDlg() {
+    if (typeof document === "undefined") return;
     const root = document.getElementById("fqreqDlgRoot");
     if (root) root.innerHTML = "";
   }
@@ -1288,36 +1353,43 @@
       } catch (err) {
         btn.disabled = false;
         btn.textContent = "保存";
-        Ae(err.status === 404 ? "后端保存接口尚未部署（待 Issue #128 合并）" : (err.message || "保存失败"), { error: !0 });
+        Ae(err.status === 404 ? "保存服务暂不可用，请刷新后重试" : (err.message || "保存失败"), { error: !0 });
       }
     });
 
-    const delBtn = dlg.querySelector("#fqreqRecDel");
-    if (delBtn) {
-      delBtn.addEventListener("click", () => {
-        const wrap = dlg.querySelector("#fqreqRecDelWrap");
-        wrap.innerHTML = '<span class="fqreq-confirm">确定删除这条要求？<button class="fqreq-btn sm danger" type="button" id="fqreqRecDelYes">确认删除</button><button class="fqreq-btn sm" type="button" id="fqreqRecDelNo">取消</button></span>';
-        wrap.querySelector("#fqreqRecDelNo").addEventListener("click", () => { fqReqCloseDlg(); fqReqOpenRecEditor(rec); });
-        wrap.querySelector("#fqreqRecDelYes").addEventListener("click", async () => {
-          try {
-            if (t) {
-              const res = await ge.call("DELETE", `/reqdb/school/${encodeURIComponent(rec.school)}/records/${encodeURIComponent(rec.id)}`);
-              if (res.head) fqReqMergeHead("staff", res.head);
-              if (Array.isArray(res.records)) {
-                st.reqdb.records = (st.reqdb.records || []).filter(x => x.school !== rec.school).concat(res.records);
+    const delWrap = dlg.querySelector("#fqreqRecDelWrap");
+    if (delWrap) {
+      const bindRecDel = () => {
+        const delBtn = delWrap.querySelector("#fqreqRecDel");
+        if (!delBtn) return;
+        delBtn.addEventListener("click", () => {
+          delWrap.innerHTML = '<span class="fqreq-confirm">确定删除这条要求？<button class="fqreq-btn sm danger" type="button" id="fqreqRecDelYes">确认删除</button><button class="fqreq-btn sm" type="button" id="fqreqRecDelNo">取消</button></span>';
+          delWrap.querySelector("#fqreqRecDelNo").addEventListener("click", () => {
+            delWrap.innerHTML = '<button class="fqreq-btn danger" type="button" id="fqreqRecDel">删除这条要求</button>';
+            bindRecDel();
+          });
+          delWrap.querySelector("#fqreqRecDelYes").addEventListener("click", async () => {
+            try {
+              if (t) {
+                const res = await ge.call("DELETE", `/reqdb/school/${encodeURIComponent(rec.school)}/records/${encodeURIComponent(rec.id)}`);
+                if (res.head) fqReqMergeHead("staff", res.head);
+                if (Array.isArray(res.records)) {
+                  st.reqdb.records = (st.reqdb.records || []).filter(x => x.school !== rec.school).concat(res.records);
+                }
+              } else {
+                st.reqdb.records = (st.reqdb.records || []).filter(x => x.id !== rec.id);
               }
-            } else {
-              st.reqdb.records = (st.reqdb.records || []).filter(x => x.id !== rec.id);
+              fqReqInvalidateCache();
+              await fqReqLoadData("staff", null, fqReqState.ui.country, { force: true });
+              fqReqCloseDlg();
+              Ae("✓ 要求条目已删除", { ok: !0 });
+            } catch (err) {
+              Ae(err.status === 404 ? "删除服务暂不可用，请刷新后重试" : (err.message || "删除失败"), { error: !0 });
             }
-            fqReqInvalidateCache();
-            await fqReqLoadData("staff", null, fqReqState.ui.country, { force: true });
-            fqReqCloseDlg();
-            Ae("✓ 要求条目已删除", { ok: !0 });
-          } catch (err) {
-            Ae(err.status === 404 ? "后端删除接口尚未部署（待 Issue #128 合并）" : (err.message || "删除失败"), { error: !0 });
-          }
+          });
         });
-      });
+      };
+      bindRecDel();
     }
   }
 
@@ -1479,34 +1551,41 @@
       } catch (err) {
         btn.disabled = false;
         btn.textContent = "保存";
-        Ae(err.status === 404 ? "后端保存接口尚未部署（待 Issue #128 合并）" : (err.message || "保存失败"), { error: !0 });
+        Ae(err.status === 404 ? "保存服务暂不可用，请刷新后重试" : (err.message || "保存失败"), { error: !0 });
       }
     });
 
-    const delBtn = dlg.querySelector("#fqreqSchDel");
-    if (delBtn) {
-      delBtn.addEventListener("click", () => {
-        const wrap = dlg.querySelector("#fqreqSchDelWrap");
-        wrap.innerHTML = `<span class="fqreq-confirm">确认删除 ${a(sch.abbr)} 及其全部要求？<button class="fqreq-btn sm danger" type="button" id="fqreqSchDelYes">确认删除</button><button class="fqreq-btn sm" type="button" id="fqreqSchDelNo">取消</button></span>`;
-        wrap.querySelector("#fqreqSchDelNo").addEventListener("click", () => { fqReqCloseDlg(); fqReqOpenSchoolEditor(sch); });
-        wrap.querySelector("#fqreqSchDelYes").addEventListener("click", async () => {
-          try {
-            if (t) {
-              const res = await ge.call("DELETE", `/reqdb/school/${encodeURIComponent(sch.id)}`);
-              if (res.head) fqReqMergeHead("staff", res.head);
-            } else {
-              st.reqdb.schools = (st.reqdb.schools || []).filter(x => x.id !== sch.id);
-              st.reqdb.records = (st.reqdb.records || []).filter(x => x.school !== sch.id);
+    const delWrap = dlg.querySelector("#fqreqSchDelWrap");
+    if (delWrap) {
+      const bindSchDel = () => {
+        const delBtn = delWrap.querySelector("#fqreqSchDel");
+        if (!delBtn) return;
+        delBtn.addEventListener("click", () => {
+          delWrap.innerHTML = `<span class="fqreq-confirm">确认删除 ${a(sch.abbr)} 及其全部要求？<button class="fqreq-btn sm danger" type="button" id="fqreqSchDelYes">确认删除</button><button class="fqreq-btn sm" type="button" id="fqreqSchDelNo">取消</button></span>`;
+          delWrap.querySelector("#fqreqSchDelNo").addEventListener("click", () => {
+            delWrap.innerHTML = '<button class="fqreq-btn danger" type="button" id="fqreqSchDel">删除院校</button>';
+            bindSchDel();
+          });
+          delWrap.querySelector("#fqreqSchDelYes").addEventListener("click", async () => {
+            try {
+              if (t) {
+                const res = await ge.call("DELETE", `/reqdb/school/${encodeURIComponent(sch.id)}`);
+                if (res.head) fqReqMergeHead("staff", res.head);
+              } else {
+                st.reqdb.schools = (st.reqdb.schools || []).filter(x => x.id !== sch.id);
+                st.reqdb.records = (st.reqdb.records || []).filter(x => x.school !== sch.id);
+              }
+              fqReqInvalidateCache();
+              await fqReqLoadData("staff", null, fqReqState.ui.country, { force: true });
+              fqReqCloseDlg();
+              Ae("✓ 院校已删除", { ok: !0 });
+            } catch (err) {
+              Ae(err.status === 404 ? "删除服务暂不可用，请刷新后重试" : (err.message || "删除失败"), { error: !0 });
             }
-            fqReqInvalidateCache();
-            await fqReqLoadData("staff", null, fqReqState.ui.country, { force: true });
-            fqReqCloseDlg();
-            Ae("✓ 院校已删除", { ok: !0 });
-          } catch (err) {
-            Ae(err.status === 404 ? "后端删除接口尚未部署（待 Issue #128 合并）" : (err.message || "删除失败"), { error: !0 });
-          }
+          });
         });
-      });
+      };
+      bindSchDel();
     }
   }
 
@@ -1780,7 +1859,7 @@
         <div class="fqreq-prog-bar" id="fqreqImpBar" style="margin-top:10px;display:none"><i></i></div>
         <div class="fqreq-hint" id="fqreqImpMsg" style="margin-top:6px">${a(noticeMsg)}</div>
         <h3 style="font-size:14px;margin:20px 0 8px">院校列表（${allSchools.length}）</h3>
-        <div class="fqreq-slist">${fqReqSortSchools(allSchools).map(s => `<div class="fqreq-si no-cb" style="grid-template-columns:24px 1fr auto auto">
+        <div class="fqreq-slist">${fqReqSortSchools(allSchools).map(s => `<div class="fqreq-si no-cb fqreq-data-sch-row">
           ${fqSchoolLogo(s, 24)}
           <span class="sn"><b>${a(s.abbr)}</b><span>${a(s.zh)} · ${a(fqReqCountryById(s.country).zh)}</span></span>
           <button type="button" class="fqreq-btn sm" data-act="reqdb-school-edit" data-id="${a(s.id)}">Logo·Portal</button>
@@ -1788,7 +1867,7 @@
         </div>`).join("")}</div>
         <h3 style="font-size:14px;margin:20px 0 8px">国家列表</h3>
         <div class="fqreq-chips">${tax.countries.map(c => `<span class="fqreq-chip">${a(c.zh)} <small>${a(c.id)}</small></span>`).join("")}</div>
-        <div class="fqreq-form" style="grid-template-columns:90px 1fr 1fr auto;margin-top:10px;align-items:end">
+        <div class="fqreq-form fqreq-country-add-row">
           <label class="fqreq-fld"><span>代码</span><input id="fqreqCId" placeholder="FR"></label>
           <label class="fqreq-fld"><span>中文</span><input id="fqreqCZh" placeholder="法国"></label>
           <label class="fqreq-fld"><span>英文</span><input id="fqreqCEn" placeholder="France"></label>
@@ -1840,7 +1919,7 @@
         fqReqRepaint();
         fqReqOpenDataDlg();
       } catch (err) {
-        Ae(err.status === 404 ? "后端分类接口尚未部署（待 Issue #128 合并）" : (err.message || "添加失败"), { error: !0 });
+        Ae(err.status === 404 ? "分类保存服务暂不可用，请刷新后重试" : (err.message || "添加失败"), { error: !0 });
       }
     });
   }
@@ -1915,7 +1994,7 @@
   }
 
   function fqReqExpModel() {
-    const built = fqReqBuildView("staff", null), out = [];
+    const built = fqReqBuildView("staff", null, { forceShowNone: !!fqReqState.exp.inclNone }), out = [];
     for (const x of built.items) {
       const recs = x.recs.filter(r => !fqReqState.desel.has(r.id));
       if (fqReqIsOut(x.st)) {
@@ -2023,6 +2102,7 @@
   function fqReqOpenExportDlg() {
     if (!fqReqPerms(fqReqState.mode).canExport) return Ae("仅主管与顾问支持导出学生方案包", { error: !0 });
     fqReqState.exp.notes = false;
+    if (!fqReqState.exp.advisor && typeof ae === "function") fqReqState.exp.advisor = ae()?.name || "";
     const exp = fqReqState.exp, b = fqReqState.brand;
     const { model, recsAll } = fqReqExpModel();
     const nR = model.reduce((acc, x) => acc + x.recs.length, 0);
@@ -2036,11 +2116,11 @@
         <label class="fqreq-fld"><span>学生姓名<small>可选</small></span><input name="student" value="${a(exp.student)}" placeholder="如：王同学"></label>
         <label class="fqreq-fld"><span>标题<small>留空自动生成</small></span><input name="title" value="${a(exp.title)}" placeholder="${a(fqReqExpMeta().title)}"></label>
         <label class="fqreq-fld"><span>目标入学</span><input name="target" value="${a(exp.target)}"></label>
-        <label class="fqreq-fld"><span>顾问<small>可选</small></span><input name="advisor" value="${a(exp.advisor || (typeof ae === "function" ? ae()?.name || "" : ""))}"></label>
+        <label class="fqreq-fld"><span>顾问<small>可选</small></span><input name="advisor" value="${a(exp.advisor)}"></label>
         <label class="fqreq-fld"><span>语言</span>${sel("lang", exp.lang, [["both", "中英对照"], ["zh", "仅中文"], ["en", "仅英文 English only"]])}</label>
         <label class="fqreq-tog"><input type="checkbox" name="src" ${exp.src ? "checked" : ""}> 附来源链接与核实日期</label>
         <label class="fqreq-tog"><input type="checkbox" name="notes" ${exp.notes ? "checked" : ""}> 包含顾问备注</label>
-        <label class="fqreq-tog"><input type="checkbox" name="inclNone" ${exp.inclNone ? "checked" : ""}> 列出未开设 / 待收录该方向的院校${fqReqState.ui.showNone ? "" : "（需先在左侧开启显示）"}</label>
+        <label class="fqreq-tog"><input type="checkbox" name="inclNone" ${exp.inclNone ? "checked" : ""}> 列出未开设 / 待收录该方向的院校</label>
         <div class="fqreq-exp-grp"><span>表格末尾附加</span>
           <label class="fqreq-tog"><input type="checkbox" name="ieltsTbl" ${exp.ieltsTbl ? "checked" : ""}> 各校雅思要求汇总表</label>
           <label class="fqreq-tog"><input type="checkbox" name="dlTbl" ${exp.dlTbl ? "checked" : ""}> 申请截止日期表</label></div>
@@ -2053,7 +2133,7 @@
         </div></details>
         <div class="fqreq-prog-bar" id="fqreqExpBar" style="display:none"><i></i></div><div class="fqreq-hint" id="fqreqExpMsg"></div>
       </form><div class="fqreq-exp-prev" id="fqreqExpPrev" aria-label="预览"></div></div>`,
-      foot: `<span class="fqreq-hint">共 ${model.length || nS} 所院校、${nR} 条</span><div class="grow"></div><button type="button" class="fqreq-btn" id="fqreqXXlsx">${FQREQ_ICON.dl}Excel 表格</button><button type="button" class="fqreq-btn" id="fqreqXPdf">${FQREQ_ICON.dl}PDF</button><button type="button" class="fqreq-btn pri" id="fqreqXPng">${FQREQ_ICON.dl}长图 PNG</button>`
+      foot: `<span class="fqreq-hint" id="fqreqExpFootCnt">共 ${model.length || nS} 所院校、${nR} 条</span><div class="grow"></div><button type="button" class="fqreq-btn" id="fqreqXXlsx">${FQREQ_ICON.dl}Excel 表格</button><button type="button" class="fqreq-btn" id="fqreqXPdf">${FQREQ_ICON.dl}PDF</button><button type="button" class="fqreq-btn pri" id="fqreqXPng">${FQREQ_ICON.dl}长图 PNG</button>`
     });
     const form = dlg.querySelector("#fqreqExpForm");
     const renderPreview = () => {
@@ -2062,6 +2142,8 @@
       const built = fqReqExpModel(), M = fqReqExpMeta(), sm = fqReqExpSum(built.model, built.recsAll);
       const cntR = built.model.reduce((acc, x) => acc + x.recs.length, 0);
       const tbl = sm ? [fqReqState.exp.ieltsTbl && "雅思要求汇总表", fqReqState.exp.dlTbl && "申请截止日期表"].filter(Boolean) : [];
+      const footCnt = dlg.querySelector("#fqreqExpFootCnt");
+      if (footCnt) footCnt.textContent = `共 ${built.model.length || (sm ? sm.dl.length : 0)} 所院校、${cntR} 条`;
       dlg.querySelector("#fqreqExpSum").innerHTML = built.model.length
         ? `将导出 <b>${built.model.length}</b> 所院校、<b>${cntR}</b> 条要求（${fqReqTax().cats.filter(c => fqReqState.ui.cats.includes(c.id)).map(c => a(c.zh)).join("、")}）${tbl.length ? `，末尾附 <b>${tbl.join("</b>、<b>")}</b>（${sm.dl.length} 所院校）。` : "。"}条目可在列表中逐条勾选。`
         : tbl.length
@@ -2071,7 +2153,7 @@
       ["#fqreqXXlsx", "#fqreqXPdf", "#fqreqXPng"].forEach(q => { const btn = dlg.querySelector(q); if (btn) btn.disabled = off; });
       box.innerHTML = `<div class="pv-wrap"><div class="pv">${fqReqLongSheetHTML(built.model, M, sm, built.recsAll)}</div></div>`;
       const wrap = box.firstChild, pv = wrap.firstChild;
-      const sc = Math.min(1, Math.max(0.35, (box.clientWidth - 28) / 900));
+      const sc = Math.min(1, Math.max(0.25, (box.clientWidth - 28) / 900));
       pv.style.width = "900px";
       pv.style.transform = `scale(${sc})`;
       wrap.style.width = Math.floor(900 * sc) + "px";
@@ -2492,11 +2574,16 @@
       const ui = fqReqState.ui, mode = fqReqState.mode, account = fqReqState.account;
       switch (act) {
         case "open-rail":
+          document.body.classList.remove("nav-open");
           fqReqState.railOpen = true;
           fqReqRepaint();
           return;
         case "close-rail":
           fqReqState.railOpen = false;
+          fqReqRepaint();
+          return;
+        case "toggle-rail-desktop":
+          fqReqState.railCollapsed = !fqReqState.railCollapsed;
           fqReqRepaint();
           return;
         case "reload":
@@ -2518,13 +2605,16 @@
           return;
         case "major":
           ui.major = val;
-          if (window.innerWidth <= 960) fqReqState.railOpen = false;
+          if (window.innerWidth <= 1180) fqReqState.railOpen = false;
           fqReqSaveUI();
           fqReqRepaint();
           return;
         case "school-all": {
-          const all = fqReqAllSchools(mode).filter(s => s.country === ui.country).map(s => s.id);
-          ui.schoolsOff = ui.schoolsOff.length ? [] : all;
+          const inCountryIds = fqReqAllSchools(mode).filter(s => s.country === ui.country).map(s => s.id);
+          const anyOff = inCountryIds.some(sid => ui.schoolsOff.includes(sid));
+          ui.schoolsOff = anyOff
+            ? ui.schoolsOff.filter(sid => !inCountryIds.includes(sid))
+            : [...new Set(ui.schoolsOff.concat(inCountryIds))];
           fqReqSaveUI();
           fqReqRepaint();
           return;
@@ -2650,6 +2740,8 @@
     document.addEventListener("keydown", ev => {
       const root = document.getElementById("fqreqRoot");
       if (!root) return;
+      const mainModalOpen = !!document.getElementById("modal")?.innerHTML;
+      if (mainModalOpen) return;
       if (ev.key === "Escape") {
         const dlg = document.getElementById("fqreqDlgRoot");
         if (dlg && dlg.firstChild) fqReqCloseDlg();

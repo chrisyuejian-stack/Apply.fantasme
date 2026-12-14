@@ -38,7 +38,10 @@
       if (typeof fqReqInvalidateCache === "function") fqReqInvalidateCache();
       se.login(t.dataset.id), location.hash = "#/home", Vs();
     },
-    "toggle-nav": () => document.body.classList.toggle("nav-open"),
+    "toggle-nav": () => {
+      if (typeof fqReqCloseRail === "function") fqReqCloseRail();
+      document.body.classList.toggle("nav-open");
+    },
     "close-nav": () => document.body.classList.remove("nav-open")
   };
   document.addEventListener("click", t => {
@@ -200,7 +203,7 @@
     const e = document.getElementById("intakeForm");
     e && (clearTimeout(Ns), Es(e.dataset.sid, {
       quiet: !0
-    })), "function" == typeof fqFeeCloseLightbox && fqFeeCloseLightbox(), Ce(), Vs(), window.scrollTo(0, 0), t && "1" !== document.body?.dataset?.diy && Date.now() - st.lastLoad > 2e4 && st.refresh();
+    })), "function" == typeof fqFeeCloseLightbox && fqFeeCloseLightbox(), "function" == typeof fqReqOnRouteLeave && fqReqOnRouteLeave(), Ce(), Vs(), window.scrollTo(0, 0), t && "1" !== document.body?.dataset?.diy && Date.now() - st.lastLoad > 2e4 && st.refresh();
   }), async function () {
     if (!t) return st.load(), se.restore(), void Vs();
     if ("1" === document.body?.dataset?.diy) return;
@@ -1957,6 +1960,7 @@
       }(s),
       c = (r.find(t => t[0] === o) || [])[2] || "工作台";
     d.innerHTML = `<div class="shell diy-workbench">
+    <div class="sidebar-backdrop" data-act="close-nav"></div>
     <aside class="sidebar">
       <div class="brand"><img src="${e}" alt="Fantasme"><div><div class="brand-title">枫琴申请工作站</div><div class="brand-en">Fantasme Music Apply</div></div></div>
       <nav class="nav">${r.map(([t, e, s, i]) => `<button class="nav-btn ${o === t ? "active" : ""}" data-act="go" data-href="#/${t}">${I(e)}${a(s)}${i ? `<span class="nav-count">${a(i)}</span>` : ""}</button>`).join("")}
@@ -1967,10 +1971,10 @@
       </div>
     </aside>
     <main class="main">
-      <header class="topbar"><div class="row" style="gap:10px;min-width:0"><button class="btn icon mobile-toggle" data-act="toggle-nav" aria-label="菜单">☰</button><div class="crumbs"><span class="cur">${a("app" === i.name ? "院校申请详情" : c)}</span></div></div>
-        <div class="top-actions">${!ro && "free" === ent.planEffective ? `<button class="btn sm" data-act="go" data-href="#/onboarding">首校5步向导</button>` : ""}<button class="btn sm" data-act="diy-ai-open">AI 留学助手</button><button class="diy-badge ${pm.cls}" style="border:0;cursor:pointer" data-act="go" data-href="#/membership">${a(pm.name)}</button></div></header>
+      <header class="topbar"><div class="row" style="gap:10px;min-width:0"><button class="btn icon mobile-toggle" data-act="toggle-nav" aria-label="菜单">☰</button><div class="crumbs"><span class="cur">${a("app" === i.name ? "院校申请详情" : c)}</span></div>${"library" === i.name && typeof fqReqTopbarStatusHTML === "function" ? `<span id="fqreqTopStatus">${fqReqTopbarStatusHTML("diy", s)}</span>` : ""}</div>
+        <div class="top-actions">${"library" !== i.name && !ro && "free" === ent.planEffective ? `<button class="btn sm" data-act="go" data-href="#/onboarding">首校5步向导</button>` : ""}<button class="btn sm" data-act="diy-ai-open">AI 留学助手</button><button class="diy-badge ${pm.cls}" style="border:0;cursor:pointer" data-act="go" data-href="#/membership">${a(pm.name)}</button></div></header>
       <div class="content"><div id="diyStatus" role="status" aria-live="polite"></div>${diyTopBanner(s, ent)}${n}</div>
-    </main></div>`, document.body.classList.remove("nav-open");
+    </main></div>`, document.body.classList.remove("nav-open"), "library" === i.name && typeof fqReqSyncTopOffset === "function" && fqReqSyncTopOffset();
   }
   function Ia(t) {
     const apps = ea.of("apps", t.id),
