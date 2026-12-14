@@ -1096,21 +1096,70 @@
       });
     },
     "reqdb-export"() {
-      if (t) return ge.call("GET", "/reqdb").then(t => _s("院校要求库_" + l() + ".json", JSON.stringify(t, null, 1))).catch(t => Ae(t.message, {
+      if (t) return ge.call("GET", "/reqdb").then(t => _s("院校要求库_" + l() + ".json", JSON.stringify(t))).catch(t => Ae(t.message, {
         error: !0
       }));
-      _s("院校要求库_" + l() + ".json", JSON.stringify(it(), null, 1));
+      _s("院校要求库_" + l() + ".json", JSON.stringify(it()));
     },
     "reqdb-import"() {
-      Ls(".json", e => {
-        const s = JSON.parse(e);
-        if (!s.schools || !s.records) throw new Error("文件格式不对：需要包含 schools 与 records");
-        if (t) return ge.call("PUT", "/reqdb", s).then(() => (ye.loaded.clear(), typeof fqReqInvalidateCache === "function" && fqReqInvalidateCache(), st.load())).then(() => {
-          Ae(`已导入 ${s.schools.length} 所学校、${s.records.length} 条要求`), Vs();
-        }).catch(t => Ae(t.message, {
-          error: !0
-        }));
-        st.setReqDB(s), typeof fqReqInvalidateCache === "function" && fqReqInvalidateCache(), Ae(`已导入 ${s.schools.length} 所学校、${s.records.length} 条要求`), Vs();
+      if (!rs(de(), "仅申请主管可导入院校要求库")) return;
+      Oe({
+        title: "批量导入院校要求库（自动分片）",
+        sub: "支持单选全量 JSON（最大 16 MB）或一次多选多个区域分片 JSON，自动按每批 ≤10 校 / ≤1.2 MB 安全写入 Cloudflare D1。",
+        submitLabel: "开始导入",
+        body: `<div class="stack" id="fqSettingsReqdbImp">
+          <div class="field"><label>选择 JSON 文件（支持多选）</label><input class="input" type="file" id="fqSettingsImpFiles" accept=".json,application/json" multiple></div>
+          <div class="field"><label>导入模式</label>
+            <label style="display:flex;align-items:center;gap:6px;margin-top:4px"><input type="radio" name="fqSettingsImpMode" value="merge" checked> <span><b>合并导入（推荐）</b>：按 ID 追加/更新院校与条目，保留线上已配 Logo 与网申 Portal</span></label>
+            <label style="display:flex;align-items:center;gap:6px;margin-top:6px"><input type="radio" name="fqSettingsImpMode" value="replace"> <span><b>安全两段式替换</b>：分批写入全部新校后，仅最后一批原子清理多余旧校（中途失败不清空线上库）</span></label>
+          </div>
+          <div id="fqSettingsImpProgWrap" style="display:none">
+            <div style="height:8px;border-radius:99px;background:#ECE7F2;overflow:hidden"><div id="fqSettingsImpBar" style="height:100%;width:0;background:var(--accent);transition:width .2s"></div></div>
+            <div class="tiny muted" id="fqSettingsImpMsg" style="margin-top:6px"></div>
+          </div>
+        </div>`,
+        onSubmit: async () => {
+          const inp = document.getElementById("fqSettingsImpFiles");
+          const files = Array.from(inp?.files || []);
+          if (!files.length) return void Ae("请先选择至少一个 JSON 文件", { error: !0 });
+          const bundles = [];
+          for (const f of files) {
+            try {
+              const parsed = JSON.parse(await f.text());
+              if (!parsed || !Array.isArray(parsed.schools) || !Array.isArray(parsed.records)) {
+                return void Ae(`${f.name} 格式不对：需要包含 schools 与 records 数组`, { error: !0 });
+              }
+              bundles.push(parsed);
+            } catch {
+              return void Ae(`${f.name} 不是有效的 JSON 文件`, { error: !0 });
+            }
+          }
+          const mode = document.querySelector('input[name="fqSettingsImpMode"]:checked')?.value || "merge";
+          const wrap = document.getElementById("fqSettingsImpProgWrap");
+          const bar = document.getElementById("fqSettingsImpBar");
+          const msg = document.getElementById("fqSettingsImpMsg");
+          if (wrap) wrap.style.display = "block";
+          try {
+            const res = await fqReqdbRunChunkedImport(bundles, mode, p => {
+              if (bar) bar.style.width = (p.pct || 0) + "%";
+              if (msg) msg.textContent = p.message || "";
+            });
+            if (t) {
+              ye.loaded.clear();
+              if (typeof fqReqInvalidateCache === "function") fqReqInvalidateCache();
+              await st.load();
+            } else {
+              if (typeof fqReqInvalidateCache === "function") fqReqInvalidateCache();
+            }
+            const headInfo = res.metrics?.headBytes ? ` · D1 索引 ${Math.round(res.metrics.headBytes / 1024)} KB / ${Math.round((res.metrics.headLimitBytes || 2097152) / 1024)} KB` : "";
+            Ae(`✓ 已分 ${res.batches} 批导入 ${res.counts?.schools ?? res.totalSchools} 所学校、${res.counts?.records ?? res.totalRecords} 条要求${headInfo}`, { ok: !0 });
+            Ne();
+            Vs();
+          } catch (err) {
+            if (msg) msg.textContent = err.message || "导入失败";
+            Ae(err.message || "导入失败", { error: !0 });
+          }
+        }
       });
     },
     "reqdb-reset"() {

@@ -441,3 +441,90 @@ test("export notes defaults to false without persisting to localStorage and bool
   assert.equal(note, "", "boolean notOffered flag must not render as 'true'");
 });
 
+test("fqReqdbRunChunkedImport auto-chunks by school count & 1.2MB budget, supports multi-file merge, safe replace pruneMissingExcept, progress & error recovery", async () => {
+  const studioSrc = read("src/client/app/parts/38-reqdb-studio.js");
+  const actionsSrc = read("src/client/app/parts/20-actions.js");
+  assert.ok(studioSrc.includes('id="fqreqImportFile" accept=".json,application/json" multiple'), "studio import input must support multiple files");
+  assert.ok(actionsSrc.includes("fqReqdbRunChunkedImport"), "settings/reqdb must share fqReqdbRunChunkedImport");
+  assert.ok(studioSrc.includes("fqreqDataExportCompact"), "Data Management modal must offer compact JSON export");
+  assert.ok(studioSrc.includes("D1 索引水位"), "Data Management modal must show D1 capacity watermark");
+
+  const makeSchool = (idx, recCount = 2, pad = 0) => ({
+    school: { id: `sch-${idx}`, country: "UK", abbr: `S${idx}`, zh: `院校${idx}`, en: `School ${idx}` },
+    records: Array.from({ length: recCount }, (_, r) => ({
+      id: `sch-${idx}-r-${r}`,
+      school: `sch-${idx}`,
+      country: "UK",
+      cat: "academic",
+      level: "UG",
+      majors: ["piano"],
+      zh: `要求内容 ${idx}-${r}` + (pad ? "x".repeat(pad) : ""),
+      en: `Req ${idx}-${r}`
+    }))
+  });
+
+  // 1. 25 schools -> 3 batches (10 + 10 + 5) in merge mode with progress callbacks
+  const sup = createStudioSandbox({ role: "supervisor", isServer: true });
+  const calls = [];
+  sup.sandbox.ge.call = async (method, ep, body) => {
+    calls.push({ method, ep, body });
+    return {
+      ok: true,
+      head: { taxonomy: body.data.taxonomy, schools: body.data.schools },
+      counts: { schools: body.data.schools.length, records: body.data.records.length },
+      metrics: { headBytes: 256000, headLimitBytes: 2097152, maxSchoolBytes: 64000 }
+    };
+  };
+  const items25 = Array.from({ length: 25 }, (_, i) => makeSchool(i + 1));
+  const bundle25 = {
+    format: "fantasme-reqdb",
+    version: 3,
+    taxonomy: sup.sandbox.st.reqdb.taxonomy,
+    schools: items25.map(x => x.school),
+    records: items25.flatMap(x => x.records)
+  };
+  const progEvents = [];
+  const mergeRes = await vm.runInContext("fqReqdbRunChunkedImport", sup.sandbox)([bundle25], "merge", p => progEvents.push(p));
+  assert.equal(mergeRes.batches, 3);
+  assert.equal(calls.length, 3);
+  assert.deepEqual(calls.map(c => c.body.data.schools.length), [10, 10, 5]);
+  assert.ok(calls.every(c => c.method === "POST" && c.ep === "/reqdb/import" && c.body.mode === "merge"));
+  assert.ok(calls.every(c => c.body.pruneMissingExcept === undefined), "merge mode must never send pruneMissingExcept");
+  assert.ok(progEvents.some(e => /正在导入第 2 \/ 3 批/.test(e.message)), "progress message should include batch index");
+  assert.equal(progEvents[progEvents.length - 1].pct, 100);
+
+  // 2. Multi-file replace mode -> ALL batches use merge + replaceSchoolRecords, ONLY final batch sends pruneMissingExcept with all IDs
+  calls.length = 0;
+  const shardA = { format: "fantasme-reqdb", taxonomy: sup.sandbox.st.reqdb.taxonomy, schools: items25.slice(0, 6).map(x => x.school), records: items25.slice(0, 6).flatMap(x => x.records) };
+  const shardB = { format: "fantasme-reqdb", taxonomy: sup.sandbox.st.reqdb.taxonomy, schools: items25.slice(6, 13).map(x => x.school), records: items25.slice(6, 13).flatMap(x => x.records) };
+  const repRes = await vm.runInContext("fqReqdbRunChunkedImport", sup.sandbox)([shardA, shardB], "replace");
+  assert.equal(repRes.batches, 2);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].body.mode, "merge");
+  assert.equal(calls[0].body.replaceSchoolRecords, true);
+  assert.equal(calls[0].body.pruneMissingExcept, undefined, "non-final batch must NOT prune");
+  assert.equal(calls[1].body.mode, "merge");
+  assert.equal(calls[1].body.replaceSchoolRecords, true);
+  assert.deepEqual(Array.from(calls[1].body.pruneMissingExcept), items25.slice(0, 13).map(x => x.school.id), "final batch must send full incoming ID whitelist");
+
+  // 3. Volume-based chunking (<= 1.2 MB): 3 heavy schools (~500 KB each) split into >= 2 batches even though count < 10
+  calls.length = 0;
+  const heavy3 = Array.from({ length: 3 }, (_, i) => makeSchool(100 + i, 5, 100000));
+  const heavyBundle = { format: "fantasme-reqdb", taxonomy: sup.sandbox.st.reqdb.taxonomy, schools: heavy3.map(x => x.school), records: heavy3.flatMap(x => x.records) };
+  const heavyRes = await vm.runInContext("fqReqdbRunChunkedImport", sup.sandbox)([heavyBundle], "merge");
+  assert.ok(heavyRes.batches >= 2, `expected >=2 batches for 1.5MB payload, got ${heavyRes.batches}`);
+
+  // 4. Mid-flight failure on batch 2 preserves completed progress info and reassures live DB untouched
+  let attempt = 0;
+  sup.sandbox.ge.call = async (method, ep, body) => {
+    attempt++;
+    if (attempt === 2) throw new Error("网络波动");
+    return { ok: true, head: { taxonomy: body.data.taxonomy, schools: body.data.schools }, counts: { schools: body.data.schools.length, records: body.data.records.length } };
+  };
+  await assert.rejects(
+    () => vm.runInContext("fqReqdbRunChunkedImport", sup.sandbox)([bundle25], "replace"),
+    err => err.completedBatches === 1 && err.doneSchools === 10 && /第 2 \/ 3 批导入失败/.test(err.message) && /线上库未被清空/.test(err.message)
+  );
+});
+
+
