@@ -1105,17 +1105,18 @@
       Ls(".json", e => {
         const s = JSON.parse(e);
         if (!s.schools || !s.records) throw new Error("文件格式不对：需要包含 schools 与 records");
-        if (t) return ge.call("PUT", "/reqdb", s).then(() => (ye.loaded.clear(), st.load())).then(() => {
+        if (t) return ge.call("PUT", "/reqdb", s).then(() => (ye.loaded.clear(), typeof fqReqInvalidateCache === "function" && fqReqInvalidateCache(), st.load())).then(() => {
           Ae(`已导入 ${s.schools.length} 所学校、${s.records.length} 条要求`), Vs();
         }).catch(t => Ae(t.message, {
           error: !0
         }));
-        st.setReqDB(s), Ae(`已导入 ${s.schools.length} 所学校、${s.records.length} 条要求`), Vs();
+        st.setReqDB(s), typeof fqReqInvalidateCache === "function" && fqReqInvalidateCache(), Ae(`已导入 ${s.schools.length} 所学校、${s.records.length} 条要求`), Vs();
       });
     },
     "reqdb-reset"() {
       De("恢复系统内置院校库？", () => {
         st.reqdb = null;
+        if (typeof fqReqInvalidateCache === "function") fqReqInvalidateCache();
         try {
           localStorage.removeItem(et + "reqdb");
         } catch (t) {}
@@ -1131,6 +1132,7 @@
     },
     "reqdb-school-edit"(e) {
       if (!rs(de(), "仅申请主管可编辑院校库 Logo 与网申入口")) return;
+      if (typeof fqReqCloseDlg === "function") fqReqCloseDlg();
       const s = dt(e.dataset.id);
       if (!s) return void Ae("找不到该院校", {
         error: !0
@@ -1232,7 +1234,7 @@
             try {
               const t = await ge.call("PATCH", "/reqdb/school/" + encodeURIComponent(s.id), c),
                 e = t.school || Object.assign({}, liveSch, c);
-              fqUpdateLocalReqdbSchool(s.id, e), Ae(`✓ 已保存「${s.zh || s.en}」Logo 与 ${r.length} 个网申入口`, {
+              fqUpdateLocalReqdbSchool(s.id, e), typeof fqReqInvalidateCache === "function" && fqReqInvalidateCache(), Ae(`✓ 已保存「${s.zh || s.en}」Logo 与 ${r.length} 个网申入口`, {
                 ok: !0
               }), Vs();
             } catch (t) {
@@ -1241,7 +1243,7 @@
             }
           } else {
             const t = Object.assign({}, liveSch, c);
-            fqUpdateLocalReqdbSchool(s.id, t), st.setReqDB(it()), Ae(`✓ 已保存「${s.zh || s.en}」本地配置（${r.length} 个入口）`, {
+            fqUpdateLocalReqdbSchool(s.id, t), st.setReqDB(it()), typeof fqReqInvalidateCache === "function" && fqReqInvalidateCache(), Ae(`✓ 已保存「${s.zh || s.en}」本地配置（${r.length} 个入口）`, {
               ok: !0
             }), Vs();
           }
@@ -2389,14 +2391,15 @@
         sentFeeCnt = st.where("feeBills", b => b.studentId === t.studentId && b.status === "sent").length;
       return [
         ["home", "home", "我的申请", o],
+        ["library", "book", "院校要求库"],
         ["intake", "user", "基础信息", ["not_started", "draft"].includes(intakeSt) ? {n: "!", hot: !0} : null],
         ["fees", "folder", "付款", sentFeeCnt ? {n: sentFeeCnt, hot: !0} : null]
       ];
     }
-    if ("writer" === t.role) return [["home", "home", "工作台"], ["docs", "file", "我的文书", o], ["tasks", "checksq", "我的任务", n], ["students", "users", "相关学生"]];
+    if ("writer" === t.role) return [["home", "home", "工作台"], ["docs", "file", "我的文书", o], ["tasks", "checksq", "我的任务", n], ["students", "users", "相关学生"], ["library", "book", "院校要求库"]];
     const l = [["home", "home", "工作台"], ["students", "users", "supervisor" === t.role ? "学生" : "我的学生", {
       n: ce.students().filter(t => "active" === t.status).length
-    }], ["tasks", "checksq", "supervisor" === t.role ? "任务" : "我的任务", n], ["docs", "file", "文书协作", o], ["files", "folder", "文件库"]];
+    }], ["tasks", "checksq", "supervisor" === t.role ? "任务" : "我的任务", n], ["docs", "file", "文书协作", o], ["files", "folder", "文件库"], ["library", "book", "院校要求库"]];
     const claimedCnt = st.all("feeBills").filter(b => b.status === "claimed").length;
     l.push(["fees", "folder", "收款", claimedCnt ? {n: claimedCnt, hot: !0} : null]);
     return "supervisor" === t.role && l.push(["settings", "settings", "系统设置"]), l;
@@ -2681,10 +2684,13 @@
                   label: t.p
                 }))),
                 r = n?.lang;
-              return d ? `<form class="panel-body stack" id="reqForm" data-id="${t.id}">\n    ${n ? `<div class="notice ok">${I("check")}<div><strong>已于 ${p(n.at)} 由 ${a($t(n.by))} 核对确认</strong>如院校更新要求，可调整勾选后重新确认。确认后会先列出“将要补充的任务”供你逐条勾选，已有的不会重复，跳过的会被记住。</div></div>` : `<div class="notice">${I("alert")}<div><strong>请核对院校要求</strong>勾选适用于本申请的要求、选定语言要求档位，并核实截止日期。确认后先预览模板任务，由你勾选需要的再生成。</div></div>`}\n    ${fqPortalCardsHtml(d, t.level)}\n    <div class="card"><div class="row between"><b class="small" style="color:var(--accent)">院校信息</b>${S(d.web) ? `<a class="btn sm" href="${a(S(d.web))}" target="_blank" rel="noopener noreferrer">院校官网 ${I("external")}</a>` : ""}</div>\n      <div class="kv-grid mt8"><div class="kv"><div class="k">申请系统</div><div class="v">${a(d.system || "—")}</div></div><div class="kv"><div class="k">中国考点</div><div class="v">${a(d.china || "—")}</div></div><div class="kv"><div class="k">院校库核实日期</div><div class="v">${a(d.verified || "—")} · ${a(d.cycle || "")}</div></div></div></div>\n    <div class="card"><b class="small" style="color:var(--accent)">截止日期（院校库）</b>\n      <div class="stack tight mt8">${i.map(s => `<div class="row"><b class="${h(s.d)}">${s.d ? p(s.d) : "未公布"}</b><span class="small muted">${a(s.p || "通用截止")}</span>${e && s.d ? St(t).map(e => `<button type="button" class="btn sm" data-act="deadline-adopt" data-id="${t.id}" data-part="${e.id}" data-date="${s.d}">采用到「${a(e.label)} · ${a(It(e.sub))}」</button>`).join("") : ""}</div>`).join("") || '<span class="small muted2">院校库未提供</span>'}\n      <div class="tiny muted2">当前：${St(t).map(t => `${a(t.label)} ${t.deadline?.date ? p(t.deadline.date) + (t.deadline.verified ? "（已核实）" : "（待核实）") : "未设定"}`).join("；") || "尚未设置提交项"}</div></div></div>\n    ${l.length ? `<div class="card"><b class="small" style="color:var(--accent)">语言要求档位</b><div class="tiny muted2">同一学校不同项目要求不同，请选择本申请适用的一档；系统据此与学生成绩比对。</div>\n      <div class="stack tight mt8">${l.map((t, s) => `<label class="row small"><input type="radio" name="lang" value="${s}" ${(r ? r.label === t.label : 0 === s) ? "checked" : ""} ${e ? "" : "disabled"}> <b>${a(t.label)}</b> IELTS ${a(t.o)}，单项 ${a(t.m)}</label>`).join("")}</div>\n      ${(() => {
+              return d ? `<form class="panel-body stack" id="reqForm" data-id="${t.id}">\n    ${n ? `<div class="notice ok">${I("check")}<div><strong>已于 ${p(n.at)} 由 ${a($t(n.by))} 核对确认</strong>如院校更新要求，可调整勾选后重新确认。确认后会先列出“将要补充的任务”供你逐条勾选，已有的不会重复，跳过的会被记住。</div></div>` : `<div class="notice">${I("alert")}<div><strong>请核对院校要求</strong>勾选适用于本申请的要求、选定语言要求档位，并核实截止日期。确认后先预览模板任务，由你勾选需要的再生成。</div></div>`}\n    ${fqPortalCardsHtml(d, t.level)}\n    <div class="card"><div class="row between" style="gap:8px;flex-wrap:wrap"><b class="small" style="color:var(--accent)">院校信息</b><div class="row" style="gap:6px;flex-wrap:wrap"><button type="button" class="btn sm" data-act="go" data-href="#/library/${a(d.id)}">${I("book")} 在院校要求库查看完整视图 →</button>${S(d.web) ? `<a class="btn sm" href="${a(S(d.web))}" target="_blank" rel="noopener noreferrer">院校官网 ${I("external")}</a>` : ""}</div></div>\n      <div class="kv-grid mt8"><div class="kv"><div class="k">申请系统</div><div class="v">${a(d.system || "—")}</div></div><div class="kv"><div class="k">中国考点</div><div class="v">${a(d.china || "—")}</div></div><div class="kv"><div class="k">院校库核实日期</div><div class="v">${a(d.verified || "—")} · ${a(d.cycle || "")}</div></div></div></div>\n    <div class="card"><b class="small" style="color:var(--accent)">截止日期（院校库）</b>\n      <div class="stack tight mt8">${i.map(s => `<div class="row"><b class="${h(s.d)}">${s.d ? p(s.d) : "未公布"}</b><span class="small muted">${a(s.p || "通用截止")}</span>${e && s.d ? St(t).map(e => `<button type="button" class="btn sm" data-act="deadline-adopt" data-id="${t.id}" data-part="${e.id}" data-date="${s.d}">采用到「${a(e.label)} · ${a(It(e.sub))}」</button>`).join("") : ""}</div>`).join("") || '<span class="small muted2">院校库未提供</span>'}\n      <div class="tiny muted2">当前：${St(t).map(t => `${a(t.label)} ${t.deadline?.date ? p(t.deadline.date) + (t.deadline.verified ? "（已核实）" : "（待核实）") : "未设定"}`).join("；") || "尚未设置提交项"}</div></div></div>\n    ${l.length ? `<div class="card"><b class="small" style="color:var(--accent)">语言要求档位</b><div class="tiny muted2">同一学校不同项目要求不同，请选择本申请适用的一档；系统据此与学生成绩比对。</div>\n      <div class="stack tight mt8">${l.map((t, s) => `<label class="row small"><input type="radio" name="lang" value="${s}" ${(r ? r.label === t.label : 0 === s) ? "checked" : ""} ${e ? "" : "disabled"}> <b>${a(t.label)}</b> IELTS ${a(t.o)}，单项 ${a(t.m)}</label>`).join("")}</div>\n      ${(() => {
                 const e = Mt(t, r || l[0]);
                 return `<div class="gap ${"ok" === e.status ? "ok" : "gap" === e.status ? "err" : "warn"}">${n ? "" : "预览："}${a(e.text)}</div>`;
-              })()}</div>` : ""}\n    <div class="stack tight"><b class="small" style="color:var(--accent)">要求记录（${s.length}）</b>${s.map(t => `<div class="req ${o.has(t.id) ? "" : "off"}"><div class="req-head">${e ? `<input type="checkbox" name="ids" value="${a(t.id)}" ${o.has(t.id) ? "checked" : ""}>` : ""}<div style="flex:1;min-width:0">\n      <div class="row"><span class="pill info plain">${a(lt(t.cat))}</span><b class="small">${a(t.prog || "")}</b><span class="tiny muted2">核实于 ${a(t.verified || "—")}</span></div>\n      ${t.zh ? y(t.zh) : ""}\n      ${(t.stages || []).map(t => `<div class="stage-box"><b>${a(t.t || rt(t.k))}</b>${y(t.zh)}</div>`).join("")}\n      ${(t.src || []).length ? `<div class="row mt8">${t.src.filter(e => S(e)).map((e, s) => `<a class="btn sm" href="${a(S(e))}" target="_blank" rel="noopener">官方来源${t.src.length > 1 ? " " + (s + 1) : ""} ${I("external")}</a>`).join("")}</div>` : ""}\n    </div></div></div>`).join("") || Me("院校库没有匹配的记录", "请检查学位层次与专业是否填写正确。")}</div>\n    ${e ? `<div class="row"><button type="button" class="btn primary" data-act="req-confirm" data-id="${t.id}">${I("check")} ${n ? "重新确认，并预览可补充的任务" : "确认要求，并预览准备任务"}</button><span class="tiny muted2">语言档位：${l.length ? "按上方选择" : "无结构化数据"}</span></div>` : ""}\n    <input type="hidden" id="langOpts" value="${a(JSON.stringify(l))}">\n  </form>` : `<div class="panel-body stack">\n    <div class="notice info">${I("book")}<div><strong>院校库中没有这所学校</strong>请在“概览”中设置提交项（可多个）、各自的截止日期与考试轮次，核对学校官网要求后点击下方确认。</div></div>\n    ${n ? `<div class="notice ok">${I("check")}<div><strong>已于 ${p(n.at)} 由 ${a($t(n.by))} 确认</strong>可随时按模板补充缺少的任务。</div></div>` : ""}\n    ${e ? `<div class="row"><button type="button" class="btn primary" data-act="req-confirm" data-id="${t.id}">${I("check")} ${n ? "按模板补充任务" : "确认已核对官网要求，并按模板规划任务"}</button></div>` : ""}\n    <input type="hidden" id="langOpts" value="[]"><form id="reqForm"></form></div>`;
+              })()}</div>` : ""}\n    <div class="stack tight"><b class="small" style="color:var(--accent)">要求记录（${s.length}）</b>${s.map(t => {
+                const enParts = [t.en, ...(t.stages || []).map(x => x.en ? `**${x.ten || x.t || rt(x.k)}**\n${x.en}` : "")].filter(Boolean);
+                return `<div class="req ${o.has(t.id) ? "" : "off"}"><div class="req-head">${e ? `<input type="checkbox" name="ids" value="${a(t.id)}" ${o.has(t.id) ? "checked" : ""}>` : ""}<div style="flex:1;min-width:0">\n      <div class="row"><span class="pill info plain">${a(lt(t.cat))}</span><b class="small">${a(t.prog || "")}</b><span class="tiny muted2">核实于 ${a(t.verified || "—")}</span></div>\n      ${t.zh ? y(t.zh) : ""}\n      ${(t.stages || []).map(t => `<div class="stage-box"><b>${a(t.t || rt(t.k))}</b>${y(t.zh)}</div>`).join("")}\n      ${enParts.length ? `<details class="mt8"><summary class="tiny" style="cursor:pointer;color:var(--accent)">${"original" === t.enType ? "展开官网英文原文" : "展开英文摘要"}</summary><div class="small muted mt4" style="padding:8px 10px;background:var(--bg);border-radius:8px;border:1px solid var(--line)">${y(enParts.join("\n\n"))}</div></details>` : ""}\n      ${re() && t.note ? `<div class="small mt8" style="background:#FFF7E3;color:#7A5A12;padding:6px 10px;border-radius:7px"><b>顾问备注：</b>${a(t.note)}</div>` : ""}\n      ${(t.src || []).length ? `<div class="row mt8">${t.src.filter(e => S(e)).map((e, s) => `<a class="btn sm" href="${a(S(e))}" target="_blank" rel="noopener noreferrer">官方来源${t.src.length > 1 ? " " + (s + 1) : ""} ${I("external")}</a>`).join("")}</div>` : ""}\n    </div></div></div>`;
+              }).join("") || Me("院校库没有匹配的记录", "请检查学位层次与专业是否填写正确。")}</div>\n    ${e ? `<div class="row"><button type="button" class="btn primary" data-act="req-confirm" data-id="${t.id}">${I("check")} ${n ? "重新确认，并预览可补充的任务" : "确认要求，并预览准备任务"}</button><span class="tiny muted2">语言档位：${l.length ? "按上方选择" : "无结构化数据"}</span></div>` : ""}\n    <input type="hidden" id="langOpts" value="${a(JSON.stringify(l))}">\n  </form>` : `<div class="panel-body stack">\n    <div class="notice info">${I("book")}<div><strong>院校库中没有这所学校</strong>请在“概览”中设置提交项（可多个）、各自的截止日期与考试轮次，核对学校官网要求后点击下方确认。</div></div>\n    ${n ? `<div class="notice ok">${I("check")}<div><strong>已于 ${p(n.at)} 由 ${a($t(n.by))} 确认</strong>可随时按模板补充缺少的任务。</div></div>` : ""}\n    ${e ? `<div class="row"><button type="button" class="btn primary" data-act="req-confirm" data-id="${t.id}">${I("check")} ${n ? "按模板补充任务" : "确认已核对官网要求，并按模板规划任务"}</button></div>` : ""}\n    <input type="hidden" id="langOpts" value="[]"><form id="reqForm"></form></div>`;
             }(s, d) : "audition" === e ? function (t, e) {
               const s = bt.roundsOf(t.id),
                 i = bt.repOf(t.studentId).filter(e => (e.applicationIds || []).includes(t.id)),
@@ -2940,6 +2946,12 @@
             return `<div class="row no-print" style="justify-content:space-between;margin-bottom:14px"><button class="btn" data-act="go" data-href="#/student/${t}">${I("back")} 返回学生</button><button class="btn primary" data-act="print">${I("download")} 打印 / 存为 PDF</button></div>\n  <div class="report">\n    <div class="row between"><div><div style="font:italic 15px var(--display);color:var(--focus)">Fantasme · Admissions</div><h1>${a(e.name)} · 申请进度报告</h1><div class="small muted">${a(e.englishName || "")} · ${a(e.season)} · ${"PG" === e.level ? "研究生" : "本科"} · ${a(ot(e.majorId))}</div></div><div class="small muted" style="text-align:right">生成日期 ${p(l())}<br>负责顾问 ${a($t(e.advisorId))}</div></div>\n    <h3>各院校申请进度</h3>\n    <table><thead><tr><th>院校 / 项目</th><th>当前阶段</th><th>申请提交</th><th>考试 / 录像</th><th>录取结果</th></tr></thead><tbody>${s.map(t => `<tr><td><b>${a(ft(t))}</b> ${a(t.program || "")}<div class="td-sub">${a(gt(t))}</div></td><td>${a(Dt(t).label)}</td><td class="small">${St(t).map(t => a(It(t.sub)) + "：" + (jt(t) ? "已提交" + (t.sub.submittedAt ? " " + p(t.sub.submittedAt) : "") : a(X(_, t.sub?.status || "not_started")))).join("<br>") || "—"}</td><td class="small">${bt.roundsOf(t.id).map(t => a(X(L, t.kind)) + "：" + a(X(M(t.kind), t.status)) + (t.date ? " " + p(t.date) : "")).join("<br>") || "—"}</td><td>${a(X(B, t.outcome?.type || "pending"))}${t.outcome?.conditions ? '<div class="td-sub">' + a(t.outcome.conditions) + "</div>" : ""}</td></tr>`).join("")}</tbody></table>\n    <h3>接下来的关键日期</h3>\n    ${d.length ? `<table><thead><tr><th>日期</th><th>院校</th><th>事项</th></tr></thead><tbody>${d.map(t => `<tr><td>${p(t.date)}</td><td>${a(ft(t.app))}</td><td>${a(t.label)}</td></tr>`).join("")}</tbody></table>` : '<p class="small muted">暂无</p>'}\n    <h3>文书进度</h3>\n    <table><thead><tr><th>文书</th><th>用于</th><th>状态</th></tr></thead><tbody>${i.map(t => `<tr><td>${a(t.title)}</td><td class="small">${a(Ut(t))}</td><td>${zt(t) ? "已定稿并提交" : a(X(U, t.status))}</td></tr>`).join("") || '<tr><td colspan="3" class="muted">暂无</td></tr>'}</tbody></table>\n    <p class="tiny muted2" style="margin-top:22px">日期以院校官方通知为准。本报告不含内部备注与账号信息。</p>\n  </div>`;
           }(i.a);
           break;
+        case "library":
+          d = fqReqdbStudioPage({
+            mode: le() ? "student" : "staff",
+            schoolId: i.a || ""
+          });
+          break;
         case "preview":
           d = !le() && ce.seeStudent(i.a) ? ls(i.a) : Qe("无法预览。");
           break;
@@ -2957,7 +2969,7 @@
       const e = [],
         s = (t, e) => `<button data-act="go" data-href="${t}">${a(e)}</button>`,
         i = I("arrow").replace("ui-icon", 'ui-icon" style="width:11px;height:11px;opacity:.5');
-      if (le() && !["home", "intake", "fees", "doc"].includes(t.name)) {
+      if (le() && !["home", "library", "intake", "fees", "doc"].includes(t.name)) {
         e.push('<span class="cur">我的申请</span>');
         return e.join(i);
       }

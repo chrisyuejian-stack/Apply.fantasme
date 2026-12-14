@@ -9,6 +9,7 @@
     },
     print: () => window.print(),
     logout: () => {
+      if (typeof fqReqInvalidateCache === "function") fqReqInvalidateCache();
       t ? st.flush().finally(() => ge.call("POST", "/logout").finally(() => {
         location.href = "/login";
       })) : (se.logout(), location.hash = "#/home", Vs());
@@ -34,6 +35,7 @@
       }));
     },
     "login-as": t => {
+      if (typeof fqReqInvalidateCache === "function") fqReqInvalidateCache();
       se.login(t.dataset.id), location.hash = "#/home", Vs();
     },
     "toggle-nav": () => document.body.classList.toggle("nav-open"),
@@ -65,7 +67,7 @@
     const e = t.target,
       s = e.dataset.act;
     if (s) try {
-      if ("switch-user" === s) return se.login(e.value), Ae("已切换为 " + ae().name + "（" + A[ae().role].label + "）"), void Rs("#/home");
+      if ("switch-user" === s) return typeof fqReqInvalidateCache === "function" && fqReqInvalidateCache(), se.login(e.value), Ae("已切换为 " + ae().name + "（" + A[ae().role].label + "）"), void Rs("#/home");
       if ("task-status" === s) {
         const t = st.get("tasks", e.dataset.id);
         return rs(t && ce.taskStatus(t)) ? void Ss(t, e.value) : Vs();
@@ -1401,41 +1403,7 @@
       </div>`;
   }
   function diyLibraryPage(t, e) {
-    const s = diyEnt(t),
-      qCfg = diyTierQuotas(),
-      upHint = diyNextQuotaHint(s),
-      i = ca(),
-      d = e ? i.find(t => t.id === e) : null;
-    if (d && ua.school(t, d.id)) {
-      if (diyNeedSchoolLoad(t, d.id)) return diyLoadSchool(d.id), `<div class="page-head"><div><h2>${a(d.en)}</h2></div></div><section class="panel"><div class="panel-body">${Me("正在读取该校官方招生要求…")}</div></section>`;
-      const e = pt({ schoolId: d.id, level: t.level, majorId: t.majorId }),
-        n = mt({ schoolId: d.id, level: t.level, majorId: t.majorId }),
-        o = diyWatermarks.get(d.id) || diyMaskPhone(t);
-      return `<div class="page-head"><div class="fq-sch-cell">${fqSchoolLogo(d, 44, "ok")}<div><h2>${a(d.en)}<em>${a(d.zh)}</em></h2><p>${a(d.country || "")}${d.city_zh ? " · " + a(d.city_zh) : ""} · ${a(d.system || "学校官网申请")} · 当前匹配：${a(wa(t.level))} / ${a(ot(t.majorId))}</p></div></div>
-        <div class="page-actions"><button class="btn" data-act="go" data-href="#/library">返回院校库</button>${S(d.web) ? `<a class="btn" href="${a(S(d.web))}" target="_blank" rel="noopener noreferrer">学校官网 ${I("external")}</a>` : ""}${!s.readOnly ? `<button class="btn primary" data-act="diy-app-new" data-school="${a(d.id)}">${I("plus")} 加入我的申请</button>` : ""}</div></div>
-        <section class="panel"><div class="panel-body stack">
-          <div class="row between" style="flex-wrap:wrap;gap:8px"><div class="small muted">教研核实：<b>${a(d.verified || "—")}</b> ${a(d.cycle || "")} · 面试与考点：<b>${a(d.china || "以学校官网通知为准")}</b></div><span class="diy-wm">专属查阅编号：${a(o)}</span></div>
-          ${fqPortalCardsHtml(d, t.level)}
-          ${n.length ? `<div class="card"><b class="small" style="color:var(--accent)">官方参考截止日期</b><div class="row mt8" style="gap:12px;flex-wrap:wrap">${n.map(t => `<span class="tag"><b>${t.d ? p(t.d) : "待官网公布"}</b> · ${a(t.p || "主申请")}</span>`).join("")}</div></div>` : ""}
-          <div class="diy-req stack tight">${e.length ? e.map(t => `<div class="req"><div><div class="row" style="gap:6px;flex-wrap:wrap"><span class="pill info plain">${a(lt(t.cat))}</span><b class="small">${a(t.prog || "")}</b><span class="tiny muted2">核实于 ${a(t.verified || "—")}</span></div>${t.zh ? y(t.zh) : ""}${(t.stages || []).map(t => `<div class="stage-box"><b>${a(t.t || rt(t.k))}</b>${y(t.zh)}</div>`).join("")}${diyClauseEnBox(t)}${(t.src || []).filter(t => S(t)).length ? `<div class="row mt8" style="gap:6px;flex-wrap:wrap">${t.src.filter(t => S(t)).map((e, s) => `<a class="btn sm" href="${a(S(e))}" target="_blank" rel="noopener">官网参考页面${t.src.length > 1 ? " " + (s + 1) : ""} ${I("external")}</a>`).join("")}</div>` : ""}</div></div>`).join("") : Me("暂无与你当前层次/专业完全一致的细分条目", "可在「我的资料」切换本科/研究生或专业方向后查看对应要求")}</div>
-        </div></section>`;
-    }
-    const n = ua.openSchools(t).length,
-      o = f(i.map(t => t.country).filter(Boolean)),
-      l = i.filter(t => (!diyLibFilter.country || t.country === diyLibFilter.country) && diyMatchSchoolQ(t, diyLibFilter.q)),
-      r = !s.readOnly && !s.allSchools && n < s.schoolQuota;
-    return `<div class="page-head"><div><h2>英美音乐名校要求库<em>Conservatory Library</em></h2><p>${s.allSchools ? `已开放全库 ${i.length} 所英美顶尖音乐院校（含中英文曲目要求与语言直录线）` : `当前档位自选解锁名额：已解锁 ${n} / ${s.schoolQuota} 所（解锁后永久可查；免费体验版 ${qCfg.free} 所 · 启航版 ${qCfg.starter} 所 · 联申进阶版 ${qCfg.pro} 所 · 尊享护航版全库不限）`}</p></div>
-      <div class="page-actions"><button class="btn" data-act="diy-share-card">${I("award")} 生成我的目标选校分享卡</button>${!s.allSchools ? `<button class="btn primary" data-act="diy-paywall" data-key="library_quota" data-tier="${a(upHint.tier)}">${a(upHint.btn)}</button>` : ""}</div></div>
-      ${fqGlobalPlatformsBarHtml({ title: "常用通用申请平台直达" })}
-      <section class="panel"><div class="filters"><select class="select" data-act="diy-lib-country"><option value="">全部国家 / 地区</option>${o.map(t => `<option value="${a(t)}" ${diyLibFilter.country === t ? "selected" : ""}>${a(t)}</option>`).join("")}</select><input class="input" placeholder="搜索校名或城市" value="${a(diyLibFilter.q)}" data-act="diy-lib-q"><span class="spacer"></span><span class="small muted2">共 ${l.length} 所</span></div>
-        <div class="panel-body">${l.map(e => {
-          const isOpen = ua.school(t, e.id),
-            lv = t.level || "PG",
-            offersMj = !Array.isArray(e.offers?.[lv]) || e.offers[lv].includes(t.majorId) || (e.related?.[lv] || []).includes(t.majorId),
-            pCnt = isOpen ? fqResolveSchoolPortals(e, lv).length : Number(e.portalCount) || 0;
-          return isOpen ? `<button class="diy-pick sel" data-act="go" data-href="#/library/${a(e.id)}">${fqSchoolLogo(e, 36, "ok")}<span style="flex:1"><b>${a(e.en)}</b><br><span class="tiny muted2">${a(e.zh)} · ${a(e.country || "")}${e.city_zh ? " " + a(e.city_zh) : ""}${e.system ? " · " + a(e.system) : ""}${pCnt ? ` · 含 ${pCnt} 个网申入口` : ""}</span></span><span class="pill ok">✓ 已解锁 · 查看要求与入口</span></button>` : `<button class="diy-pick locked" data-act="${r ? "diy-unlock-school" : "diy-paywall"}" ${r ? `data-school="${a(e.id)}"` : `data-key="library_quota" data-tier="${a(upHint.tier)}" data-ref="${a(e.id)}"`}>${fqSchoolLogo(e, 36, "locked")}<span style="flex:1"><b>${a(e.en)}</b>${offersMj ? "" : `<span class="tiny muted2">（本学位层次未设${a(ot(t.majorId))}直属方向）</span>`}<br><span class="tiny">${a(e.zh)} · ${a(e.country || "")}${e.city_zh ? " " + a(e.city_zh) : ""}${pCnt ? ` · 解锁可直达 ${pCnt} 个网申入口` : ""}</span></span>${r ? `<span class="pill info plain">解锁名额（剩 ${s.schoolQuota - n} 所）</span>` : `<span class="pill plain">${a(upHint.short)} ${Qs()}</span>`}</button>`;
-        }).join("") || Me("没有匹配的院校")}</div>
-      </section>`;
+    return fqReqdbStudioPage({ mode: "diy", account: t, schoolId: e || "" });
   }
   function diyAiPage(t) {
     const e = diyEnt(t),
