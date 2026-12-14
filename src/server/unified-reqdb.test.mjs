@@ -99,7 +99,8 @@ test('#128 merge/replace imports preserve configured assets/platforms, deduplica
  const merged=ok(await h.api('/reqdb/import',{mode:'merge',data}));assert.equal(merged.head.schools.length,15);const school=merged.head.schools.find(s=>s.id==='rcm');assert.equal(school.logo,'/school-logos/rcm.png');assert.equal(school.logoBg,'#abc');assert.equal(school.portals[0].url,'https://configured.test');assert.deepEqual(school.deadlines[0].k,['app','pre']);assert.deepEqual(school.pending,{PG:['piano']});assert.equal(school.updatedBy,'imported-school-author');assert.equal(merged.head.taxonomy.platforms.find(p=>p.id==='acceptd').url,'https://configured-platform.test');assert.deepEqual(JSON.parse(h.blob('rcm')).map(r=>r.id),['old-record','new-record']);assert.equal(JSON.parse(h.blob('rcm'))[1].updatedBy,'imported-record-author');
  const replaced=ok(await h.api('/reqdb/import',{mode:'replace',data}));assert.equal(replaced.counts.schools,1);assert.equal(replaced.counts.records,1);assert.equal(h.blob('ram'),undefined);
  const before=h.blob('rcm');assert.equal((await h.api('/reqdb/import',{mode:'merge',data:{...data,schools:[{...data.schools[0],portals:[{id:'bad',label:'x',url:'javascript:x'}]}]}})).status,400);assert.equal(h.blob('rcm'),before);
- assert.equal((await h.call('/api/reqdb/import',{cookie:h.sup,method:'POST',rawBody:' ',headers:{'Content-Length':String(4*1024*1024+1)}})).status,413);
+ assert.equal((await h.call('/api/reqdb/import',{cookie:h.sup,method:'POST',rawBody:' ',headers:{'Content-Length':String(16*1024*1024+1)}})).status,413);
+ assert.equal((await h.call('/api/reqdb/schools',{cookie:h.sup,method:'POST',rawBody:' ',headers:{'Content-Length':String(1*1024*1024+1)}})).status,413);
  }finally{h.db.close();}
 });
 
@@ -260,5 +261,123 @@ test('#133 P2 polish: merge rejects cross-school record ID collision (409) and l
  assert.equal(JSON.stringify(lockedRam).includes('SECRET NOT OFFERED EXPLANATION'),false);
  }finally{h.db.close();}
 });
+
+test('scalable import: 55-school dataset keeps every SQL bind param strictly < 1.8MB and skips untouched schools on merge',async()=>{
+ const h=await fixture();try{
+ const tax=h.head().taxonomy;
+ const pad='音乐表演与学术综合要求说明'.repeat(60); // ~2.1 KB UTF-8 per record -> ~70 KB/school, ~3.9 MB total across 55 schools
+ const allSchools=[],allRecords=[];
+ for(let i=1;i<=55;i++){
+  const sid='scale-'+String(i).padStart(2,'0');
+  allSchools.push({id:sid,order:i,country:'UK',abbr:'SC'+i,zh:'规模测试院校 '+i,en:'Scale Conservatory '+i,deadlines:[{lv:'UG',mj:['piano','violin'],d:'2026-10-01',k:['app','pre'],p:'UCAS 主截止'}]});
+  for(let r=1;r<=33;r++)allRecords.push({id:sid+'-rec-'+r,school:sid,country:'UK',cat:'academic',level:'UG',majors:['piano'],zh:pad+' #'+r,en:'Requirement '+r});
+ }
+ const enc=new TextEncoder();
+ let maxParamBytes=0,maxParamSql='';
+ const writtenSchoolKeys=[];
+ const origPrepare=h.db.prepare.bind(h.db);
+ h.db.prepare=sql=>{
+  const stmt=origPrepare(sql),origBind=stmt.bind.bind(stmt);
+  stmt.bind=(...args)=>{
+   for(const arg of args){
+    const bytes=typeof arg==='string'?enc.encode(arg).byteLength:(arg instanceof Uint8Array?arg.byteLength:0);
+    if(bytes>maxParamBytes){maxParamBytes=bytes;maxParamSql=sql.slice(0,60);}
+   }
+   if(sql.includes('INSERT INTO meta(key,value)')&&typeof args[0]==='string'&&args[0].startsWith('reqdb:school:'))writtenSchoolKeys.push(args[0]);
+   return origBind(...args);
+  };
+  return stmt;
+ };
+
+ // 1. Chunked merge import of 55 schools (6 batches of <=10 schools)
+ let lastRes;
+ for(let i=0;i<allSchools.length;i+=10){
+  const batchSchools=allSchools.slice(i,i+10);
+  const batchIds=new Set(batchSchools.map(s=>s.id));
+  const batchRecords=allRecords.filter(r=>batchIds.has(r.school));
+  lastRes=ok(await h.api('/reqdb/import',{mode:'merge',data:{format:'fantasme-reqdb',version:3,taxonomy:tax,schools:batchSchools,records:batchRecords}}));
+ }
+ assert.equal(lastRes.head._schoolRevs,undefined,'_schoolRevs must be stripped from staff response');
+ assert.ok(lastRes.metrics&&lastRes.metrics.headBytes>0&&lastRes.metrics.headLimitBytes===2*1024*1024&&lastRes.metrics.maxSchoolBytes>0);
+ assert.equal(h.head().schools.length,15+55);
+ assert.ok(maxParamBytes<1.8*1024*1024,`max SQL bind param (${maxParamBytes} B on ${maxParamSql}) exceeded 1.8 MB`);
+
+ // 2. Incremental merge touching ONLY 1 school must NOT rewrite the other 69 schools
+ writtenSchoolKeys.length=0;
+ const oneSchool=allSchools[0];
+ const oneRes=ok(await h.api('/reqdb/import',{mode:'merge',data:{format:'fantasme-reqdb',version:3,taxonomy:tax,schools:[oneSchool],records:[{id:'scale-01-rec-1',school:'scale-01',country:'UK',cat:'academic',level:'UG',majors:['piano'],zh:pad+' updated',en:'Updated'}]}}));
+ assert.deepEqual(writtenSchoolKeys,['reqdb:school:scale-01'],'untouched schools must not be rewritten on merge');
+ assert.ok(oneRes.metrics.headBytes<1.8*1024*1024);
+
+ // 3. Full replace of 55 schools + pruneMissingExcept also stays strictly < 1.8 MB per SQL param
+ const repRes=ok(await h.api('/reqdb/import',{mode:'replace',data:{format:'fantasme-reqdb',version:3,taxonomy:tax,schools:allSchools,records:allRecords}}));
+ assert.equal(repRes.counts.schools,55);
+ assert.equal(repRes.counts.records,55*33);
+ assert.ok(maxParamBytes<1.8*1024*1024,`max SQL bind param after replace (${maxParamBytes} B) exceeded 1.8 MB`);
+ }finally{h.db.close();}
+});
+
+test('scalable import: lossless deadlines deduplication merges mj arrays before 100-item cap',async()=>{
+ const h=await fixture();try{
+ const tax=h.head().taxonomy;
+ // 25 majors x 6 identical dates = 150 raw rows (>100 old limit), should compact losslessly into 6 rows
+ const majors=Array.from({length:25},(_,i)=>'major_'+i);
+ const rawDeadlines=[];
+ for(const mj of majors){
+  for(let d=1;d<=6;d++)rawDeadlines.push({lv:'UG',mj:[mj],d:`2026-10-0${d}`,k:['app','pre'],p:`轮次 ${d}`,pen:`Round ${d}`});
+ }
+ assert.equal(rawDeadlines.length,150);
+ const res=ok(await h.api('/reqdb/import',{mode:'merge',data:{format:'fantasme-reqdb',version:3,taxonomy:tax,schools:[{id:'rcm',abbr:'RCM',country:'UK',zh:'皇家音乐学院',deadlines:rawDeadlines}],records:[]}}));
+ const rcm=res.head.schools.find(s=>s.id==='rcm');
+ assert.equal(rcm.deadlines.length,6,'150 redundant per-major deadlines must compact to 6');
+ assert.equal(rcm.deadlines[0].mj.length,25,'all 25 majors must be preserved losslessly');
+ assert.deepEqual(rcm.deadlines[0].mj,majors);
+
+ // 101 genuinely distinct dates still fail validation with 400
+ const distinct101=Array.from({length:101},(_,i)=>({lv:'UG',mj:['piano'],d:'2026-10-01',k:'app',p:'Distinct '+i}));
+ assert.equal((await h.api('/reqdb/school/rcm',{deadlines:distinct101},'PATCH')).status,400);
+ }finally{h.db.close();}
+});
+
+test('scalable import: two-phase safe replace (pruneMissingExcept + replaceSchoolRecords), R2 cleanup, CAS 409 and 1.85MB row guard',async()=>{
+ const h=await fixture();try{
+ const tax=h.head().taxonomy;
+ // Upload a logo for ram so we verify orphan R2 cleanup on pruneMissingExcept
+ const png=Uint8Array.from([137,80,78,71,13,10,26,10]);
+ const up=ok(await h.call('/api/reqdb/school/ram/logo',{method:'POST',cookie:h.sup,rawBody:png,headers:{'Content-Type':'image/png','X-File-Name':'ram.png'}}));
+ h.setRecords('rcm',[record('rcm-old-obsolete','rcm')]);
+
+ // Batch 1: merge + replaceSchoolRecords for rcm (does NOT prune ram yet!)
+ const b1=ok(await h.api('/reqdb/import',{mode:'merge',replaceSchoolRecords:true,data:{format:'fantasme-reqdb',version:3,taxonomy:tax,schools:[{id:'rcm',abbr:'RCM',country:'UK',zh:'皇家音乐学院'}],records:[record('rcm-fresh','rcm')]}}));
+ assert.ok(b1.head.schools.some(s=>s.id==='ram'),'batch 1 must not delete ram prematurely');
+ assert.deepEqual(JSON.parse(h.blob('rcm')).map(r=>r.id),['rcm-fresh'],'replaceSchoolRecords replaces rcm records');
+
+ // Batch 2 (final): merge + pruneMissingExcept keeps only rcm & new-sch, prunes ram & cleans its R2 logo
+ const b2=ok(await h.api('/reqdb/import',{mode:'merge',replaceSchoolRecords:true,pruneMissingExcept:['rcm','new-sch'],data:{format:'fantasme-reqdb',version:3,taxonomy:tax,schools:[{id:'new-sch',abbr:'NS',country:'UK',zh:'新校'}],records:[record('ns-rec','new-sch')]}}));
+ assert.deepEqual(b2.head.schools.map(s=>s.id).sort(),['new-sch','rcm']);
+ assert.equal(h.blob('ram'),undefined,'pruned school blob must be deleted');
+ assert.ok(h.files.deleted.includes(up.logo.slice(16)),'pruned school orphan R2 logo must be cleaned');
+ assert.ok(h.head()._deletedSchoolIds.includes('ram'),'pruned seed school recorded in _deletedSchoolIds');
+
+ // pruneMissingExcept rejected with non-merge mode or invalid IDs
+ assert.equal((await h.api('/reqdb/import',{mode:'replace',pruneMissingExcept:['rcm'],data:{format:'fantasme-reqdb',taxonomy:tax,schools:[{id:'rcm',abbr:'RCM',country:'UK',zh:'RCM'}],records:[]}})).status,400);
+ assert.equal((await h.api('/reqdb/import',{mode:'merge',pruneMissingExcept:['bad id!'],data:{format:'fantasme-reqdb',taxonomy:tax,schools:[{id:'rcm',abbr:'RCM',country:'UK',zh:'RCM'}],records:[]}})).status,400);
+
+ // 1.85 MB single-school row guard returns 413 cleanly
+ const hugeRecs=Array.from({length:110},(_,i)=>({id:'huge-rec-'+i,school:'rcm',country:'UK',cat:'academic',level:'UG',majors:['piano'],zh:'A'.repeat(18500),en:''}));
+ assert.equal((await h.api('/reqdb/import',{mode:'merge',data:{format:'fantasme-reqdb',version:3,taxonomy:tax,schools:[{id:'rcm',abbr:'RCM',country:'UK',zh:'RCM'}],records:hugeRecs}})).status,413);
+
+ // Concurrent CAS conflict on import returns 409
+ const prepare=h.db.prepare.bind(h.db);let hits=0,release;const gate=new Promise(r=>release=r);
+ h.db.prepare=sql=>{const stmt=prepare(sql);if(sql==="SELECT value FROM meta WHERE key='reqdb:head'"){const first=stmt.first.bind(stmt);stmt.first=async(...a)=>{const row=await first(...a);if(++hits<=2){if(hits===2)release();await gate;}return row;};}return stmt;};
+ const [r1,r2]=await Promise.all([
+  h.api('/reqdb/import',{mode:'merge',data:{format:'fantasme-reqdb',version:3,taxonomy:tax,schools:[{id:'rcm',abbr:'RCM',country:'UK',zh:'RCM A'}],records:[]}}),
+  h.api('/reqdb/import',{mode:'merge',data:{format:'fantasme-reqdb',version:3,taxonomy:tax,schools:[{id:'rcm',abbr:'RCM',country:'UK',zh:'RCM B'}],records:[]}})
+ ]);
+ assert.deepEqual([r1.status,r2.status].sort(),[200,409]);
+ h.db.prepare=prepare;
+ }finally{h.db.close();}
+});
+
 
 

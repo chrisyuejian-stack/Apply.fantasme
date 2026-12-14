@@ -138,6 +138,7 @@
     lastRouteSchool: "",
     initializedForRole: "",
     busyExport: false,
+    lastMetrics: null,
     vendorPromises: {},
     ui: Object.assign({
       country: "UK",
@@ -353,6 +354,7 @@
         : `/reqdb/query?country=${encodeURIComponent(country)}`;
       const res = await ge.call("GET", path);
       if (res.head) fqReqMergeHead(mode, res.head, { country });
+      if (res.metrics && mode === "staff") fqReqState.lastMetrics = res.metrics;
       if (res.watermarks && mode === "diy" && typeof diyWatermarks !== "undefined") {
         for (const [sid, wm] of Object.entries(res.watermarks)) diyWatermarks.set(sid, wm);
       }
@@ -1044,7 +1046,7 @@
         ${fqReqRenderMain(mode, account, perms)}
       </div>
       <div id="fqreqDlgRoot"></div>
-      <input type="file" id="fqreqImportFile" accept=".json,application/json" hidden>
+      <input type="file" id="fqreqImportFile" accept=".json,application/json" multiple hidden>
     </div>`;
   }
 
@@ -1508,33 +1510,275 @@
     }
   }
 
-  function fqReqOpenDataDlg() {
+  const FQREQ_D1_LIMIT_BYTES = 2 * 1024 * 1024;
+  const FQREQ_CHUNK_MAX_SCHOOLS = 10;
+  const FQREQ_CHUNK_MAX_BYTES = Math.floor(1.2 * 1024 * 1024);
+
+  function fqReqUtf8Bytes(str) {
+    const text = String(str || "");
+    if (typeof TextEncoder !== "undefined") return new TextEncoder().encode(text).byteLength;
+    return unescape(encodeURIComponent(text)).length;
+  }
+
+  function fqReqEstimateHeadMetrics() {
+    if (fqReqState.lastMetrics && Number.isFinite(fqReqState.lastMetrics.headBytes)) {
+      return {
+        headBytes: fqReqState.lastMetrics.headBytes,
+        headLimitBytes: fqReqState.lastMetrics.headLimitBytes || FQREQ_D1_LIMIT_BYTES,
+        maxSchoolBytes: fqReqState.lastMetrics.maxSchoolBytes || 0,
+        estimated: false
+      };
+    }
+    const cur = st.reqdb || {};
+    const headOnly = {
+      format: cur.format || "fantasme-reqdb",
+      version: cur.version,
+      exportedAt: cur.exportedAt,
+      taxonomy: fqReqTax(),
+      schools: fqReqAllSchools("staff")
+    };
+    return {
+      headBytes: fqReqUtf8Bytes(JSON.stringify(headOnly)),
+      headLimitBytes: FQREQ_D1_LIMIT_BYTES,
+      maxSchoolBytes: 0,
+      estimated: true
+    };
+  }
+
+  function fqReqMergeBundleTaxonomies(bundles) {
+    const merged = {};
+    const listKeys = ["countries", "groups", "majors", "levels", "cats", "stages", "platforms"];
+    let maxVersion = 0;
+    for (const b of bundles) {
+      const tx = b && b.taxonomy && typeof b.taxonomy === "object" && !Array.isArray(b.taxonomy) ? b.taxonomy : null;
+      if (!tx) continue;
+      for (const [k, v] of Object.entries(tx)) {
+        if (listKeys.includes(k)) continue;
+        if (k === "version") {
+          const n = Number(v) || 0;
+          if (n > maxVersion) maxVersion = n;
+        } else {
+          merged[k] = v;
+        }
+      }
+      for (const key of listKeys) {
+        if (!Array.isArray(tx[key])) continue;
+        const map = new Map((merged[key] || []).map(row => [row.id, row]));
+        for (const row of tx[key]) {
+          if (!row || !row.id) continue;
+          map.set(row.id, Object.assign({}, map.get(row.id) || {}, row));
+        }
+        merged[key] = [...map.values()];
+      }
+    }
+    if (maxVersion) merged.version = maxVersion;
+    const baseTax = fqReqTax();
+    for (const key of ["countries", "groups", "majors", "levels", "cats", "stages"]) {
+      if (!Array.isArray(merged[key]) || !merged[key].length) merged[key] = baseTax[key];
+    }
+    if (!merged.version && baseTax.version) merged.version = baseTax.version;
+    return merged;
+  }
+
+  async function fqReqdbRunChunkedImport(bundles, mode = "merge", onProgress) {
+    const list = Array.isArray(bundles) ? bundles.filter(Boolean) : [bundles].filter(Boolean);
+    if (!list.length) throw new Error("未提供可导入的 JSON 数据");
+    const impMode = mode === "replace" ? "replace" : "merge";
+
+    let format = "fantasme-reqdb", version, exportedAt;
+    const schoolMap = new Map();
+    const recordMap = new Map();
+    for (const b of list) {
+      if (!b || !Array.isArray(b.schools) || !Array.isArray(b.records)) {
+        throw new Error("文件格式不对：需要包含 schools 与 records 数组");
+      }
+      if (b.format) format = b.format;
+      if (b.version !== undefined) version = b.version;
+      if (b.exportedAt !== undefined) exportedAt = b.exportedAt;
+      for (const s of b.schools) {
+        if (!s || !s.id) continue;
+        const prev = schoolMap.get(s.id);
+        const combined = Object.assign({}, prev || {}, s);
+        if (prev) {
+          for (const k of ["logo", "logoBg", "portals"]) {
+            if (Object.prototype.hasOwnProperty.call(prev, k) && (s[k] === undefined || s[k] === "" || (Array.isArray(s[k]) && !s[k].length))) {
+              combined[k] = prev[k];
+            }
+          }
+        }
+        schoolMap.set(s.id, combined);
+      }
+      for (const r of b.records) {
+        if (!r || !r.id) continue;
+        recordMap.set(r.id, Object.assign({}, recordMap.get(r.id) || {}, r));
+      }
+    }
+
+    const taxonomy = fqReqMergeBundleTaxonomies(list);
+    const allSchools = [...schoolMap.values()];
+    const allRecords = [...recordMap.values()];
+    const recsBySchool = new Map(allSchools.map(s => [s.id, []]));
+    for (const r of allRecords) {
+      if (!recsBySchool.has(r.school)) throw new Error(`要求条目 ${r.id} 所属院校 ${r.school || "（空）"} 不在导入院校列表中`);
+      recsBySchool.get(r.school).push(r);
+    }
+
+    const baseShell = { format, ...(version !== undefined ? { version } : {}), ...(exportedAt !== undefined ? { exportedAt } : {}), taxonomy };
+    const baseBytes = fqReqUtf8Bytes(JSON.stringify(baseShell)) + 512;
+    const chunks = [];
+    let curSchools = [], curRecords = [], curBytes = baseBytes;
+
+    for (const s of allSchools) {
+      const sRecs = recsBySchool.get(s.id) || [];
+      const itemBytes = fqReqUtf8Bytes(JSON.stringify(s)) + fqReqUtf8Bytes(JSON.stringify(sRecs)) + 64;
+      if (curSchools.length > 0 && (curSchools.length >= FQREQ_CHUNK_MAX_SCHOOLS || curBytes + itemBytes > FQREQ_CHUNK_MAX_BYTES)) {
+        chunks.push({ schools: curSchools, records: curRecords });
+        curSchools = [];
+        curRecords = [];
+        curBytes = baseBytes;
+      }
+      curSchools.push(s);
+      for (const r of sRecs) curRecords.push(r);
+      curBytes += itemBytes;
+    }
+    if (curSchools.length || !chunks.length) chunks.push({ schools: curSchools, records: curRecords });
+
+    const allIncomingSchoolIds = allSchools.map(s => s.id);
+    const totalBatches = chunks.length;
+    const totalSchools = allSchools.length;
+    const totalRecords = allRecords.length;
+    let doneSchools = 0;
+    let lastRes = null;
+
+    if (!t) {
+      if (typeof onProgress === "function") {
+        onProgress({ phase: "uploading", batch: 1, totalBatches: 1, doneSchools: 0, totalSchools, pct: 45, message: `正在导入本地预览库（${totalSchools} 校）…` });
+      }
+      if (impMode === "merge" && st.reqdb && Array.isArray(st.reqdb.schools)) {
+        const sm = new Map(st.reqdb.schools.map(s => [s.id, s]));
+        for (const ns of allSchools) {
+          const prev = sm.get(ns.id);
+          const merged = Object.assign({}, prev || {}, ns);
+          if (prev?.logo && !ns.logo) merged.logo = prev.logo;
+          if (prev?.logoBg && !ns.logoBg) merged.logoBg = prev.logoBg;
+          if (Array.isArray(prev?.portals) && prev.portals.length && (!Array.isArray(ns.portals) || !ns.portals.length)) merged.portals = prev.portals;
+          sm.set(ns.id, merged);
+        }
+        const rm = new Map((st.reqdb.records || []).map(r => [r.id, r]));
+        for (const nr of allRecords) rm.set(nr.id, nr);
+        st.reqdb = Object.assign({}, st.reqdb, baseShell, { schools: [...sm.values()], records: [...rm.values()] });
+      } else {
+        st.reqdb = Object.assign({}, baseShell, { schools: allSchools, records: allRecords });
+      }
+      const metrics = fqReqEstimateHeadMetrics();
+      if (typeof onProgress === "function") {
+        onProgress({ phase: "done", batch: 1, totalBatches: 1, doneSchools: totalSchools, totalSchools, pct: 100, message: `导入完成：当前共 ${st.reqdb.schools.length} 所院校、${st.reqdb.records.length} 条要求。` });
+      }
+      return { ok: true, batches: 1, totalSchools, totalRecords, head: st.reqdb, counts: { schools: st.reqdb.schools.length, records: st.reqdb.records.length }, metrics };
+    }
+
+    for (let i = 0; i < totalBatches; i++) {
+      const chunk = chunks[i];
+      const isLast = i === totalBatches - 1;
+      const pctStart = Math.min(95, Math.round((i / totalBatches) * 90) + 5);
+      if (typeof onProgress === "function") {
+        onProgress({
+          phase: "uploading",
+          batch: i + 1,
+          totalBatches,
+          doneSchools,
+          totalSchools,
+          pct: pctStart,
+          message: `正在导入第 ${i + 1} / ${totalBatches} 批（已处理 ${doneSchools} / ${totalSchools} 校）…`
+        });
+      }
+      const payload = {
+        mode: "merge",
+        data: Object.assign({}, baseShell, { schools: chunk.schools, records: chunk.records })
+      };
+      if (impMode === "replace") {
+        payload.replaceSchoolRecords = true;
+        if (isLast) payload.pruneMissingExcept = allIncomingSchoolIds;
+      }
+      try {
+        lastRes = await ge.call("POST", "/reqdb/import", payload);
+      } catch (err) {
+        const wrapped = new Error(`第 ${i + 1} / ${totalBatches} 批导入失败（前 ${i} 批共 ${doneSchools} 校已安全写入，线上库未被清空）：${err?.message || "请重试"}。可直接重新选择文件重试。`);
+        wrapped.cause = err;
+        wrapped.completedBatches = i;
+        wrapped.totalBatches = totalBatches;
+        wrapped.doneSchools = doneSchools;
+        wrapped.totalSchools = totalSchools;
+        throw wrapped;
+      }
+      doneSchools += chunk.schools.length;
+      if (lastRes?.head) fqReqMergeHead("staff", lastRes.head);
+      if (lastRes?.metrics) fqReqState.lastMetrics = lastRes.metrics;
+      if (typeof onProgress === "function") {
+        const pctDone = Math.round(((i + 1) / totalBatches) * 100);
+        onProgress({
+          phase: isLast ? "done" : "batch-done",
+          batch: i + 1,
+          totalBatches,
+          doneSchools,
+          totalSchools,
+          pct: pctDone,
+          res: lastRes,
+          message: isLast
+            ? `导入完成（共 ${totalBatches} 批）：${lastRes?.counts?.schools ?? totalSchools} 所院校、${lastRes?.counts?.records ?? totalRecords} 条要求。`
+            : `已完成第 ${i + 1} / ${totalBatches} 批（${doneSchools} / ${totalSchools} 校）…`
+        });
+      }
+    }
+
+    return {
+      ok: true,
+      batches: totalBatches,
+      totalSchools,
+      totalRecords,
+      head: lastRes?.head || null,
+      counts: lastRes?.counts || { schools: totalSchools, records: totalRecords },
+      metrics: lastRes?.metrics || fqReqState.lastMetrics || null
+    };
+  }
+
+  function fqReqOpenDataDlg(noticeMsg = "") {
     if (!fqReqPerms(fqReqState.mode).canEdit) return Ae("仅申请主管可管理院校要求库数据", { error: !0 });
     const tax = fqReqTax(),
       allSchools = fqReqAllSchools("staff"),
       recsCur = fqReqCountryRecords("staff", null, fqReqState.ui.country),
       totalRecCount = allSchools.reduce((acc, s) => acc + (Number(s.recordCount) || 0), 0) || recsCur.length,
-      lastUp = recsCur.reduce((acc, r) => (r.updated && r.updated > acc ? r.updated : acc), "");
+      lastUp = recsCur.reduce((acc, r) => (r.updated && r.updated > acc ? r.updated : acc), ""),
+      met = fqReqEstimateHeadMetrics(),
+      headKB = Math.round(met.headBytes / 1024),
+      limitKB = Math.round((met.headLimitBytes || FQREQ_D1_LIMIT_BYTES) / 1024),
+      pctRaw = (met.headBytes / (met.headLimitBytes || FQREQ_D1_LIMIT_BYTES)) * 100,
+      pctLabel = pctRaw.toFixed(1),
+      pctWidth = Math.min(100, Math.max(2, Math.round(pctRaw))),
+      capColor = pctRaw >= 90 ? "var(--fq-no)" : pctRaw > 75 ? "var(--fq-warn)" : "var(--fq-ok)",
+      capWarn = pctRaw >= 90 ? "（接近 D1 2 MB 单行上限，请立即精简！）" : pctRaw > 75 ? "（已超 75% 水位，建议合并冗余截止日）" : "";
     const dlg = fqReqOpenDlg({
       title: "数据管理",
       en: "Database",
       narrow: true,
       body: `<dl class="fqreq-kv">
           <dt>数据来源</dt><dd>${t ? "云端共享数据库（D1 · 全站 4 类角色共用）" : "本地预览数据"}</dd>
-          <dt>权限</dt><dd>申请主管（可读写、导入导出）</dd>
+          <dt>权限</dt><dd>申请主管（可读写、分片导入导出）</dd>
           <dt>院校</dt><dd>${allSchools.length} 所（${tax.countries.filter(c => allSchools.some(s => s.country === c.id)).map(c => a(c.zh)).join("、") || "—"}）</dd>
           <dt>要求条目</dt><dd>全库约 ${totalRecCount} 条（当前国家 ${a(fqReqCountryById(fqReqState.ui.country).zh)}：${recsCur.length} 条）</dd>
+          <dt>D1 索引水位</dt><dd><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="mono">${headKB} KB / ${limitKB} KB（${pctLabel}%）</span>${met.estimated ? '<span style="font-size:11.5px;color:var(--fq-ink-3)">估算</span>' : ""}${capWarn ? `<span style="font-size:12px;font-weight:600;color:${capColor}">${capWarn}</span>` : ""}</div><div style="height:7px;border-radius:99px;background:var(--fq-line);overflow:hidden;margin-top:5px"><div style="height:100%;width:${pctWidth}%;background:${capColor};transition:width .2s"></div></div></dd>
           <dt>最近更新</dt><dd class="mono">${a(lastUp || "—")}</dd>
         </dl>
         <div style="margin-top:16px"><label class="fqreq-tog"><input type="checkbox" id="fqreqEditTog2" ${fqReqState.edit ? "checked" : ""}> 编辑模式（在列表中显示编辑院校 / Logo·Portal / 添加要求按钮）</label></div>
         <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:18px">
-          <button type="button" class="fqreq-btn" id="fqreqDataExport">${FQREQ_ICON.dl}下载完整 JSON 备份</button>
-          <button type="button" class="fqreq-btn" id="fqreqDataImport">导入 JSON（支持工具站格式）</button>
+          <button type="button" class="fqreq-btn" id="fqreqDataExportCompact">${FQREQ_ICON.dl}下载精简 JSON</button>
+          <button type="button" class="fqreq-btn" id="fqreqDataExport">${FQREQ_ICON.dl}下载格式化备份</button>
+          <button type="button" class="fqreq-btn" id="fqreqDataImport">导入 JSON（支持多选分片）</button>
           <button type="button" class="fqreq-btn pri" id="fqreqDataAddSchool">${FQREQ_ICON.plus}新增院校</button>
         </div>
-        <div style="margin-top:14px" class="fqreq-hint">导入模式：<label><input type="radio" name="fqreqImpMode" value="merge" checked> 合并（保留线上既有 Logo 与网申 Portal）</label>　<label><input type="radio" name="fqreqImpMode" value="replace"> 替换全部</label></div>
+        <div style="margin-top:14px" class="fqreq-hint">导入模式：<label><input type="radio" name="fqreqImpMode" value="merge" checked> 合并（自动分片，保留线上既有 Logo 与网申 Portal）</label>　<label><input type="radio" name="fqreqImpMode" value="replace"> 安全两段式替换（全部分片写入后再原子清理旧校）</label></div>
         <div class="fqreq-prog-bar" id="fqreqImpBar" style="margin-top:10px;display:none"><i></i></div>
-        <div class="fqreq-hint" id="fqreqImpMsg" style="margin-top:6px"></div>
+        <div class="fqreq-hint" id="fqreqImpMsg" style="margin-top:6px">${a(noticeMsg)}</div>
         <h3 style="font-size:14px;margin:20px 0 8px">院校列表（${allSchools.length}）</h3>
         <div class="fqreq-slist">${fqReqSortSchools(allSchools).map(s => `<div class="fqreq-si no-cb" style="grid-template-columns:24px 1fr auto auto">
           ${fqSchoolLogo(s, 24)}
@@ -1550,7 +1794,7 @@
           <label class="fqreq-fld"><span>英文</span><input id="fqreqCEn" placeholder="France"></label>
           <button type="button" class="fqreq-btn" id="fqreqCAdd">${FQREQ_ICON.plus}添加</button>
         </div>
-        <p class="fqreq-hint" style="margin-top:16px">合并导入会按 ID 追加/更新分类、院校与条目，且自动保护线上已配置的校徽 Logo 与多平台 Portal 不被空白覆盖。</p>`
+        <p class="fqreq-hint" style="margin-top:16px">自动按每批 ≤10 校 / ≤1.2 MB 分片写入 Cloudflare D1，支持单选全量大包或一次多选多个区域分片包；合并导入自动保护线上已配校徽 Logo 与多平台 Portal。</p>`
     });
 
     dlg.querySelector("#fqreqEditTog2").addEventListener("change", ev => {
@@ -1562,18 +1806,21 @@
       const inp = document.getElementById("fqreqImportFile");
       if (inp) inp.click();
     });
-    dlg.querySelector("#fqreqDataExport").addEventListener("click", async () => {
-      const btn = dlg.querySelector("#fqreqDataExport");
+    const runExport = async (btn, compact) => {
       btn.disabled = true;
       try {
         const data = t ? await ge.call("GET", "/reqdb") : st.reqdb;
-        fqReqSaveBlob(`枫琴院校要求库_完整备份_${fqReqStamp()}.json`, new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+        const json = compact ? JSON.stringify(data) : JSON.stringify(data, null, 2);
+        const suffix = compact ? "精简备份" : "完整备份";
+        fqReqSaveBlob(`枫琴院校要求库_${suffix}_${fqReqStamp()}.json`, new Blob([json], { type: "application/json" }));
       } catch (err) {
         Ae(err.message || "导出失败", { error: !0 });
       } finally {
         btn.disabled = false;
       }
-    });
+    };
+    dlg.querySelector("#fqreqDataExportCompact").addEventListener("click", ev => runExport(ev.currentTarget, true));
+    dlg.querySelector("#fqreqDataExport").addEventListener("click", ev => runExport(ev.currentTarget, false));
     dlg.querySelector("#fqreqCAdd").addEventListener("click", async () => {
       const id = dlg.querySelector("#fqreqCId").value.trim().toUpperCase(),
         zh = dlg.querySelector("#fqreqCZh").value.trim(),
@@ -1599,67 +1846,44 @@
   }
 
   async function fqReqHandleImportFile(ev) {
-    const file = ev.target.files && ev.target.files[0];
+    const files = Array.from(ev.target.files || []);
     ev.target.value = "";
-    if (!file) return;
+    if (!files.length) return;
     if (!fqReqPerms(fqReqState.mode).canEdit) return Ae("仅申请主管可导入院校要求库", { error: !0 });
-    let bundle;
-    try {
-      bundle = JSON.parse(await file.text());
-    } catch (err) {
-      return Ae("文件不是有效的 JSON 格式", { error: !0 });
-    }
-    if (!bundle || !Array.isArray(bundle.schools) || !Array.isArray(bundle.records)) {
-      return Ae("文件格式不对：需要包含 schools 与 records 数组", { error: !0 });
+    const bundles = [];
+    for (const file of files) {
+      let parsed;
+      try {
+        parsed = JSON.parse(await file.text());
+      } catch {
+        return Ae(`${file.name} 不是有效的 JSON 格式`, { error: !0 });
+      }
+      if (!parsed || !Array.isArray(parsed.schools) || !Array.isArray(parsed.records)) {
+        return Ae(`${file.name} 格式不对：需要包含 schools 与 records 数组`, { error: !0 });
+      }
+      bundles.push(parsed);
     }
     const modeRadio = document.querySelector('input[name="fqreqImpMode"]:checked');
     const impMode = modeRadio ? modeRadio.value : "merge";
     const bar = document.getElementById("fqreqImpBar"), msg = document.getElementById("fqreqImpMsg");
-    if (bar) { bar.style.display = "block"; bar.firstChild.style.width = "35%"; }
-    if (msg) msg.textContent = impMode === "replace" ? "正在替换全库…" : "正在合并导入并保留线上 Logo / Portal…";
+    if (bar) { bar.style.display = "block"; bar.firstChild.style.width = "5%"; }
+    if (msg) msg.textContent = "正在分析与切分导入包…";
     try {
-      if (t) {
-        let res;
-        try {
-          res = await ge.call("POST", "/reqdb/import", { mode: impMode, data: bundle });
-        } catch (err) {
-          if (err && err.status === 404 && impMode === "replace") {
-            res = await ge.call("PUT", "/reqdb", bundle);
-          } else throw err;
-        }
-        if (res.head) fqReqMergeHead("staff", res.head);
-        if (bar) bar.firstChild.style.width = "100%";
-        if (msg) msg.textContent = `导入完成：当前共 ${res.counts?.schools ?? (st.reqdb?.schools?.length || 0)} 所院校、${res.counts?.records ?? bundle.records.length} 条要求。`;
-      } else {
-        if (impMode === "merge" && st.reqdb && Array.isArray(st.reqdb.schools)) {
-          const sm = new Map(st.reqdb.schools.map(s => [s.id, s]));
-          for (const ns of bundle.schools) {
-            if (!ns || !ns.id) continue;
-            const prev = sm.get(ns.id);
-            const merged = Object.assign({}, prev || {}, ns);
-            if (prev?.logo && !ns.logo) merged.logo = prev.logo;
-            if (prev?.logoBg && !ns.logoBg) merged.logoBg = prev.logoBg;
-            if (Array.isArray(prev?.portals) && prev.portals.length && (!Array.isArray(ns.portals) || !ns.portals.length)) merged.portals = prev.portals;
-            sm.set(ns.id, merged);
-          }
-          const rm = new Map((st.reqdb.records || []).map(r => [r.id, r]));
-          for (const nr of bundle.records) if (nr && nr.id) rm.set(nr.id, nr);
-          st.reqdb = Object.assign({}, st.reqdb, {
-            taxonomy: bundle.taxonomy || st.reqdb.taxonomy,
-            schools: [...sm.values()],
-            records: [...rm.values()]
-          });
-        } else {
-          st.reqdb = bundle;
-        }
-        if (bar) bar.firstChild.style.width = "100%";
-        if (msg) msg.textContent = `已${impMode === "merge" ? "合并" : "替换"}导入 ${bundle.schools.length} 所院校、${bundle.records.length} 条要求。`;
-      }
+      const res = await fqReqdbRunChunkedImport(bundles, impMode, p => {
+        if (bar) bar.firstChild.style.width = (p.pct || 0) + "%";
+        if (msg) msg.textContent = p.message || "";
+      });
       fqReqInvalidateCache();
       await fqReqLoadData("staff", null, fqReqState.ui.country, { force: true });
+      const m = res.metrics || fqReqEstimateHeadMetrics();
+      const capStr = m && m.headBytes
+        ? ` · reqdb:head ${Math.round(m.headBytes / 1024)} KB / ${Math.round((m.headLimitBytes || FQREQ_D1_LIMIT_BYTES) / 1024)} KB（${((m.headBytes / (m.headLimitBytes || FQREQ_D1_LIMIT_BYTES)) * 100).toFixed(1)}%）`
+        : "";
+      const summary = `导入完成（${res.batches} 批）：共 ${res.counts?.schools ?? (st.reqdb?.schools?.length || 0)} 所院校、${res.counts?.records ?? res.totalRecords} 条要求${capStr}`;
+      fqReqOpenDataDlg(summary);
       Ae("✓ 院校要求库导入完成", { ok: !0 });
     } catch (err) {
-      if (msg) msg.textContent = "导入失败：" + (err.status === 404 ? "后端合并导入接口尚未部署（待 Issue #128 合并）" : (err.message || "请重试"));
+      if (msg) msg.textContent = err.message || "导入失败，请重试";
       Ae(err.message || "导入失败", { error: !0 });
     }
   }

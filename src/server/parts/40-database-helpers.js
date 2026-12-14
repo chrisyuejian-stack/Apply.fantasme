@@ -272,7 +272,9 @@ function fqSanitizeStudentRecord(record){const safe={...record};for(const key of
 function fqReqdbStudentSchool(school){
   return Object.fromEntries(['id','order','country','abbr','zh','en','city_zh','city_en','web','system','china','verified','cycle','offers','related','notOffered','deadlines','recordCount','logo','logoBg','portals','majors','levels'].filter(key=>Object.hasOwn(school,key)).map(key=>[key,school[key]]));
 }
-function fqReqdbPublicHead(head,schools){if(!head||typeof head!=='object')return head;const out={...head};delete out._assetRevision;delete out._deletedSchoolIds;if(schools)out.schools=schools;return out;}
+const fqReqdbD1RowLimit=2*1024*1024;
+function fqReqdbUtf8Bytes(text){return new TextEncoder().encode(String(text||'')).byteLength;}
+function fqReqdbPublicHead(head,schools){if(!head||typeof head!=='object')return head;const out={...head};delete out._assetRevision;delete out._deletedSchoolIds;delete out._schoolRevs;if(schools)out.schools=schools;return out;}
 function fqReqdbStudentHead(head,schools){return {...Object.fromEntries(['format','version','exportedAt','taxonomy'].filter(k=>Object.hasOwn(head,k)).map(k=>[k,head[k]])),schools:schools.map(fqReqdbStudentSchool)};}
 async function fqReqdbStudentIds(env,user){
   if(user.role!=='student'||!user.studentId)return new Set();
@@ -288,11 +290,35 @@ async function fqReqdbQuery(env,user,country=''){
   const head=await xe(env)||{taxonomy:{},schools:[]},allowed=ve(user)?null:await fqReqdbStudentIds(env,user);
   const schools=head.schools.filter(s=>(!country||s.country===country)&&(!allowed||allowed.has(s.id))),blobs=await fqReqdbBlobs(env,schools.map(s=>s.id));
   const records=schools.flatMap(s=>fqReqdbBlobRecords(blobs,s.id).filter(r=>r.school===s.id).map(r=>allowed?fqSanitizeStudentRecord(r):r));
-  return D({ok:true,head:allowed?fqReqdbStudentHead(head,schools):fqReqdbPublicHead(head,schools),records});
+  if(allowed)return D({ok:true,head:fqReqdbStudentHead(head,schools),records});
+  let maxSchoolBytes=0;
+  for(const raw of blobs.values()){const b=fqReqdbUtf8Bytes(raw);if(b>maxSchoolBytes)maxSchoolBytes=b;}
+  return D({ok:true,head:fqReqdbPublicHead(head,schools),records,metrics:{headBytes:fqReqdbUtf8Bytes(JSON.stringify(head)),headLimitBytes:fqReqdbD1RowLimit,maxSchoolBytes}});
 }
 function fqReqdbNumber(value,min,max,label){if(typeof value!=='number'||!Number.isFinite(value)||value<min||value>max)throw new I(400,label+'无效');return value;}
 function fqReqdbArray(value,label,max=300){if(!Array.isArray(value)||value.length>max)throw new I(400,label+'格式无效');return value;}
 function fqReqdbMajorIds(value){return fqReqdbArray(value,'专业').map(id=>{if(typeof id!=='string'||!/^(?:@?[A-Za-z0-9_-]{1,80}|\*)$/.test(id))throw new I(400,'专业编号无效');return id;});}
+function fqReqdbCompactDeadlines(rows){
+  const merged=[],byKey=new Map();
+  for(const row of rows){
+    const kinds=row.k===undefined?'':(Array.isArray(row.k)?[...new Set(row.k)].sort().join(','):String(row.k));
+    const extras=Object.keys(row).filter(key=>!['k','lv','d','p','pen','mj'].includes(key)).sort().map(key=>[key,row[key]]);
+    const sig=JSON.stringify([kinds,row.lv??'',row.d??'',row.p??'',row.pen??'',extras]);
+    const prev=byKey.get(sig);
+    if(!prev){
+      const copy={...row};
+      if(Array.isArray(row.mj))copy.mj=row.mj.includes('*')?['*']:[...new Set(row.mj)];
+      byKey.set(sig,copy);
+      merged.push(copy);
+    }else if(prev.mj===undefined||row.mj===undefined){
+      delete prev.mj;
+    }else{
+      const combined=[...new Set([...prev.mj,...row.mj])];
+      prev.mj=combined.includes('*')?['*']:combined;
+    }
+  }
+  return merged;
+}
 function fqReqdbTaxonomy(tax){
   if(!tax||typeof tax!=='object'||Array.isArray(tax))throw new I(400,'分类字典格式无效');const next={...tax};
   for(const key of ['countries','groups','majors','levels','cats','stages'])if(Object.hasOwn(tax,key)){
@@ -323,14 +349,20 @@ function fqReqdbSchoolFields(school,taxonomy,{create=false,patch=false}={}){
     const map=school.notOffered;if(!map||typeof map!=='object'||Array.isArray(map)||Object.keys(map).length>300)throw new I(400,'未开设方向格式无效');
     next.notOffered=Object.fromEntries(Object.entries(map).map(([key,value])=>[fqReqdbText(key,100,'方向',true),fqReqdbText(value,2000,'方向说明')]));
   }
-  if(Object.hasOwn(school,'deadlines'))next.deadlines=fqReqdbArray(school.deadlines,'截止日',100).map(row=>{
-    if(!row||typeof row!=='object'||Array.isArray(row))throw new I(400,'截止日格式无效');const out={...row};
-    if(row.lv!==undefined&&!['UG','PG','ALL'].includes(row.lv))throw new I(400,'截止日层次无效');
-    if(row.mj!==undefined)out.mj=fqReqdbMajorIds(row.mj);
-    if(row.d!==undefined){out.d=fqReqdbText(row.d,10,'截止日');if(out.d&&(!/^\d{4}-\d{2}-\d{2}$/.test(out.d)||!Number.isFinite(Date.parse(out.d))||new Date(out.d).toISOString().slice(0,10)!==out.d))throw new I(400,'截止日无效');}
-    if(row.k!==undefined){const kinds=Array.isArray(row.k)?row.k:[row.k];if(!kinds.length||kinds.some(k=>!['app','pre','rec','doc','other'].includes(k)))throw new I(400,'截止类型无效');out.k=Array.isArray(row.k)?[...new Set(kinds)]:row.k;}
-    for(const key of ['p','pen'])if(row[key]!==undefined)out[key]=fqReqdbText(row[key],200,'截止说明');return out;
-  });return next;
+  if(Object.hasOwn(school,'deadlines')){
+    const normalizedDeadlines=fqReqdbArray(school.deadlines,'截止日',2000).map(row=>{
+      if(!row||typeof row!=='object'||Array.isArray(row))throw new I(400,'截止日格式无效');const out={...row};
+      if(row.lv!==undefined&&!['UG','PG','ALL'].includes(row.lv))throw new I(400,'截止日层次无效');
+      if(row.mj!==undefined)out.mj=fqReqdbMajorIds(row.mj);
+      if(row.d!==undefined){out.d=fqReqdbText(row.d,10,'截止日');if(out.d&&(!/^\d{4}-\d{2}-\d{2}$/.test(out.d)||!Number.isFinite(Date.parse(out.d))||new Date(out.d).toISOString().slice(0,10)!==out.d))throw new I(400,'截止日无效');}
+      if(row.k!==undefined){const kinds=Array.isArray(row.k)?row.k:[row.k];if(!kinds.length||kinds.some(k=>!['app','pre','rec','doc','other'].includes(k)))throw new I(400,'截止类型无效');out.k=Array.isArray(row.k)?[...new Set(kinds)]:row.k;}
+      for(const key of ['p','pen'])if(row[key]!==undefined)out[key]=fqReqdbText(row[key],200,'截止说明');return out;
+    });
+    const compacted=fqReqdbCompactDeadlines(normalizedDeadlines);
+    if(compacted.length>100)throw new I(400,'截止日合并去重后仍超过 100 条上限');
+    next.deadlines=compacted;
+  }
+  return next;
 }
 function fqReqdbRecord(record,school,taxonomy,{strict=true}={}){
   if(!record||typeof record!=='object'||Array.isArray(record))throw new I(400,'要求条目格式无效');const next={...record};
