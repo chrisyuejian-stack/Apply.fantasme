@@ -608,6 +608,17 @@ test("UI overhaul regressions: single topbar, container queries, auto-refresh mo
   assert.equal(diyMxHtml.includes('class="row between"'), false, "G-05: locked DIY row must not push unlock CTA to far right via row between");
 });
 
+test("ai.js start() deduplicates in-flight init, retries on failure, and refresh() bootstraps unbuilt panel", () => {
+  const aiJs = read("public/apply/app/ai.js");
+  const indexHtml = read("public/apply/app/index.html");
+  assert.ok(aiJs.includes("if (startPromise && startForId === id) return startPromise;"), "start() must await in-flight init promise");
+  assert.ok(aiJs.includes("await start(!built);"), "FQAI.open() must force retry when panel is not yet built");
+  assert.ok(aiJs.includes("if (!built) return start(true);"), "refreshStatus() must bootstrap unbuilt panel");
+  assert.equal(aiJs.includes("AI 助手正在初始化，请稍后重试"), false, "stuck misleading init toast should be replaced with real status/retry");
+  assert.match(indexHtml, /\/app\/ai\.js\?v=20261214-diy23/, "index.html should bump ai.js cache version");
+});
+
+
 
 
 

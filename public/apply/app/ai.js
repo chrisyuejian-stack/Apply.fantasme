@@ -78,7 +78,7 @@
   const LV = { UG: '本科', PG: '研究生', ALL: '通用' };
   const BJT = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
 
-  let status = null, conv = SS.get(KEY, []), busy = false, built = false, userId = null, moreOpen = false, draftOpen = false, queue = null, queueLoading = false;
+  let status = null, conv = SS.get(KEY, []), busy = false, built = false, userId = null, startPromise = null, startForId = null, lastStartErr = '', lastFailAt = 0, moreOpen = false, draftOpen = false, queue = null, queueLoading = false;
   let sel = SS.get('fqai:sel', { studentId: '', applicationId: '' });
   let root, panel, body, input, sendBtn, pasteBtn, drawer, foot, ctxBar;
 
@@ -1073,6 +1073,7 @@
     return `<div class="fqai-res"><div class="fqai-res-h">${ICON.globe}<div><b>官网核实 · ${esc(r.record?.school || '')} ${esc(r.record?.prog || '')}</b></div></div>${r.summary ? `<p>${esc(r.summary)}</p>` : ''}${items ? `<div class="fqai-tw"><table class="fqai-vt"><tbody>${items}</tbody></table></div>` : ''}<h4>来源页面</h4><ul class="fqai-src">${src}</ul></div>`;
   }
   async function refreshStatus() {
+    if (!built) return start(true);
     try { const res = await fetch(aiUrl('/status'), { credentials: 'same-origin' }); if (res.ok) { status = await res.json(); if (built) { renderCtx(); renderFoot(); } } } catch (_) {}
   }
 
@@ -1250,27 +1251,68 @@
   new MutationObserver(() => { try { essayHook(); } catch (_) {} }).observe(document.getElementById('modal') || document.body, { childList: true, subtree: true });
 
   /* ---------------- 启动：服务器确认身份后才显示；登录账号切换时重新判断 ---------------- */
-  async function start() {
+  async function start(forceRetry = false) {
     const u = me();
     const id = u ? u.id : null;
-    if (id === userId) return;
-    userId = id;
-    conv = id === SS.get('fqai:uid', null) ? SS.get(KEY, []) : [];
-    SS.set('fqai:uid', id); SS.set(KEY, conv);
-    if (root) { root.remove(); root = null; built = false; }
-    status = null; queue = null; queueLoading = false;
-    if (!id) return;
-    try {
-      const res = await fetch(aiUrl('/status'), { credentials: 'same-origin' });
-      if (!res.ok) return;
-      status = await res.json();
-      if (status.assistant || status.essay) { build(); loadQueue(); }
-    } catch (_) {}
+    if (!id) {
+      if (userId !== null || root) {
+        userId = null; startPromise = null; startForId = null; lastStartErr = ''; lastFailAt = 0;
+        if (root) { root.remove(); root = null; panel = null; built = false; }
+        status = null; queue = null; queueLoading = false;
+      }
+      return;
+    }
+    if (startPromise && startForId === id) return startPromise;
+    const readyForUser = id === userId && (built || (status && !status.assistant && !status.essay));
+    if (readyForUser && !forceRetry) return;
+    if (id === userId && !forceRetry && lastFailAt && Date.now() - lastFailAt < 5000) return;
+    if (id !== userId) {
+      userId = id;
+      conv = id === SS.get('fqai:uid', null) ? SS.get(KEY, []) : [];
+      SS.set('fqai:uid', id); SS.set(KEY, conv);
+      if (root) { root.remove(); root = null; panel = null; built = false; }
+      status = null; queue = null; queueLoading = false;
+      lastFailAt = 0;
+    }
+    lastStartErr = '';
+    startForId = id;
+    const p = (async () => {
+      try {
+        const res = await fetch(aiUrl('/status'), { credentials: 'same-origin' });
+        if (!res.ok) {
+          let errMsg = '';
+          try { const j = await res.json(); errMsg = j?.error || ''; } catch (_) {}
+          lastStartErr = errMsg || `AI 助手暂时不可用（${res.status}），请稍后重试`;
+          lastFailAt = Date.now();
+          return;
+        }
+        const data = await res.json();
+        if (userId !== id) return;
+        status = data;
+        lastFailAt = 0;
+        if (status.assistant || status.essay) {
+          if (!built) build();
+          else { renderCtx(); renderFoot(); }
+          loadQueue();
+        }
+      } catch (err) {
+        lastStartErr = err?.message || '网络连接异常，请稍后重试';
+        lastFailAt = Date.now();
+      } finally {
+        if (startPromise === p) { startPromise = null; startForId = null; }
+      }
+    })();
+    startPromise = p;
+    return p;
   }
   window.FQAI = Object.freeze({
     async open(opts = {}) {
-      await start();
-      if (!built || !panel) { toast('AI 助手正在初始化，请稍后重试'); return; }
+      await start(!built);
+      if (!built || !panel) {
+        const msg = lastStartErr || (status && !status.assistant && !status.essay ? '当前账号暂未开通 AI 助手' : 'AI 助手连接失败，请刷新页面后重试');
+        toast(msg, !!lastStartErr);
+        return;
+      }
       toggle(true);
       if (opts.applicationId && sel.studentId) {
         sel = { studentId: sel.studentId, applicationId: opts.applicationId };
@@ -1287,8 +1329,8 @@
     refresh: () => refreshStatus()
   });
   window.addEventListener('hashchange', () => { start(); if (built && !panel.hidden) syncCtx(false); else if (built) syncCtx(false); });
-  document.addEventListener('click', () => setTimeout(start, 0));
+  document.addEventListener('click', () => setTimeout(() => start(), 0));
   const appEl = document.getElementById('app');
   if (appEl) new MutationObserver(() => start()).observe(appEl, { childList: true });
-  setTimeout(start, 0);
+  setTimeout(() => start(), 0);
 })();

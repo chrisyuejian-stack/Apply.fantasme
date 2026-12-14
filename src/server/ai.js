@@ -3034,8 +3034,24 @@ async function fqaiDispatch(rawPath, method, body, deps) {
       const ent = user.diyEnt || {};
       let data = null;
       try {
-        const idx = await deps.loadIdx();
-        data = { exportedAt: idx.head.exportedAt || '', schools: idx.schools.filter(s => !s.locked).length, totalSchools: idx.schools.length, records: idx.records.length };
+        const cached = fqaiMemo.get(db);
+        let h = cached?.head || null;
+        if (!h) {
+          const r = await db.prepare("SELECT value FROM meta WHERE key = 'reqdb:head'").first();
+          h = r ? JSON.parse(r.value) : null;
+        }
+        if (h) {
+          const allOpen = !!ent.allSchools && !ent.readOnly;
+          const openSet = new Set(ent.unlockedSchoolIds || []);
+          const allSchools = h.schools || [];
+          const openSchools = allOpen ? allSchools : allSchools.filter(s => openSet.has(s.id));
+          data = {
+            exportedAt: h.exportedAt || '',
+            schools: openSchools.length,
+            totalSchools: allSchools.length,
+            records: openSchools.reduce((a, x) => a + (Number(x.recordCount) || 0), 0)
+          };
+        }
       } catch (_) {}
       const qDay = user.quotaKey || 'diy365:free';
       const U = Object.fromEntries(((await db.prepare('SELECT kind, n FROM fq_ai_usage WHERE day = ? AND user_id = ?').bind(qDay, user.id).all()).results || []).map(x => [x.kind, x.n]));
@@ -3437,16 +3453,47 @@ function fqaiDiyData(db, user, acct) {
   };
 }
 async function fqaiDiyLoadIdx(db, ent) {
-  const full = await fqaiLoad(db);
-  const all=ent?.allSchools&&!ent?.readOnly;
-  const openSet = new Set(ent?.unlockedSchoolIds || []);
-  const scopedSchools = (full.head.schools || []).map(s => all||openSet.has(s.id) ? fqReqdbStudentSchool(s) : {
+  const all = !!(ent?.allSchools && !ent?.readOnly);
+  const openIds = [...new Set((ent?.unlockedSchoolIds || []).filter(Boolean))];
+  const openSet = new Set(openIds);
+  if (all) {
+    const full = await fqaiLoad(db);
+    const scopedSchools = (full.head.schools || []).map(s => fqReqdbStudentSchool(s));
+    const scopedRecords = (full.records || []).map(r => { const safe = fqSanitizeStudentRecord(r); delete safe._search; return safe; });
+    const scopedHead = { ...fqReqdbStudentHead(full.head, []), schools: scopedSchools };
+    return fqaiIndex(scopedHead, scopedRecords, (full.fp || 'v') + ':diy:all:');
+  }
+  const headRow = await db.prepare("SELECT rowid AS r, length(value) AS l, value FROM meta WHERE key = 'reqdb:head'").first();
+  if (!headRow) throw new FqaiError(503, '服务器上还没有院校库数据，请主管先导入院校库');
+  let head = null;
+  try { head = JSON.parse(headRow.value); } catch (_) { throw new FqaiError(503, '院校库索引数据损坏，请主管重新导入'); }
+  const validOpenIds = (head.schools || []).filter(s => openSet.has(s.id)).map(s => s.id);
+  const scopedRecords = [];
+  const fpParts = [`reqdb:head:${headRow.r}:${headRow.l}:${head._assetRevision || ''}`];
+  for (let i = 0; i < validOpenIds.length; i += 40) {
+    const keys = validOpenIds.slice(i, i + 40).map(id => 'reqdb:school:' + id);
+    const placeholders = keys.map(() => '?').join(',');
+    const rows = (await db.prepare(`SELECT key, rowid AS r, length(value) AS l, value FROM meta WHERE key IN (${placeholders}) ORDER BY key`).bind(...keys).all()).results || [];
+    for (const row of rows) {
+      fpParts.push(`${row.key}:${row.r}:${row.l}`);
+      try {
+        const list = JSON.parse(row.value);
+        if (Array.isArray(list)) {
+          for (const r of list) {
+            const safe = fqSanitizeStudentRecord(r);
+            delete safe._search;
+            scopedRecords.push(safe);
+          }
+        }
+      } catch (_) {}
+    }
+  }
+  const scopedSchools = (head.schools || []).map(s => openSet.has(s.id) ? fqReqdbStudentSchool(s) : {
     id: s.id, abbr: s.abbr, en: s.en, zh: s.zh, country: s.country,
     city_en: s.city_en, city_zh: s.city_zh, order: s.order, locked: true, deadlines: []
   });
-  const scopedRecords = (full.records || []).filter(r => all||openSet.has(r.school)).map(r=>{const safe=fqSanitizeStudentRecord(r);delete safe._search;return safe;});
-  const scopedHead = {...fqReqdbStudentHead(full.head,[]),schools:scopedSchools};
-  return fqaiIndex(scopedHead, scopedRecords, (full.fp || 'v') + ':diy:' + (all?'all:':'scoped:') + [...openSet].sort().join(','));
+  const scopedHead = { ...fqReqdbStudentHead(head, []), schools: scopedSchools };
+  return fqaiIndex(scopedHead, scopedRecords, fpParts.join('|') + ':diy:scoped:' + validOpenIds.slice().sort().join(','));
 }
 async function fqaiDiyUser(req, db) {
   const sess = typeof Ne === 'function' ? await Ne({ DB: db }, req) : null;
