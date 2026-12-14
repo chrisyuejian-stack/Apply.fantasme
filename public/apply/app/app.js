@@ -8781,7 +8781,7 @@
       title: "",
       ieltsTbl: true,
       dlTbl: true
-    }, fqReqLsGet(FQREQ_LS_EXP) || {}),
+    }, fqReqLsGet(FQREQ_LS_EXP) || {}, { notes: false }),
     brand: Object.assign({}, FQREQ_DEF_BRAND, fqReqLsGet(FQREQ_LS_BRAND) || {})
   };
   if (!Array.isArray(fqReqState.ui.rounds) || !fqReqState.ui.rounds.length) {
@@ -8792,7 +8792,8 @@
   }
   const fqReqSaveUI = fqReqDebounce(() => fqReqLsSet(FQREQ_LS_UI, fqReqState.ui), 250);
   const fqReqSaveExp = fqReqDebounce(() => {
-    fqReqLsSet(FQREQ_LS_EXP, fqReqState.exp);
+    const { notes: _omitNotes, ...safeExp } = fqReqState.exp;
+    fqReqLsSet(FQREQ_LS_EXP, safeExp);
     fqReqLsSet(FQREQ_LS_BRAND, fqReqState.brand);
   }, 250);
 
@@ -9048,7 +9049,7 @@
   }
   function fqReqNoteOf(s, L, m) {
     const n = s.notOffered || {};
-    for (const k of fqReqNoteKeys(L, m)) if (n[k]) return n[k];
+    for (const k of fqReqNoteKeys(L, m)) if (typeof n[k] === "string" && n[k]) return n[k];
     return "";
   }
   const fqReqRoundsT = () => fqReqTax().stages;
@@ -10415,6 +10416,7 @@
 
   function fqReqOpenExportDlg() {
     if (!fqReqPerms(fqReqState.mode).canExport) return Ae("仅主管与顾问支持导出学生方案包", { error: !0 });
+    fqReqState.exp.notes = false;
     const exp = fqReqState.exp, b = fqReqState.brand;
     const { model, recsAll } = fqReqExpModel();
     const nR = model.reduce((acc, x) => acc + x.recs.length, 0);
