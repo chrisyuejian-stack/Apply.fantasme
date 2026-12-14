@@ -3115,7 +3115,12 @@ async function fqaiDispatch(rawPath, method, body, deps) {
     const idx = await deps.loadIdx(); const r = idx.recById.get(m[1]);
     if (!r) throw new FqaiError(isDiy ? 403 : 404, isDiy ? '该院校尚未解锁或库内无此条目' : '库内没有这个条目');
     const s = idx.schoolById.get(r.school) || {};
-    return { json: { record: fqaiFullRecord(idx, r, 50000), school: { id: s.id, abbr: s.abbr, zh: s.zh, en: s.en, web: s.web, cycle: s.cycle } } };
+    const fullRec = Object.assign(fqaiFullRecord(idx, r, 50000), {
+      schoolId: r.school,
+      country: r.country || s.country || '',
+      majorIds: Array.isArray(r.majors) ? r.majors.slice() : []
+    });
+    return { json: { record: fullRec, school: { id: s.id, abbr: s.abbr, zh: s.zh, en: s.en, country: s.country || '', web: s.web, cycle: s.cycle } } };
   }
   if (method !== 'POST') throw new FqaiError(405, '不支持的操作');
   const run = fqaiPick(cfg, body.mode);

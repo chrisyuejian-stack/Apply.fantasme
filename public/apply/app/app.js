@@ -8822,6 +8822,7 @@
     expanded: new Set(),
     focusedSchoolId: "",
     pendingScrollSchoolId: "",
+    pendingScrollRecordId: "",
     lastRouteSchool: "",
     initializedForRole: "",
     busyExport: false,
@@ -8875,11 +8876,14 @@
 
   function fqReqPerms(mode) {
     const isStaff = mode === "staff" && typeof re === "function" && re();
+    const isSupOrAdv = isStaff && ((typeof de === "function" && de()) || (typeof ne === "function" && ne()));
     return {
       isStaff,
       canEdit: isStaff && typeof de === "function" && de(),
-      canExport: isStaff && ((typeof de === "function" && de()) || (typeof ne === "function" && ne())),
-      canSeeNotes: isStaff
+      canExport: isSupOrAdv,
+      canSeeNotes: isStaff,
+      canAskAI: mode === "diy" || isSupOrAdv,
+      canVerifyAI: isSupOrAdv
     };
   }
 
@@ -9485,7 +9489,7 @@
       ${perms.canExport ? `<input type="checkbox" data-fqreq="sel-rec" data-id="${a(r.id)}" ${off ? "" : "checked"} aria-label="导出此条">` : ""}
       <div class="fqreq-cat" style="--cc:${fqReqCatVar(r.cat)}"><b>${a(c.zh)}</b><i>${a(fqReqCatShortEn(c))}</i>${r.prog ? `<span class="prog">${fqReqHl(a(r.prog), q)}</span>` : ""}${r.level === "ALL" ? '<span class="lv">本科 / 研究生通用</span>' : ""}</div>
       ${body}
-      <div class="fqreq-srcs">${validSrcs.map(u => `<a href="${a(u)}" target="_blank" rel="noopener noreferrer" title="${a(u)}">${a(fqReqShortUrl(u))}</a>`).join("")}<span class="vd">核实 <span class="mono">${a(r.verified || "")}</span></span>${perms.canEdit && fqReqState.edit ? `<span class="ed"><button type="button" class="fqreq-btn sm" data-fqreq="edit-rec" data-id="${a(r.id)}" data-sid="${a(r.school)}">${FQREQ_ICON.edit}编辑</button></span>` : ""}</div>
+      <div class="fqreq-srcs">${validSrcs.map(u => `<a href="${a(u)}" target="_blank" rel="noopener noreferrer" title="${a(u)}">${a(fqReqShortUrl(u))}</a>`).join("")}<span class="vd">核实 <span class="mono">${a(r.verified || "")}</span></span>${perms.canVerifyAI && validSrcs.length ? `<button type="button" class="fqreq-btn sm fqreq-ai-btn" data-fqreq="verify-rec" data-id="${a(r.id)}">核实官网</button>` : ""}${perms.canEdit && fqReqState.edit ? `<span class="ed"><button type="button" class="fqreq-btn sm" data-fqreq="edit-rec" data-id="${a(r.id)}" data-sid="${a(r.school)}">${FQREQ_ICON.edit}编辑</button></span>` : ""}</div>
       ${perms.canSeeNotes && r.note ? `<div class="fqreq-note"><b>顾问备注</b>${a(r.note)}</div>` : ""}
     </div>`;
   }
@@ -9560,6 +9564,9 @@
     const diyAddBtn = mode === "diy" && account && typeof diyEnt === "function" && !diyEnt(account).readOnly
       ? `<button type="button" class="fqreq-btn sm pri" data-act="diy-app-new" data-school="${a(s.id)}">${FQREQ_ICON.plus}加入我的申请</button>`
       : "";
+    const aiAskBtn = perms.canAskAI
+      ? `<button type="button" class="fqreq-btn sm fqreq-ai-btn" data-fqreq="ask-school" data-id="${a(s.id)}">✨ 问 AI</button>`
+      : "";
     return `<section class="fqreq-sch${focused ? " is-focused" : ""}" data-sid="${a(s.id)}">
       <div class="fqreq-sch-h${perms.canExport ? "" : " no-cb"}">
         ${perms.canExport ? (x.recs.length ? `<input type="checkbox" data-fqreq="sel-school" data-id="${a(s.id)}" ${allSel ? "checked" : ""} aria-label="选择 ${a(s.abbr)} 全部条目">` : "<span></span>") : ""}
@@ -9567,6 +9574,7 @@
         <div class="fqreq-sch-name"><span class="ab">${a(s.abbr)}</span><span class="zh">${a(s.zh)}</span><span class="enn">${a(s.en)}</span></div>
         <div class="fqreq-sch-r">
           ${x.st !== "offer" ? `<span class="fqreq-st ${x.st}">${FQREQ_ST_LABEL[x.st] || x.st}</span>` : ""}
+          ${aiAskBtn}
           ${diyAddBtn}
           ${ed ? `<button type="button" class="fqreq-btn sm" data-fqreq="edit-school" data-id="${a(s.id)}">${FQREQ_ICON.edit}院校</button><button type="button" class="fqreq-btn sm" data-act="reqdb-school-edit" data-id="${a(s.id)}">Logo·Portal</button><button type="button" class="fqreq-btn sm" data-fqreq="add-rec" data-id="${a(s.id)}">${FQREQ_ICON.plus}要求</button>` : ""}
         </div>
@@ -9764,7 +9772,7 @@
           fqReqState.ui.showNone = true;
         }
       }
-    } else {
+    } else if (!fqReqState.pendingScrollRecordId) {
       fqReqState.focusedSchoolId = "";
       fqReqState.pendingScrollSchoolId = "";
     }
@@ -9838,14 +9846,88 @@
         try { targetBtn.focus({ preventScroll: true }); } catch (err) { targetBtn.focus(); }
       }
     }
+    const cssEsc = s => (typeof CSS !== "undefined" && CSS.escape ? CSS.escape(s) : String(s).replace(/"/g, '\\"'));
+    if (fqReqState.pendingScrollRecordId) {
+      const rid = fqReqState.pendingScrollRecordId;
+      const rowEl = root.querySelector(`.fqreq-row[data-rid="${cssEsc(rid)}"]`);
+      if (rowEl) {
+        fqReqState.pendingScrollRecordId = "";
+        fqReqState.pendingScrollSchoolId = "";
+        if (typeof rowEl.scrollIntoView === "function") rowEl.scrollIntoView({ behavior: "smooth", block: "center" });
+        rowEl.classList.remove("fqai-flash");
+        rowEl.classList.add("fqai-flash");
+        setTimeout(() => rowEl.classList.remove("fqai-flash"), 2600);
+      }
+    }
     if (fqReqState.pendingScrollSchoolId) {
       const sid = fqReqState.pendingScrollSchoolId;
-      const targetEl = root.querySelector(`.fqreq-sch[data-sid="${typeof CSS !== "undefined" && CSS.escape ? CSS.escape(sid) : sid.replace(/"/g, '\\"')}"]`);
+      const targetEl = root.querySelector(`.fqreq-sch[data-sid="${cssEsc(sid)}"]`);
       if (targetEl) {
         fqReqState.pendingScrollSchoolId = "";
         if (typeof targetEl.scrollIntoView === "function") targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
       }
     }
+  }
+
+  function fqReqGetContext() {
+    const ui = fqReqState.ui, co = fqReqCountryById(ui.country), lv = fqReqLevelById(ui.level), mj = fqReqMajorById(ui.major) || { id: ui.major, zh: ui.major, en: ui.major };
+    return {
+      mode: fqReqState.mode,
+      country: ui.country,
+      countryZh: co.zh,
+      level: ui.level,
+      levelZh: lv.zh,
+      major: ui.major,
+      majorZh: mj.zh,
+      view: ui.view
+    };
+  }
+
+  function fqReqLocateRecord(rec) {
+    if (!rec || !rec.id) return false;
+    const tax = fqReqTax(), ui = fqReqState.ui;
+    const schoolId = rec.schoolId || "";
+    const allSchools = (st.reqdb?.schools || []);
+    const sch = schoolId ? allSchools.find(s => s.id === schoolId) : null;
+    const country = rec.country || sch?.country || ui.country;
+    if (country && tax.countries.some(c => c.id === country)) ui.country = country;
+    if (rec.level === "UG" || rec.level === "PG") ui.level = rec.level;
+    const rawMajors = Array.isArray(rec.majorIds) ? rec.majorIds : [];
+    const expanded = rawMajors.length ? fqReqExpandMajors(rawMajors) : null;
+    if (expanded && expanded.size && !expanded.has(ui.major)) {
+      const firstValid = tax.majors.find(m => expanded.has(m.id))?.id;
+      if (firstValid) ui.major = firstValid;
+    }
+    if (rec.cat && tax.cats.some(c => c.id === rec.cat) && !ui.cats.includes(rec.cat)) {
+      ui.cats = tax.cats.map(c => c.id).filter(cid => ui.cats.includes(cid) || cid === rec.cat);
+    }
+    if (schoolId) {
+      ui.schoolsOff = ui.schoolsOff.filter(id => id !== schoolId);
+      fqReqState.focusedSchoolId = schoolId;
+      fqReqState.pendingScrollSchoolId = schoolId;
+      if (sch && fqReqIsOut(fqReqStatusOf(sch, ui.level, ui.major))) ui.showNone = true;
+    }
+    ui.q = "";
+    ui.view = "list";
+    fqReqState.expanded.add(rec.id);
+    fqReqState.pendingScrollRecordId = rec.id;
+    fqReqSaveUI();
+    if (typeof document !== "undefined") {
+      const root = document.getElementById("fqreqRoot");
+      if (!root) {
+        if (typeof location !== "undefined") location.hash = schoolId ? `#/library/${encodeURIComponent(schoolId)}` : "#/library";
+        return true;
+      }
+      fqReqLoadData(fqReqState.mode, fqReqState.account, ui.country);
+      fqReqRepaint();
+    }
+    return true;
+  }
+
+  if (typeof window !== "undefined") {
+    try {
+      window.FQREQ_BRIDGE = Object.freeze({ locate: fqReqLocateRecord, getContext: fqReqGetContext });
+    } catch (_) {}
   }
 
   /* ==================== Dialogs (Supervisor CRUD + Staff Export) ==================== */
@@ -11370,6 +11452,31 @@
         case "edit-rec": {
           const recs = fqReqCountryRecords("staff", null, ui.country);
           fqReqOpenRecEditor(recs.find(r => r.id === id), btn.dataset.sid);
+          return;
+        }
+        case "ask-school": {
+          const perms = fqReqPerms(mode);
+          if (!perms.canAskAI) return;
+          const s = fqReqAllSchools(mode).find(x => x.id === id);
+          if (!s) return;
+          if (mode === "diy" && !fqReqIsSchoolOpen(mode, account, s)) return;
+          const lv = fqReqLevelById(ui.level), mj = fqReqMajorById(ui.major) || { zh: ui.major };
+          const prompt = `请结合院校要求库，帮我梳理 ${s.abbr}（${s.zh}）${lv.zh}${mj.zh} 方向的考试/曲目要求、语言分数线和关键截止日期注意事项。`;
+          if (typeof window !== "undefined" && window.FQAI && typeof window.FQAI.open === "function") {
+            window.FQAI.open({ prompt });
+          } else {
+            Ae("AI 助手尚未就绪，请稍后重试");
+          }
+          return;
+        }
+        case "verify-rec": {
+          const perms = fqReqPerms(mode);
+          if (!perms.canVerifyAI || !id) return;
+          if (typeof window !== "undefined" && window.FQAI && typeof window.FQAI.open === "function") {
+            window.FQAI.open({ recordId: id });
+          } else {
+            Ae("AI 助手尚未就绪，请稍后重试");
+          }
           return;
         }
       }
