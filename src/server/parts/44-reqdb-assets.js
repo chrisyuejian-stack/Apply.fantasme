@@ -32,7 +32,7 @@ async function fqReqdbSchoolWrite(request,env,user,id,isLogo){
   if(user.role!=='supervisor'||user.mustChange)throw new I(403,'只有主管可以编辑院校');
   const source=await env.DB.prepare("SELECT value FROM meta WHERE key='reqdb:head'").first(),head=source?JSON.parse(source.value):null,school=head?.schools?.find(s=>s.id===id);
   if(!school)throw new I(404,'院校不存在');
-  let uploaded='',action='reqdb-school-update';const oldLogo=school.logo||'';
+  let uploaded='',action='reqdb-school-update',changes=[];const oldLogo=school.logo||'',oldCountry=school.country;
   if(isLogo&&request.method==='POST'){
     const storage=fqFileStorage(env.FILES);let name;
     try{name=fqFileName(decodeURIComponent(request.headers.get('X-File-Name')||''));}catch{throw new I(400,'文件名无效');}
@@ -44,23 +44,93 @@ async function fqReqdbSchoolWrite(request,env,user,id,isLogo){
     uploaded='/api/reqdb/logo/'+key;school.logo=uploaded;action='reqdb-logo-upload';
   }else if(isLogo&&request.method==='DELETE'){school.logo='';action='reqdb-logo-delete';}
   else{
-    let patch;try{patch=JSON.parse(new TextDecoder().decode(await fqReadLimitedBody(request,32768)));}catch(error){if(error instanceof I)throw error;throw new I(400,'院校修改不是有效 JSON');}if(!patch||typeof patch!=='object'||Array.isArray(patch))throw new I(400,'院校修改格式无效');
-    const allowed=['logo','logoBg','portals','web','system','china','verified'];if(Object.keys(patch).some(key=>!allowed.includes(key)))throw new I(400,'不支持的院校字段');
-    if(Object.hasOwn(patch,'logo')){if(typeof patch.logo!=='string'||patch.logo!==''&&!fqSchoolLogoStatic.test(patch.logo))throw new I(400,'请使用校徽上传接口或静态校徽路径');school.logo=fqValidateSchoolLogo(patch.logo);}
-    if(Object.hasOwn(patch,'logoBg'))school.logoBg=fqValidateLogoBg(patch.logoBg);
-    if(Object.hasOwn(patch,'portals'))school.portals=fqValidatePortals(patch.portals);
-    if(Object.hasOwn(patch,'web'))school.web=fqReqdbUrl(patch.web);
-    for(const key of ['system','china','verified'])if(Object.hasOwn(patch,key))school[key]=fqReqdbText(patch[key],key==='verified'?40:500,key);
+    let patch;try{patch=JSON.parse(new TextDecoder().decode(await fqReadLimitedBody(request,262144)));}catch(error){if(error instanceof I)throw error;throw new I(400,'院校修改不是有效 JSON');}if(!patch||typeof patch!=='object'||Array.isArray(patch))throw new I(400,'院校修改格式无效');
+    const allowed=['logo','logoBg','portals','web','system','china','verified','abbr','zh','en','country','city_zh','city_en','cycle','order','offers','related','pending','none','notOffered','deadlines'];
+    if(Object.keys(patch).some(key=>!allowed.includes(key)))throw new I(400,'不支持的院校字段');
+    Object.assign(school,fqReqdbSchoolFields(patch,head.taxonomy,{patch:true}));
+    if(school.country!==oldCountry){const blobs=await fqReqdbBlobs(env,[id]);changes=[{key:'reqdb:school:'+id,oldValue:blobs.get(id)??null,value:JSON.stringify(fqReqdbBlobRecords(blobs,id).map(r=>({...r,country:school.country})))}];}
   }
-  const token=crypto.randomUUID();head._assetRevision=token;
-  const guard="EXISTS(SELECT 1 FROM meta WHERE key='reqdb:head' AND json_extract(value,'$._assetRevision')=?)";
+  school.updated=j().slice(0,10);school.updatedBy=user.name||user.username||user.id;
   try{
-    const results=await env.DB.batch([
-      env.DB.prepare("UPDATE meta SET value=? WHERE key='reqdb:head' AND value=?").bind(JSON.stringify(head),source.value),
-      env.DB.prepare("INSERT INTO audit(at,user_id,action,tbl,rec_id,detail) SELECT ?,?,?,'reqdb',?,'' WHERE "+guard).bind(j(),user.id,action,id,token)
-    ]);
-    if(results[0].meta.changes!==1)throw new I(409,'院校库已更新，请刷新后重试');
+    await fqReqdbCommit(env,source,head,user,action,id,changes);
   }catch(error){if(uploaded)await fqReqdbLogoCleanup(env,uploaded);throw error;}
   if(oldLogo!==school.logo)await fqReqdbLogoCleanup(env,oldLogo);
   return D({ok:true,logo:school.logo||'',school,head});
+}
+
+async function fqReqdbBody(request){
+  try{return JSON.parse(new TextDecoder().decode(await fqReadLimitedBody(request,4*1024*1024)));}catch(error){if(error instanceof I)throw error;throw new I(400,'请求内容不是有效 JSON');}
+}
+async function fqReqdbCommit(env,source,head,user,action,id,changes=[]){
+  const token=crypto.randomUUID();head._assetRevision=token;
+  const snapshots=changes.map(change=>({key:change.key,value:change.oldValue??null}));
+  const guard="EXISTS(SELECT 1 FROM meta WHERE key='reqdb:head' AND json_extract(value,'$._assetRevision')=?)";
+  const stmts=[env.DB.prepare("UPDATE meta SET value=? WHERE key='reqdb:head' AND value IS ? AND NOT EXISTS(SELECT 1 FROM json_each(?) AS s LEFT JOIN meta AS m ON m.key=json_extract(s.value,'$.key') WHERE m.value IS NOT json_extract(s.value,'$.value'))").bind(JSON.stringify(head),source.value,JSON.stringify(snapshots))];
+  for(const change of changes)stmts.push(change.value===null?env.DB.prepare('DELETE FROM meta WHERE key=? AND '+guard).bind(change.key,token):env.DB.prepare('INSERT INTO meta(key,value) SELECT ?,? WHERE '+guard+' ON CONFLICT(key) DO UPDATE SET value=excluded.value').bind(change.key,change.value,token));
+  stmts.push(env.DB.prepare("INSERT INTO audit(at,user_id,action,tbl,rec_id,detail) SELECT ?,?,?,'reqdb',?,'' WHERE "+guard).bind(j(),user.id,action,id,token));
+  const result=await env.DB.batch(stmts);if(result[0].meta.changes!==1)throw new I(409,'院校库已更新，请刷新后重试');return head;
+}
+function fqReqdbMergeTaxonomy(current,incoming){
+  const next={...current,...incoming};for(const key of ['countries','groups','majors','platforms','cats','stages','levels']){
+    if(!Array.isArray(incoming[key]))continue;const map=new Map((current[key]||[]).map(row=>[row.id,row]));for(const row of incoming[key])map.set(row.id,key==='platforms'&&map.has(row.id)?map.get(row.id):{...(map.get(row.id)||{}),...row});next[key]=[...map.values()];
+  }return next;
+}
+async function fqReqdbWrite(request,env,user,path,legacyReplace=false){
+  if(user.role!=='supervisor'||user.mustChange)throw new I(403,'只有主管可以维护院校要求库');
+  const source=await env.DB.prepare("SELECT value FROM meta WHERE key='reqdb:head'").first();if(!source)throw new I(404,'院校库不存在');
+  let head=JSON.parse(source.value),body=request.method==='DELETE'?{}:await fqReqdbBody(request);if(!body||typeof body!=='object'||Array.isArray(body))throw new I(400,'请求格式无效');
+  const stamp=value=>({...value,updated:j().slice(0,10),updatedBy:user.name||user.username||user.id});
+  if(path==='/reqdb/schools'){
+    const input=body.school||body;if(typeof input.id!=='string'||!/^[a-z0-9_-]{2,64}$/.test(input.id))throw new I(400,'院校编号无效');
+    if(head.schools.some(s=>s.id===input.id))throw new I(409,'院校编号已存在');
+    const school=stamp({...fqReqdbSchoolFields(input,head.taxonomy,{create:true}),recordCount:0}),key='reqdb:school:'+school.id,prior=await env.DB.prepare('SELECT value FROM meta WHERE key=?').bind(key).first();
+    // Do not replace a stale orphan record blob merely because its head entry is absent.
+    if(prior)throw new I(409,'该院校编号仍有关联记录');head.schools.push(school);head._deletedSchoolIds=(head._deletedSchoolIds||[]).filter(id=>id!==school.id);
+    await fqReqdbCommit(env,source,head,user,'reqdb-school-create',school.id,[{key,value:'[]',oldValue:null}]);return D({ok:true,school,head});
+  }
+  if(path==='/reqdb/taxonomy'){
+    const taxonomy=fqReqdbTaxonomy(body.taxonomy||body);if(head.schools.some(s=>!taxonomy.countries?.some(c=>c.id===s.country)))throw new I(400,'不能删除仍被院校引用的国家');
+    head.taxonomy=taxonomy;await fqReqdbCommit(env,source,head,user,'reqdb-taxonomy-update','');return D({ok:true,taxonomy,head});
+  }
+  if(path==='/reqdb/import'||legacyReplace){
+    const mode=legacyReplace?'replace':body.mode;if(!['merge','replace'].includes(mode))throw new I(400,'导入模式无效');
+    const incoming=fqNormalizeReqdb(legacyReplace?body:body.data),oldSchools=head.schools,blobs=await fqReqdbBlobs(env,[...oldSchools,...incoming.schools].map(s=>s.id));
+    let schools=incoming.schools,records=incoming.records;
+    if(mode==='merge'){
+      const bySchool=new Map(oldSchools.map(s=>[s.id,s]));
+      for(const school of schools){const previous=bySchool.get(school.id);const combined={...previous,...school};if(previous)for(const key of ['logo','logoBg','portals'])if(Object.hasOwn(previous,key)&&(school[key]===undefined||school[key]===''||Array.isArray(school[key])&&!school[key].length))combined[key]=previous[key];bySchool.set(school.id,combined);}
+      schools=[...bySchool.values()];const byRecord=new Map(oldSchools.flatMap(s=>fqReqdbBlobRecords(blobs,s.id)).map(record=>[record.id,record]));
+      for(const record of records)byRecord.set(record.id,{...(byRecord.get(record.id)||{}),...record});records=[...byRecord.values()];
+      const incomingTax=structuredClone((body.data||{}).taxonomy||{}); // Do not overwrite configured platforms with normalization defaults.
+      if(!Object.hasOwn(incomingTax,'platforms'))delete incomingTax.platforms;
+      head={...head,version:incoming.version,exportedAt:incoming.exportedAt,taxonomy:fqReqdbTaxonomy(fqReqdbMergeTaxonomy(head.taxonomy,incomingTax)),schools};
+    }else head={format:incoming.format||'fantasme-reqdb',version:incoming.version,exportedAt:incoming.exportedAt,taxonomy:incoming.taxonomy,schools};
+    const liveIds=new Set(schools.map(s=>s.id));head._deletedSchoolIds=mode==='replace'?(Ye.reqdb.schools||[]).filter(s=>!liveIds.has(s.id)).map(s=>s.id):(head._deletedSchoolIds||[]).filter(id=>!liveIds.has(id));
+    const grouped=new Map(schools.map(s=>[s.id,[]]));for(const record of records){if(!grouped.has(record.school))throw new I(400,'要求条目所属院校不存在');grouped.get(record.school).push(record);}
+    head.schools=schools.map(s=>({...s,recordCount:grouped.get(s.id).length}));
+    const ids=[...new Set([...oldSchools,...schools].map(s=>s.id))],changes=[];
+    for(const id of ids){const oldValue=blobs.get(id);
+      changes.push({key:'reqdb:school:'+id,oldValue:oldValue??null,value:grouped.has(id)?JSON.stringify(grouped.get(id)):null});}
+    await fqReqdbCommit(env,source,head,user,mode==='merge'?'reqdb-import-merge':'reqdb-import','',changes);
+    for(const school of oldSchools)if(school.logo&&!head.schools.some(s=>s.logo===school.logo))await fqReqdbLogoCleanup(env,school.logo);
+    return D({ok:true,head,counts:{schools:head.schools.length,records:records.length}});
+  }
+  const match=path.match(/^\/reqdb\/school\/([A-Za-z0-9_-]{1,64})(?:\/records(?:\/([A-Za-z0-9_-]{2,80}))?)?$/);if(!match)throw new I(404,'接口不存在');
+  const [,schoolId,recordId]=match,school=head.schools.find(s=>s.id===schoolId);if(!school)throw new I(404,'院校不存在');
+  const blobs=await fqReqdbBlobs(env,head.schools.map(s=>s.id)),oldValue=blobs.get(schoolId)??null,records=fqReqdbBlobRecords(blobs,schoolId),key='reqdb:school:'+schoolId;
+  if(!path.includes('/records')){
+    const logo=school.logo;head.schools=head.schools.filter(s=>s.id!==schoolId);head._deletedSchoolIds=[...new Set([...(head._deletedSchoolIds||[]),schoolId])];
+    await fqReqdbCommit(env,source,head,user,'reqdb-school-delete',schoolId,[{key,oldValue,value:null}]);await fqReqdbLogoCleanup(env,logo);return D({ok:true,head});
+  }
+  let record,action;
+  if(request.method==='POST'){
+    const input=body.record||body,id=input.id===undefined?(schoolId+'-'+(input.cat||'record')).slice(0,71)+'-'+crypto.randomUUID().slice(0,8):input.id;
+    if([...blobs.values()].some(value=>JSON.parse(value).some(r=>r.id===id)))throw new I(409,'条目编号已存在');
+    record=stamp(fqReqdbRecord({...input,id},school,head.taxonomy));records.push(record);action='reqdb-record-create';
+  }else{
+    const index=records.findIndex(r=>r.id===recordId);if(index<0)throw new I(404,'要求条目不存在');
+    if(request.method==='DELETE'){records.splice(index,1);action='reqdb-record-delete';}
+    else{const input=body.record||body;if(input.id!==undefined&&input.id!==recordId)throw new I(400,'条目编号不一致');record=stamp(fqReqdbRecord({...records[index],...input,id:recordId},school,head.taxonomy));records[index]=record;action='reqdb-record-update';}
+  }
+  school.recordCount=records.length;await fqReqdbCommit(env,source,head,user,action,record?.id||recordId,[{key,oldValue,value:JSON.stringify(records)}]);return D({ok:true,...(record?{record}:{}),records,head});
 }
