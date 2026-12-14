@@ -4,7 +4,7 @@ var $t = {
       n = i.pathname;
     try {
       Bt(e);
-      if ((t.method === 'GET' || t.method === 'HEAD') && ['/login.js','/logo.png'].includes(n)) {
+      if ((t.method === 'GET' || t.method === 'HEAD') && (['/login.js','/logo.png'].includes(n)||fqSchoolLogoStatic.test(n))) {
         return Te(await e.ASSETS.fetch(t), {'Cache-Control':'public, max-age=86400'});
       }
       // Anonymous login HTML has no database dependency. Setup/session validation

@@ -44,6 +44,7 @@ async function $n(t, e, i, n, o, r) {
     throw new I(400, "\u8BF7\u6C42\u5185\u5BB9\u4E0D\u662F\u6709\u6548\u7684 JSON");
   }
   if (!f || typeof f != "object" || f.id !== o) throw new I(400, "\u8BB0\u5F55\u7F16\u53F7\u4E0D\u4E00\u81F4");
+  if(n==='submissions'&&Object.hasOwn(f,'portalUrl'))f.portalUrl=fqReqdbUrl(f.portalUrl);
   const fqHasBase = Object.hasOwn(f, '_base');
   let u = f._base, fqVersionParent;
   if (delete f._base, (n === "versions" || n === "reviews") && f.documentId) {

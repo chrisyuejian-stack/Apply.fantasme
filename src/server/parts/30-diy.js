@@ -287,7 +287,7 @@ async function Vt(t, e, i, n, o) {
   if (f === "/bootstrap" && n === "GET") {
     const l=(u?.schools||[]).map(school=>{
       if(qt(c,y,school.id)) {const result={...school,open:true};delete result.recordCount;return result;}
-      return {id:school.id,abbr:school.abbr,en:school.en,zh:school.zh,country:school.country,city_zh:school.city_zh,system:school.system,majors:school.majors,levels:school.levels,order:school.order,offers:school.offers,related:school.related,notOffered:school.notOffered,recordCount:school.recordCount,open:false};
+      return {id:school.id,abbr:school.abbr,en:school.en,zh:school.zh,country:school.country,city_zh:school.city_zh,system:school.system,majors:school.majors,levels:school.levels,order:school.order,offers:school.offers,related:school.related,notOffered:school.notOffered,recordCount:school.recordCount,logo:school.logo||'',logoBg:school.logoBg||'',portalCount:(school.portals||[]).length,portalPlatforms:[...new Set((school.portals||[]).map(portal=>portal.platform))],open:false};
     });
     const v=[];
     let T = (await e.DB.prepare("SELECT tbl, data FROM diy_records WHERE acct = ?").bind(y.id).all()).results,
@@ -315,11 +315,11 @@ async function Vt(t, e, i, n, o) {
         freeTemplates: c.freeTemplates.filter(E => S.some(m => m.id === E))
       },
       reqdb: {
-        taxonomy: u?.taxonomy || {
+        taxonomy: {...(u?.taxonomy || {
           majors: [],
           levels: [],
           cats: []
-        },
+        }), platforms:fqValidatePlatforms(u?.taxonomy?.platforms ?? undefined)},
         schools: l,
         records: v
       }
@@ -538,11 +538,11 @@ async function fqDiyMemberRoute(request,env,path,method,acct,cfg,head,o) {
     for(let attempt=0;attempt<3;attempt++){
       const row=await fqDiyRaw(env,acct.id),fresh=fqDiyEntitlements(cfg,it(row));
       if(fresh.readOnly)throw new I(403,'会员已到期，当前只读',{expired:true});
-      if(fresh.unlockedSchoolIds.includes(id))return o.json({ok:true,unlockedSchoolIds:fresh.unlockedSchoolIds,records:await fqDiyWatermark(env,o,id,acct)});
+      if(fresh.unlockedSchoolIds.includes(id))return o.json({ok:true,unlockedSchoolIds:fresh.unlockedSchoolIds,school:{...head.schools.find(s=>s.id===id),open:true},records:await fqDiyWatermark(env,o,id,acct)});
       if(!fresh.allSchools&&fresh.unlockedSchoolIds.length>=fresh.schoolQuota)throw new I(403,fresh.planEffective==='free'?`免费体验版最多自选解锁 ${fresh.schoolQuota} 所院校要求，升级启航版（${Number(cfg.starterSchoolQuota)||5} 所）、联申进阶版（${Number(cfg.proSchoolQuota)||8} 所）或尊享护航版（全库不限）即可继续解锁`:fresh.planEffective==='starter_599'?`当前启航版最多解锁 ${fresh.schoolQuota} 所院校要求，升级联申进阶版（${Number(cfg.proSchoolQuota)||8} 所）或尊享护航版（全库不限）即可继续解锁`:`当前套餐最多解锁 ${fresh.schoolQuota} 所院校要求，升级尊享护航版即可解锁整座院校库`);
       const ids=[...fresh.unlockedSchoolIds,id];
       try{await fqDiyTxn(env,row,{grants:{unlocked_school_ids:ids}},'diy:'+acct.id,'school-unlock',{schoolId:id});}catch(error){if(error.status===409&&attempt<2)continue;throw error;}
-      return o.json({ok:true,unlockedSchoolIds:ids,records:await fqDiyWatermark(env,o,id,acct)});
+      return o.json({ok:true,unlockedSchoolIds:ids,school:{...head.schools.find(s=>s.id===id),open:true},records:await fqDiyWatermark(env,o,id,acct)});
     }
   }
   if(path==='/voucher/book'&&method==='POST'){
@@ -620,7 +620,7 @@ function fqDiyUrls(value,key='',depth=0){
 }
 const fqDiyFields={
   apps:'schoolId name schoolName program majorId level system deadline stage note customReqUrl customReqNote parts reqConfirmed outcome decision',
-  submissions:'platform name status submittedAt receivedAt ref note applicationId',
+  submissions:'platform name status submittedAt receivedAt ref note applicationId portalUrl',
   rounds:'applicationId kind platform deadline date location status note',
   repertoire:'composer title duration applicationIds round status link note',
   recommenders:'name title phone email relation course duration bio note',
@@ -646,7 +646,7 @@ function fqDiyRefs(record,table,data,errorStatus=400){
   if(table==='docs'&&record.currentVersionId&&!data.versions.some(v=>v.id===record.currentVersionId&&v.documentId===record.id))throw new I(errorStatus,'文书版本关联无效');
 }
 function fqDiyValidate(table,body,ent,cfg,head,acct,id){
-  fqDiyObject(body);if(body.id!==undefined&&body.id!==id)throw new I(400,'记录编号不一致');fqDiyUrls(body);
+  fqDiyObject(body);if(body.id!==undefined&&body.id!==id)throw new I(400,'记录编号不一致');fqDiyUrls(body);if(table==='submissions'&&body.portalUrl!==undefined)fqReqdbUrl(body.portalUrl);
   const result={id,acct:acct.id};
   for(const key of fqDiyFields[table].split(' '))if(Object.hasOwn(body,key))result[key]=body[key];
   for(const [key,value] of Object.entries(result)){
