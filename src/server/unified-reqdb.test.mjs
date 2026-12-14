@@ -402,6 +402,10 @@ test('DIY /api/diy/ai/status and scoped fqaiDiyLoadIdx avoid full reqdb:school:%
   queries.length=0;
   const rec=ok(await h.api('/diy/ai/record/rcm-diy-status-test',undefined,'GET',h.diy));
   assert.equal(rec.record.school,'RCM');
+  assert.equal(rec.record.schoolId,'rcm');
+  assert.equal(rec.record.country,'UK');
+  assert.deepEqual(rec.record.majorIds,['piano']);
+  assert.equal(rec.school.country,'UK');
   assert.equal(queries.some(q=>q.includes("reqdb:school:%")),false,'scoped DIY loadIdx must NEVER scan all reqdb:school:% rows');
   assert.ok(queries.some(q=>q.includes("WHERE key IN (")),'scoped DIY loadIdx loads only unlocked school keys');
 

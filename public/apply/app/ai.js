@@ -46,7 +46,8 @@
     shield: P(`<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z" ${S}/>`),
     flow: P(`<circle cx="6" cy="6" r="2.5" ${S}/><circle cx="18" cy="12" r="2.5" ${S}/><circle cx="6" cy="18" r="2.5" ${S}/><path d="M8.5 6H12a3 3 0 0 1 3 3v.5M8.5 18H12a3 3 0 0 0 3-3v-.5" ${S}/>`),
     list: P(`<path d="M9 6h11M9 12h11M9 18h11" ${S}/><circle cx="4.5" cy="6" r="1.3" fill="currentColor"/><circle cx="4.5" cy="12" r="1.3" fill="currentColor"/><circle cx="4.5" cy="18" r="1.3" fill="currentColor"/>`),
-    warn: P(`<path d="M12 4l9 16H3z" ${S}/><path d="M12 10v4M12 17v.5" ${S}/>`)
+    warn: P(`<path d="M12 4l9 16H3z" ${S}/><path d="M12 10v4M12 17v.5" ${S}/>`),
+    pin: P(`<path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" ${S}/><circle cx="12" cy="9" r="2.5" fill="currentColor"/>`)
   };
   const TOOLS = [
     { id: 'check', label: '检查这位学生', icon: 'flow', need: 'student', model: false, tip: '程序逐项检查重复、顺序、关联、日期和提交前齐备情况（不调 AI、不扣额度）；结果页可按需「生成建议卡片」' },
@@ -78,7 +79,7 @@
   const LV = { UG: '本科', PG: '研究生', ALL: '通用' };
   const BJT = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
 
-  let status = null, conv = SS.get(KEY, []), busy = false, built = false, userId = null, startPromise = null, startForId = null, lastStartErr = '', lastFailAt = 0, moreOpen = false, draftOpen = false, queue = null, queueLoading = false;
+  let status = null, conv = SS.get(KEY, []), busy = false, built = false, userId = null, startPromise = null, startForId = null, lastStartErr = '', lastFailAt = 0, lastDrawerRec = null, moreOpen = false, draftOpen = false, queue = null, queueLoading = false;
   let sel = SS.get('fqai:sel', { studentId: '', applicationId: '' });
   let root, panel, body, input, sendBtn, pasteBtn, drawer, foot, ctxBar;
 
@@ -251,7 +252,7 @@
   function toggle(open) {
     panel.hidden = !open;
     root.classList.toggle('open', open);
-    if (open) { loadQueue(); if (status?.assistant) { syncCtx(false); refreshCards(); } scrollEnd(); }
+    if (open) { loadQueue(); if (status?.assistant) { syncCtx(false); if (!conv.length) renderAll(); refreshCards(); } scrollEnd(); }
   }
   function scrollEnd() { requestAnimationFrame(() => { body.scrollTop = body.scrollHeight; }); }
   function hasPro() {
@@ -352,7 +353,20 @@
           </div></div>`;
         return;
       }
-      body.innerHTML = `<div class="fqai-empty">${renderQueue()}<div class="fqai-q-sep"><b>常用工具</b><small>${isDiy ? '只诊断不代写 · 每条优化建议都经你确认后才会加入待办' : '选一个学生可做检查 / 起草，或直接粘贴邮件'}</small></div>
+      const onLib = /^#\/library(?:\/|$)/.test(location.hash || '');
+      const libCtx = onLib && window.FQREQ_BRIDGE && typeof window.FQREQ_BRIDGE.getContext === 'function' ? window.FQREQ_BRIDGE.getContext() : null;
+      const libQuick = onLib ? (isDiy ? [
+        { title: '汇总已解锁院校的预审与语言要求', sub: '基于你当前已解锁的院校范围，快速对比曲目与雅思线', q: `请汇总我已解锁院校${libCtx ? `在${libCtx.levelZh}${libCtx.majorZh}方向` : ''}的预审曲目要求、语言分数线和关键注意事项。` },
+        { title: '按截止日期排序我已解锁的院校', sub: '明确先后节奏，避免错过预审或主申请截止日', q: `请帮我列出已解锁院校${libCtx ? `（${libCtx.levelZh}${libCtx.majorZh}）` : ''}的申请与预审截止日期，并按时间先后给出准备节奏建议。` },
+        { title: '对照我的档案排查遗漏准备项', sub: '结合你的专业与语言情况梳理最容易漏掉的细节', q: '请结合我当前的专业方向、语言成绩和我已解锁的院校要求，帮我指出最容易忽略的准备细节。' }
+      ] : [
+        { title: libCtx ? `汇总 ${libCtx.countryZh}${libCtx.levelZh}${libCtx.majorZh} 预审与截止` : '汇总当前筛选方向的预审与截止日', sub: '直查共享院校库，输出预审要求与最早截止时间表', q: `请汇总${libCtx ? `${libCtx.countryZh}${libCtx.levelZh}${libCtx.majorZh}` : '当前筛选方向'}各校是否需要预审、核心曲目要点和最早截止日期。` },
+        { title: '跨校查询某专业开设情况', sub: '快速找出哪些学院开设流行演唱 / 影视配乐等细分方向', q: '哪些音乐学院的研究生开设流行演唱、音乐制作或影视配乐方向？请按国家列出开设状态。' },
+        { title: libCtx ? `对比 ${libCtx.countryZh}${libCtx.levelZh} 各校雅思要求` : '对比各校雅思总分与单项最低分', sub: '一键拉出直录线差异与特殊豁免说明', q: `请对比${libCtx ? `${libCtx.countryZh}${libCtx.levelZh}` : '当前国家'}各音乐学院的雅思总分、单项最低分要求及语言豁免/配课政策。` }
+      ]) : [];
+      const libBlock = libQuick.length ? `<div class="fqai-q-sep"><b>院校要求库快捷提问</b><small>${isDiy ? '基于你已解锁院校范围检索 · 点引用标签可一键定位原条款' : '直查共享院校库 · 点引用标签可一键定位原条款并核实官网'}</small></div>
+        <div class="fqai-quick">${libQuick.map(x => `<button type="button" data-fq-prompt="${esc(x.q)}">${ICON.school}<span><b>${esc(x.title)}</b><small>${esc(x.sub)}</small></span></button>`).join('')}</div>` : '';
+      body.innerHTML = `<div class="fqai-empty">${renderQueue()}${libBlock}<div class="fqai-q-sep"><b>常用工具</b><small>${isDiy ? '只诊断不代写 · 每条优化建议都经你确认后才会加入待办' : '选一个学生可做检查 / 起草，或直接粘贴邮件'}</small></div>
         <div class="fqai-quick">
           <button type="button" data-tool="check">${ICON.flow}<span><b>${isDiy ? '全面检查我的申请' : '检查这位学生'}</b><small>${isDiy ? '免费排查流程漏项与提交前核对清单，可按需生成优化建议' : '程序直出流程问题与提交前检查，可按需生成建议卡片'}</small></span></button>
           <button type="button" data-tool="draft">${ICON.msg}<span><b>起草沟通与邮件</b><small>${isDiy ? '推荐信邀请与跟进邮件、给家长的进度同步、考试准备清单' : '家长进度汇报、考试提醒、催交材料、推荐人邀请提醒'}</small></span></button>
@@ -866,9 +880,18 @@
     const nav = e.target.closest('a[data-nav]');
     if (nav) { if (window.matchMedia('(max-width:640px)').matches) toggle(false); return; }
     if (moreOpen && !e.target.closest('.fqai-more-wrap')) { moreOpen = false; renderCtx(); }
-    const t = e.target.closest('[data-fq],[data-tool],[data-draft-sub],[data-rec],[data-verify],[data-card],[data-igwhy],[data-follow],[data-copy],[data-qhide]');
+    const t = e.target.closest('[data-fq],[data-tool],[data-draft-sub],[data-rec],[data-verify],[data-locate],[data-fq-prompt],[data-card],[data-igwhy],[data-follow],[data-copy],[data-qhide]');
     if (!t) return;
     if (t.dataset.qhide) return qHide(t.dataset.qhide);
+    if (t.dataset.fqPrompt) return ask(t.dataset.fqPrompt);
+    if (t.dataset.locate) {
+      if (lastDrawerRec && window.FQREQ_BRIDGE && typeof window.FQREQ_BRIDGE.locate === 'function') {
+        window.FQREQ_BRIDGE.locate(lastDrawerRec);
+        closeDrawer();
+        if (window.matchMedia('(max-width:760px)').matches) toggle(false);
+      }
+      return;
+    }
     if (t.dataset.igwhy) {
       const { c, i } = getCard(t.dataset.ck);
       if (c) { c.ignoreReason = t.dataset.igwhy; feedback(c, 'ignore', c.ignoreReason); rerenderMsg(i); }
@@ -911,7 +934,7 @@
     moreOpen = false; draftOpen = false; renderCtx();
     run(id, {});
   }
-  function closeDrawer() { drawer.hidden = true; drawer.innerHTML = ''; }
+  function closeDrawer() { lastDrawerRec = null; drawer.hidden = true; drawer.innerHTML = ''; }
   async function openSurvival() {
     if (status?.user?.role !== 'supervisor') return;
     drawer.hidden = false;
@@ -950,6 +973,7 @@
     } catch (err) { drawer.querySelector('.fqai-dbody').innerHTML = `<p class="fqai-err">${esc(err.message)}</p>`; }
   }
   async function openRecord(id) {
+    lastDrawerRec = null;
     drawer.hidden = false;
     drawer.innerHTML = `<div class="fqai-dhead"><button type="button" class="fqai-icon" data-fq="back" aria-label="返回">${ICON.back}</button><b>官方招生要求详情</b></div><div class="fqai-dbody"><p class="fqai-tiny">正在读取…</p></div>`;
     try {
@@ -957,8 +981,14 @@
       const j = await res.json();
       if (!res.ok) throw new Error(j.error || '读取失败');
       const r = j.record, s = j.school || {};
+      lastDrawerRec = Object.assign({}, r, { schoolId: r.schoolId || s.id || '', country: r.country || s.country || '' });
       const para = t => esc(t).replace(/\n/g, '<br>');
       const canVerify = !IS_DIY() && status?.web !== false && (status?.usage?.verifyLimit ?? 1) > 0;
+      const canLocate = !!(window.FQREQ_BRIDGE && typeof window.FQREQ_BRIDGE.locate === 'function');
+      if (canLocate) {
+        const dhead = drawer.querySelector('.fqai-dhead');
+        if (dhead) dhead.insertAdjacentHTML('beforeend', `<button type="button" class="fqai-b" style="margin-left:auto" data-locate="${esc(r.id)}">${ICON.pin}在要求库定位</button>`);
+      }
       drawer.querySelector('.fqai-dbody').innerHTML = `
         <h3>${esc(s.abbr || r.school)} · ${esc(r.prog)}</h3>
         <div class="fqai-meta"><span>${esc(LV[r.level] || r.level)}</span><span>${esc(r.catName || r.cat)}</span>${r.verified ? `<span>教研核实 ${esc(r.verified)}</span>` : ''}</div>
@@ -1319,7 +1349,8 @@
         SS.set('fqai:sel', sel);
         renderCtx();
       }
-      if (opts.tool) tool(opts.tool);
+      if (opts.recordId) openRecord(opts.recordId);
+      else if (opts.tool) tool(opts.tool);
       else if (opts.prompt && input) { input.value = opts.prompt; autosize(); input.focus(); }
       else if (opts.paste && input) {
         input.placeholder = '在此粘贴学校英文邮件、Audition 通知或官网要求原文，然后点击右侧「转任务」按钮…';
@@ -1328,7 +1359,7 @@
     },
     refresh: () => refreshStatus()
   });
-  window.addEventListener('hashchange', () => { start(); if (built && !panel.hidden) syncCtx(false); else if (built) syncCtx(false); });
+  window.addEventListener('hashchange', () => { start(); if (built) { syncCtx(false); if (!conv.length) renderAll(); } });
   document.addEventListener('click', () => setTimeout(() => start(), 0));
   const appEl = document.getElementById('app');
   if (appEl) new MutationObserver(() => start()).observe(appEl, { childList: true });

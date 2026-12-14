@@ -2274,3 +2274,25 @@ body:has(.fqreq-root.rail-open) .fqai {
     padding: 0 !important;
   }
 }
+
+/* ---------- AI bridge locate highlight & button ---------- */
+.fqreq-btn.fqreq-ai-btn {
+  border-color: rgba(110, 54, 181, .28);
+  color: var(--fq-accent-hi);
+  background: var(--fq-accent-soft);
+}
+.fqreq-btn.fqreq-ai-btn:hover {
+  border-color: var(--fq-accent);
+  background: #E8DCFA;
+  color: var(--fq-accent);
+}
+.fqreq-row.fqai-flash {
+  animation: fqreq-ai-pulse 2.6s ease-out;
+  scroll-margin-top: calc(var(--fq-shell-top, 62px) + 20px);
+}
+@keyframes fqreq-ai-pulse {
+  0% { background: #EDE2FC; box-shadow: inset 3px 0 0 var(--fq-accent-hi); }
+  25% { background: #F3EBFE; box-shadow: inset 3px 0 0 var(--fq-accent-hi); }
+  100% { background: transparent; box-shadow: none; }
+}
+

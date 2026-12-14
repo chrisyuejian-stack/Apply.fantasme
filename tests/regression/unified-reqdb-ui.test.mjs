@@ -615,7 +615,7 @@ test("ai.js start() deduplicates in-flight init, retries on failure, and refresh
   assert.ok(aiJs.includes("await start(!built);"), "FQAI.open() must force retry when panel is not yet built");
   assert.ok(aiJs.includes("if (!built) return start(true);"), "refreshStatus() must bootstrap unbuilt panel");
   assert.equal(aiJs.includes("AI 助手正在初始化，请稍后重试"), false, "stuck misleading init toast should be replaced with real status/retry");
-  assert.match(indexHtml, /\/app\/ai\.js\?v=20261214-diy23/, "index.html should bump ai.js cache version");
+  assert.match(indexHtml, /\/app\/ai\.js\?v=20261214-diy24/, "index.html should bump ai.js cache version");
 
   // Guard against diyAppPage shadowing outer m() datetime formatter with an Array
   const navPagesJs = read("src/client/app/parts/30-nav-pages.js");
@@ -623,6 +623,67 @@ test("ai.js start() deduplicates in-flight init, retries on failure, and refresh
   assert.equal(/\bm\s*=\s*diyPartsOf\(/.test(diyAppFn), false, "diyAppPage must not shadow outer m() formatter with diyPartsOf array");
   assert.ok(diyAppFn.includes("w_parts = diyPartsOf("), "diyAppPage should bind diyPartsOf to w_parts");
 });
+
+test("AI <-> #/library bidirectional bridge: role-gated ask/verify buttons, fqReqLocateRecord filter sync, and ai.js integration", () => {
+  const aiJs = read("public/apply/app/ai.js");
+  const reqdbCss = read("public/apply/app/reqdb.css");
+
+  // 1. Role gating on school card ✨ 问 AI and record 核实官网
+  const sup = createStudioSandbox({ role: "supervisor" });
+  const supHtml = sup.fqReqdbStudioPage({ mode: "staff" });
+  assert.ok(supHtml.includes('data-fqreq="ask-school"'), "supervisor sees ask-school AI button");
+  assert.ok(supHtml.includes('data-fqreq="verify-rec"'), "supervisor sees verify-rec official check button");
+
+  const adv = createStudioSandbox({ role: "advisor" });
+  const advHtml = adv.fqReqdbStudioPage({ mode: "staff" });
+  assert.ok(advHtml.includes('data-fqreq="ask-school"'), "advisor sees ask-school AI button");
+  assert.ok(advHtml.includes('data-fqreq="verify-rec"'), "advisor sees verify-rec button");
+
+  const wri = createStudioSandbox({ role: "writer" });
+  const wriHtml = wri.fqReqdbStudioPage({ mode: "staff" });
+  assert.equal(wriHtml.includes('data-fqreq="ask-school"'), false, "writer must NOT see ask-school AI button");
+  assert.equal(wriHtml.includes('data-fqreq="verify-rec"'), false, "writer must NOT see verify-rec button");
+
+  const stu = createStudioSandbox({ role: "student", appliedSchoolIds: ["rcm"] });
+  const stuHtml = stu.fqReqdbStudioPage({ mode: "student" });
+  assert.equal(stuHtml.includes('data-fqreq="ask-school"'), false, "formal student must NOT see ask-school AI button");
+  assert.equal(stuHtml.includes('data-fqreq="verify-rec"'), false, "formal student must NOT see verify-rec button");
+
+  const diy = createStudioSandbox({ role: "diy", diyOpenIds: ["rcm"], diyQuota: 3 });
+  const diyHtml = diy.fqReqdbStudioPage({ mode: "diy", account: { id: "diy-1", level: "UG", majorId: "piano" } });
+  assert.ok(diyHtml.includes('data-fqreq="ask-school" data-id="rcm"'), "DIY sees ask-school AI button on unlocked RCM");
+  assert.equal(diyHtml.includes('data-fqreq="ask-school" data-id="ram"'), false, "DIY must NOT see ask-school AI button on locked RAM");
+  assert.equal(diyHtml.includes('data-fqreq="verify-rec"'), false, "DIY must NOT see staff verify-rec button");
+
+  // 2. fqReqLocateRecord updates UI filters (level, major, cat, schoolsOff, view) and sets pendingScrollRecordId
+  sup.fqReqState.ui.level = "PG";
+  sup.fqReqState.ui.major = "vocal";
+  sup.fqReqState.ui.cats = ["academic"];
+  sup.fqReqState.ui.schoolsOff = ["rcm"];
+  sup.fqReqState.ui.view = "mx";
+  const okLoc = vm.runInContext("fqReqLocateRecord", sup.sandbox)({
+    id: "rcm-ug-aud-1",
+    schoolId: "rcm",
+    country: "UK",
+    level: "UG",
+    majorIds: ["piano"],
+    cat: "audition"
+  });
+  assert.equal(okLoc, true);
+  assert.equal(sup.fqReqState.ui.level, "UG");
+  assert.equal(sup.fqReqState.ui.major, "piano");
+  assert.ok(sup.fqReqState.ui.cats.includes("audition"));
+  assert.equal(sup.fqReqState.ui.schoolsOff.includes("rcm"), false);
+  assert.equal(sup.fqReqState.ui.view, "list");
+  assert.equal(sup.fqReqState.pendingScrollRecordId, "rcm-ug-aud-1");
+
+  // 3. ai.js wires data-locate, opts.recordId, and #/library quick prompts; reqdb.css has flash animation
+  assert.ok(aiJs.includes("window.FQREQ_BRIDGE.locate"), "ai.js invokes FQREQ_BRIDGE.locate");
+  assert.ok(aiJs.includes("if (opts.recordId) openRecord(opts.recordId);"), "FQAI.open supports recordId");
+  assert.ok(aiJs.includes("院校要求库快捷提问"), "ai.js renders #/library context quick prompts");
+  assert.ok(reqdbCss.includes(".fqreq-row.fqai-flash"), "reqdb.css defines .fqai-flash highlight animation");
+});
+
 
 
 
