@@ -73,27 +73,17 @@ body:has(.fqreq-root.rail-open) .fqai {
   position: relative;
   -webkit-font-smoothing: antialiased;
 }
-.fqreq-root *,
-.fqreq-dlg-bg * {
+:where(.fqreq-root, .fqreq-dlg-bg) :where(*) {
   box-sizing: border-box;
 }
-.fqreq-root button:not(.fq-code-chip):not(.fq-portal-btn):not(.btn),
-.fqreq-root input,
-.fqreq-root select,
-.fqreq-root textarea,
-.fqreq-dlg-bg button:not(.fq-code-chip):not(.fq-portal-btn):not(.btn),
-.fqreq-dlg-bg input,
-.fqreq-dlg-bg select,
-.fqreq-dlg-bg textarea {
+:where(.fqreq-root, .fqreq-dlg-bg) :where(button:not(.fq-code-chip):not(.fq-portal-btn):not(.btn), input, select, textarea) {
   font: inherit;
   color: inherit;
 }
-.fqreq-root button,
-.fqreq-dlg-bg button {
+:where(.fqreq-root, .fqreq-dlg-bg) :where(button) {
   cursor: pointer;
 }
-.fqreq-root a:not(.fq-portal-btn):not(.btn),
-.fqreq-dlg-bg a:not(.fq-portal-btn):not(.btn) {
+:where(.fqreq-root, .fqreq-dlg-bg) :where(a:not(.fq-portal-btn):not(.btn)) {
   color: var(--fq-accent-hi);
 }
 .fqreq-root .mono,
@@ -312,7 +302,7 @@ body:has(.fqreq-root.rail-open) .fqai {
 }
 .fqreq-main {
   min-width: 0;
-  padding: 18px 22px 56px;
+  padding: 18px 22px 84px;
   container-type: inline-size;
   container-name: fqreq-main;
 }
@@ -766,12 +756,17 @@ body:has(.fqreq-root.rail-open) .fqai {
 }
 .fqreq-sch-meta span {
   display: inline-flex;
-  gap: 5px;
+  flex-wrap: wrap;
+  gap: 2px 5px;
   align-items: baseline;
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 .fqreq-sch-meta em {
   font-style: normal;
   color: var(--fq-ink-3);
+  white-space: nowrap;
+  flex: none;
 }
 .fqreq-sch-meta a {
   text-decoration: none;
@@ -1338,6 +1333,16 @@ body:has(.fqreq-root.rail-open) .fqai {
   color: var(--fq-ink-2);
   font-size: 12px;
 }
+.fqreq-mx-lock-bar {
+  position: sticky;
+  left: 202px;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px 12px;
+  max-width: min(560px, calc(100vw - 220px));
+}
 .fqreq-mx-s-in {
   display: flex;
   align-items: flex-start;
@@ -1395,7 +1400,7 @@ body:has(.fqreq-root.rail-open) .fqai {
   border-radius: 14px;
   box-shadow: var(--fq-shadow);
   width: min(1020px, 100%);
-  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -2194,7 +2199,21 @@ body:has(.fqreq-root.rail-open) .fqai {
     background: rgba(20, 14, 30, .4);
   }
   .fqreq-main {
-    padding: 16px 16px 48px;
+    padding: 16px 16px 84px;
+  }
+}
+@media (max-width: 1024px) {
+  body:has(.fqreq-root) .fqai-fab {
+    right: 14px;
+    bottom: 14px;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    justify-content: center;
+    opacity: .92;
+  }
+  body:has(.fqreq-root) .fqai-fab span {
+    display: none;
   }
 }
 @media (max-width: 960px) {
@@ -2207,6 +2226,10 @@ body:has(.fqreq-root.rail-open) .fqai {
   }
 }
 @media (max-width: 700px) {
+  .fqreq-mx-lock-bar {
+    left: 146px;
+    max-width: calc(100vw - 166px);
+  }
   .fqreq-search input,
   .fqreq-fld input,
   .fqreq-fld select,
@@ -2232,7 +2255,7 @@ body:has(.fqreq-root.rail-open) .fqai {
     padding: 3px 8px;
   }
   .fqreq-main {
-    padding: 14px 12px 44px;
+    padding: 14px 12px 84px;
   }
 }
 @media print {

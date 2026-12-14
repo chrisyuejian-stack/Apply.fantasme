@@ -589,7 +589,25 @@ test("UI overhaul regressions: single topbar, container queries, auto-refresh mo
   sup2.fqReqState.railOpen = true;
   sup2.fqReqOnRouteLeave();
   assert.equal(sup2.fqReqState.railOpen, false, "fqReqOnRouteLeave resets railOpen");
+
+  // Grok-Ops G-02: Reset rules use zero-specificity :where() so active chips / primary buttons keep white text contrast
+  assert.ok(reqdbCss.includes(":where(.fqreq-root, .fqreq-dlg-bg) :where(button:not(.fq-code-chip):not(.fq-portal-btn):not(.btn), input, select, textarea)"), "G-02: button/input reset must use zero-specificity :where()");
+  assert.equal(/^\.fqreq-root button:not\(/m.test(reqdbCss), false, "G-02: high-specificity .fqreq-root button:not(...) reset must be removed");
+
+  // Grok-Ops G-01 / G-08 / G-10 / G-11: 100dvh only, unified 院校要求库 label, ResizeObserver, AI FAB clearance, meta nowrap
+  assert.equal(reqdbCss.includes("100vh"), false, "G-01: reqdb.css should use 100dvh instead of 100vh");
+  assert.ok(navPagesJs.includes('["library", "search", "院校要求库"'), "G-08: DIY sidebar label unified to 院校要求库");
+  assert.ok(reqdbCss.includes("body:has(.fqreq-root) .fqai-fab"), "G-10: AI FAB compacts on narrow screens in #/library");
+  assert.ok(reqdbCss.includes(".fqreq-mx-lock-bar"), "G-05: matrix locked row uses sticky left-aligned lock bar");
+
+  // Grok-Ops G-05: DIY compare matrix locked row renders fqreq-mx-lock-bar instead of row between
+  const diyMx = createStudioSandbox({ role: "diy", diyOpenIds: ["rcm"], diyQuota: 3 });
+  diyMx.fqReqState.ui.view = "mx";
+  const diyMxHtml = diyMx.fqReqdbStudioPage({ mode: "diy", account: { id: "diy-1", level: "UG", majorId: "piano" } });
+  assert.ok(diyMxHtml.includes('class="fqreq-mx-lock-bar"'), "G-05: locked DIY row uses left-aligned sticky lock bar");
+  assert.equal(diyMxHtml.includes('class="row between"'), false, "G-05: locked DIY row must not push unlock CTA to far right via row between");
 });
+
 
 
 
