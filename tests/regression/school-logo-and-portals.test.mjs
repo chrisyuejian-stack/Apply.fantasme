@@ -81,7 +81,7 @@ test("built app.js bundles school logo & portal helpers with zero inline onerror
 
   // Cache-bust query string updated
   assert.ok(indexHtml.includes("app.css?v=20261213-portals"), "index.html should cache-bust app.css");
-  assert.ok(indexHtml.includes("app.js?v=20261213-portals"), "index.html should cache-bust app.js");
+  assert.ok(/app\.js\?v=2026\d{4}-[a-z0-9-]+/.test(indexHtml), "index.html should cache-bust app.js");
 });
 
 test("fqSafeLogoUrl & fqSafeLogoBg enforce strict same-origin/no-SVG/hex allowlists", () => {

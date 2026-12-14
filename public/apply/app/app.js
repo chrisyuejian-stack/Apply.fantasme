@@ -6731,7 +6731,16 @@
     violin: ["juilliard", "curtis", "rcm", "ram", "nec", "msm", "peabody", "guildhall"],
     viola: ["juilliard", "curtis", "rcm", "ram", "nec", "msm", "peabody", "guildhall"],
     cello: ["juilliard", "curtis", "rcm", "ram", "nec", "msm", "peabody", "guildhall"],
-    doublebass: ["juilliard", "curtis", "rcm", "ram", "nec", "msm", "peabody", "guildhall"]
+    doublebass: ["juilliard", "curtis", "rcm", "ram", "nec", "msm", "peabody", "guildhall"],
+    percussion: ["juilliard", "curtis", "eastman", "rice", "colburn", "cim", "rcm", "ram"],
+    composition: ["juilliard", "curtis", "eastman", "yale", "rice", "indiana", "rcm", "ram"],
+    conducting: ["juilliard", "curtis", "eastman", "umich", "rice", "indiana", "rcm", "ram"],
+    jazzvoice: ["berklee", "msm", "nec", "newschool", "unt", "frost", "guildhall", "ram"],
+    jazzinst: ["juilliard", "berklee", "msm", "nec", "unt", "frost", "msu", "guildhall"],
+    filmscoring: ["berklee", "usc", "nyu", "berkleevalencia", "ucla", "rcm", "guildhall"],
+    musicaltheatre: ["umich", "cmu", "nyu", "boco", "ccm", "hartt", "ccpa", "ram", "rcs"],
+    musiced: ["tccolumbia", "uclioe", "eastman", "indiana", "umich", "northwestern", "nyu", "msu", "fsu", "uiuc", "vanderbilt", "trinity", "rcs", "rncm"],
+    musicbiz: ["nyu", "berklee", "usc", "belmont", "ucla", "frost", "fsu", "berkleevalencia"]
   };
   function la() {
     return {
@@ -6956,12 +6965,35 @@
     guildhall: "市政厅 gsmd 伦敦",
     trinity: "三一拉班 tl 伦敦",
     leeds: "利兹 lcm",
+    uclioe: "ucl ioe 伦敦大学学院 教育学院 伦敦",
     berklee: "伯克利 波士顿 bcm",
+    berkleevalencia: "伯克利 瓦伦西亚 西班牙",
     juilliard: "茱莉亚 朱莉亚 朱丽亚 纽约",
     nec: "新英格兰 波士顿",
     msm: "曼哈顿 纽约",
     curtis: "柯蒂斯 费城",
-    peabody: "皮博迪 霍普金斯 jhu 巴尔的摩"
+    peabody: "皮博迪 霍普金斯 jhu 巴尔的摩",
+    eastman: "伊斯特曼 罗切斯特",
+    indiana: "印第安纳 雅各布斯 iu jacobs",
+    umich: "密歇根 密大 smtd 安娜堡",
+    northwestern: "西北大学 bienen 芝加哥",
+    nyu: "纽大 纽约大学 steinhardt 斯坦哈特",
+    usc: "南加大 南加州 thornton 洛杉矶",
+    rice: "莱斯 牧羊人 shepherd 休斯顿",
+    cim: "克利夫兰 cleveland",
+    colburn: "科尔本 柯本 洛杉矶",
+    bard: "巴德 纽约",
+    ucla: "加州大学洛杉矶分校 洛杉矶 herb alpert",
+    calarts: "加州艺术 瓦伦西亚 洛杉矶",
+    purchase: "帕切斯 纽约州立 suny",
+    longy: "朗吉 隆基 剑桥 波士顿",
+    hartt: "哈特 哈特福德 康州",
+    ccpa: "罗斯福 芝加哥",
+    tccolumbia: "哥大 哥伦比亚 教育学院 tc teachers college 纽约",
+    msu: "密歇根州立 密州大 东兰辛",
+    fsu: "佛罗里达州立 佛州立 塔拉哈西",
+    vanderbilt: "范德堡 布莱尔 blair 纳什维尔",
+    uiuc: "伊利诺伊 香槟 illinois"
   };
   function diyMatchSchoolQ(t, e) {
     const s = String(e || "").trim().toLowerCase();
