@@ -616,7 +616,14 @@ test("ai.js start() deduplicates in-flight init, retries on failure, and refresh
   assert.ok(aiJs.includes("if (!built) return start(true);"), "refreshStatus() must bootstrap unbuilt panel");
   assert.equal(aiJs.includes("AI 助手正在初始化，请稍后重试"), false, "stuck misleading init toast should be replaced with real status/retry");
   assert.match(indexHtml, /\/app\/ai\.js\?v=20261214-diy23/, "index.html should bump ai.js cache version");
+
+  // Guard against diyAppPage shadowing outer m() datetime formatter with an Array
+  const navPagesJs = read("src/client/app/parts/30-nav-pages.js");
+  const diyAppFn = navPagesJs.slice(navPagesJs.indexOf("function diyAppPage("), navPagesJs.indexOf("function diyDocsPage(") > 0 ? navPagesJs.indexOf("function diyDocsPage(") : navPagesJs.indexOf("function diyAppPage(") + 20000);
+  assert.equal(/\bm\s*=\s*diyPartsOf\(/.test(diyAppFn), false, "diyAppPage must not shadow outer m() formatter with diyPartsOf array");
+  assert.ok(diyAppFn.includes("w_parts = diyPartsOf("), "diyAppPage should bind diyPartsOf to w_parts");
 });
+
 
 
 

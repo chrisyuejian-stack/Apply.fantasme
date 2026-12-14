@@ -1161,7 +1161,7 @@
       l = ua.school(t, d.schoolId),
       r = d.schoolId ? dt(d.schoolId) : null,
       c = r || ca().find(t => t.en === d.name || t.zh === d.name) || null,
-      m = diyPartsOf(t, d),
+      w_parts = diyPartsOf(t, d),
       g = diyPrimaryDeadline(t, d),
       k = diyAppTasks(t, d.id).sort((t, e) => $(diyTaskDue(t), diyTaskDue(e))),
       w_rounds = ea.of("rounds", t.id).filter(t => t.applicationId === d.id),
@@ -1192,11 +1192,11 @@
           <div class="card"><div class="row between"><b class="small" style="color:var(--accent)">院校招生概览</b><div class="row" style="gap:8px"><span class="diy-wm">专属查阅编号：${a($)}</span>${S(r.web) ? `<a class="btn sm" href="${a(S(r.web))}" target="_blank" rel="noopener noreferrer">学校官网 ${I("external")}</a>` : ""}</div></div>
             <div class="kv-grid mt8"><div class="kv"><div class="k">常规申请通道</div><div class="v">${a(r.system || "—")}</div></div><div class="kv"><div class="k">面试与考点说明</div><div class="v">${a(r.china || "以学校官网当年通知为准")}</div></div><div class="kv"><div class="k">教研核实批次</div><div class="v">${a(r.verified || "—")} · ${a(r.cycle || "")}</div></div></div></div>
           <div class="card"><b class="small" style="color:var(--accent)">官方参考截止日期</b>
-            <div class="stack tight mt8">${s.map(t => `<div class="row" style="flex-wrap:wrap;gap:8px"><b class="${h(t.d)}">${t.d ? p(t.d) : "待官网公布"}</b><span class="small muted">${a(t.p || "主申请截止")}</span>${o && t.d ? (m.length ? m : [{ id: "primary", label: "主申请", platformName: d.system || r.system || "主申请" }]).map(e => {
+            <div class="stack tight mt8">${s.map(t => `<div class="row" style="flex-wrap:wrap;gap:8px"><b class="${h(t.d)}">${t.d ? p(t.d) : "待官网公布"}</b><span class="small muted">${a(t.p || "主申请截止")}</span>${o && t.d ? (w_parts.length ? w_parts : [{ id: "primary", label: "主申请", platformName: d.system || r.system || "主申请" }]).map(e => {
               const adopted = e.deadline?.date === t.d && e.deadline?.verified;
               return `<button type="button" class="btn sm ${adopted ? "ok-done" : ""}" data-act="diy-deadline-adopt" data-id="${a(d.id)}" data-part="${a(e.id)}" data-date="${a(t.d)}">${adopted ? `✓ 已同步到「${a(e.label)}」` : `同步到「${a(e.label)}」并标为已核对`}</button>`;
             }).join("") : ""}</div>`).join("") || '<span class="small muted2">名校库暂无固定截止日，请以学校官网当年公布为准并在「申请概览」填写。</span>'}
-            <div class="tiny muted2">当前本校提交通道：${m.map(t => `${a(t.label)}（${a(t.platformName)}）：${t.deadline?.date ? p(t.deadline.date) + (t.deadline.verified ? " [✓ 已核对]" : " [待核对]") : "待填写"}`).join("；") || "尚未设置提交通道"}</div></div></div>
+            <div class="tiny muted2">当前本校提交通道：${w_parts.map(t => `${a(t.label)}（${a(t.platformName)}）：${t.deadline?.date ? p(t.deadline.date) + (t.deadline.verified ? " [✓ 已核对]" : " [待核对]") : "待填写"}`).join("；") || "尚未设置提交通道"}</div></div></div>
           ${v.length ? `<div class="card"><b class="small" style="color:var(--accent)">语言成绩直录线比对</b><div class="tiny muted2">同一音乐学院不同专业或学位常有不同语言分数线，请选择你适用的一档进行比对：</div>
             <div class="stack tight mt8">${v.map((t, e) => `<label class="row small"><input type="radio" name="lang" value="${e}" style="accent-color:#059669" ${(b ? b.label === t.label : 0 === e) ? "checked" : ""} ${o ? "" : "disabled"}> <b>${a(t.label)}</b> · IELTS 总分 ${a(t.o)} / 单项 ${a(t.m)}</label>`).join("")}</div>
             ${(() => { const e = diyLangCheck(t, d, b || v[0]); return `<div class="gap ${"ok" === e.status ? "ok" : "gap" === e.status ? "err" : "warn"}">${"ok" === e.status ? "✓ " : ""}${a(e.text)}</div>`; })()}</div>` : `<div class="card"><b class="small" style="color:var(--accent)">语言要求说明</b><div class="small muted mt8">该院校/专业未设单一固定雅思分数线（例如采取托福/多邻国/面试综合评估或按经历豁免），请直接对照下方语言要求详情核对。</div></div>`}
@@ -1286,7 +1286,7 @@
         <div class="stack">
           <div class="card">
             <div class="fact"><span>申请通道与截止日</span><div class="stack tight">
-              ${m.map(t => {
+              ${w_parts.map(t => {
                 const e = _[t.status] || _.not_started,
                   a_peers = t.sub && t.shared ? s.filter(e => e.id !== d.id && diyPartsOf(ha(), e).some(e => e.submissionId === t.submissionId)) : [],
                   pUrl = fqResolveSubmissionUrl(t.sub, {
@@ -1301,7 +1301,7 @@
                   ${t.shared ? `<div class="tiny muted mt8">${I("link")} 共用网申说明：${a_peers.length ? `与 ${a(a_peers.map(t => t.name).join("、"))} 共用同一套基础网申与推荐信` : "后续添加同通道院校可自动同步提交进度"}；请注意预审录像通常仍需在 Acceptd 或学校端口单独上传。</div>` : ""}
                 </div>`;
               }).join("") || '<span class="pill warn">尚未设置申请通道与截止日期</span>'}
-              ${o ? `<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="diy-part-new" data-id="${a(d.id)}">${I("plus")} ${m.length ? "添加第二提交通道（如 Acceptd 预审录像 / 奖学金表）" : "设置主申请通道与截止日"}</button>${!n.multiSubmission && m.length >= 1 ? `<button type="button" class="linkbtn tiny" data-act="diy-paywall" data-key="dual_platform">启航版 ¥599+ 支持一校多通道独立截止倒计时 →</button>` : ""}</div>` : ""}
+              ${o ? `<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="diy-part-new" data-id="${a(d.id)}">${I("plus")} ${w_parts.length ? "添加第二提交通道（如 Acceptd 预审录像 / 奖学金表）" : "设置主申请通道与截止日"}</button>${!n.multiSubmission && w_parts.length >= 1 ? `<button type="button" class="linkbtn tiny" data-act="diy-paywall" data-key="dual_platform">启航版 ¥599+ 支持一校多通道独立截止倒计时 →</button>` : ""}</div>` : ""}
             </div></div>
             <div class="fact"><span>考核 / 面试轮次</span><div class="row" style="gap:8px;flex-wrap:wrap">${w_rounds.length ? w_rounds.map(t => `<span class="tag">${a(L[t.kind]?.label || t.kind)} · ${t.date ? p(t.date) : t.deadline ? "截止 " + p(t.deadline) : "待定"}</span>`).join("") : '<span class="muted2">暂未登记轮次</span>'}<button class="linkbtn small" data-act="diy-app-tab" data-id="${a(d.id)}" data-tab="audition">管理考核与曲目 →</button></div></div>
             <div class="fact"><span>语言成绩比对</span><div class="gap ${"ok" === e.status ? "ok" : "gap" === e.status ? "err" : "warn"}" style="margin:0">${"ok" === e.status ? "✓ " : ""}${a(e.text)}</div></div>
