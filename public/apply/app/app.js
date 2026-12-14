@@ -475,6 +475,261 @@
     const e = dt(t)?.system || "";
     return /acceptd/i.test(e) ? "Acceptd" : /youtube|vimeo/i.test(e) ? "YouTube / Vimeo 链接" : /embark/i.test(e) ? "Embark" : "";
   }
+  const FQ_DEFAULT_PLATFORMS = [{
+      id: "ucas_conservatoires",
+      label: "UCAS Conservatoires",
+      short: "UCAS 音乐学院",
+      url: "https://www.ucas.com/conservatoires",
+      shared: !0,
+      kind: "primary",
+      note: "英国音乐学院统一申请平台（RCM / RAM / GSMD / RNCM / RCS 等）"
+    }, {
+      id: "ucas_ug",
+      label: "UCAS Undergraduate",
+      short: "UCAS 本科",
+      url: "https://www.ucas.com",
+      shared: !0,
+      kind: "primary",
+      note: "英国综合大学本科统一申请平台"
+    }, {
+      id: "common_app",
+      label: "Common App",
+      short: "Common App",
+      url: "https://apply.commonapp.org",
+      shared: !0,
+      kind: "primary",
+      note: "美国综合大学及附属音乐学院主申请平台"
+    }, {
+      id: "acceptd",
+      label: "Acceptd",
+      short: "Acceptd 预审",
+      url: "https://app.getacceptd.com",
+      shared: !1,
+      kind: "media",
+      note: "欧美音乐学院预审视频、作品集与补充申请常用上传平台"
+    }, {
+      id: "slideroom",
+      label: "SlideRoom",
+      short: "SlideRoom 作品集",
+      url: "https://www.slideroom.com",
+      shared: !1,
+      kind: "media",
+      note: "艺术与音乐作品集上传平台"
+    }, {
+      id: "embark",
+      label: "Embark",
+      short: "Embark",
+      url: "https://app.embark.com",
+      shared: !1,
+      kind: "media",
+      note: "院校预审与面试申请系统"
+    }, {
+      id: "decision_desk",
+      label: "DecisionDesk",
+      short: "DecisionDesk",
+      url: "https://www.decisiondesk.com",
+      shared: !1,
+      kind: "media",
+      note: "部分院校预审录像与媒体评审平台"
+    }, {
+      id: "school_portal",
+      label: "学校自有申请系统",
+      short: "学校网申",
+      url: "",
+      shared: !1,
+      kind: "primary",
+      note: "各音乐学院官方独立网申系统"
+    }, {
+      id: "direct",
+      label: "邮件 / 直申",
+      short: "直申",
+      url: "",
+      shared: !1,
+      kind: "primary",
+      note: "按学校官网指引邮件或表格直申"
+    }, {
+      id: "other",
+      label: "其他平台",
+      short: "其他",
+      url: "",
+      shared: !1,
+      kind: "info",
+      note: "其他补充申请或状态追踪入口"
+    }],
+    FQ_PORTAL_ROLES = {
+      primary: {
+        label: "主网申",
+        cls: "primary",
+        order: 0
+      },
+      media: {
+        label: "预审 / 作品集",
+        cls: "media",
+        order: 1
+      },
+      status: {
+        label: "状态追踪",
+        cls: "status",
+        order: 2
+      },
+      info: {
+        label: "官网 / 简章",
+        cls: "info",
+        order: 3
+      }
+    };
+  function fqValidHttpUrl(t) {
+    const e = String(t || "").trim();
+    if (!e || e.length > 500) return "";
+    try {
+      const t = new URL(e);
+      return "https:" === t.protocol || "http:" === t.protocol ? e : "";
+    } catch (t) {
+      return "";
+    }
+  }
+  function fqPlatformRoleOf(t) {
+    return "media" === t ? "media" : "status" === t ? "status" : "info" === t || "other" === t ? "info" : "primary";
+  }
+  function fqAllPlatforms() {
+    const t = Array.isArray(it()?.taxonomy?.platforms) ? it().taxonomy.platforms : [],
+      e = new Map();
+    for (const t of FQ_DEFAULT_PLATFORMS) e.set(t.id, Object.assign({}, t, {
+      defaultRole: fqPlatformRoleOf(t.kind)
+    }));
+    for (const s of t) {
+      if (!s || !s.id) continue;
+      const t = e.get(s.id) || {},
+        a = String(s.label || s.name || t.label || s.id).trim(),
+        i = String(s.short || t.short || s.zh || s.name || a).trim(),
+        d = String(s.note || s.hint || s.zh || t.note || "").trim(),
+        n = s.kind || t.kind || "primary";
+      e.set(s.id, Object.assign({}, t, s, {
+        label: a,
+        short: i,
+        note: d,
+        defaultRole: fqPlatformRoleOf(n),
+        shared: void 0 !== s.shared ? !!s.shared : "shared" === n || !!t.shared,
+        url: fqValidHttpUrl(s.url) || t.url || ""
+      }));
+    }
+    return [...e.values()];
+  }
+  function fqPlatformInfo(t) {
+    return fqAllPlatforms().find(e => e.id === t) || null;
+  }
+  function fqSafeLogoUrl(t) {
+    const e = String(t || "").trim();
+    return /^\/school-logos\/[a-z0-9_-]{1,64}\.(png|webp|jpg|jpeg)$/.test(e) || /^\/api\/reqdb\/logo\/logos\/[A-Za-z0-9_-]{1,64}\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(png|webp|jpg)$/.test(e) ? e : "";
+  }
+  function fqSafeLogoBg(t) {
+    const e = String(t || "").trim();
+    return /^#[0-9A-Fa-f]{3}([0-9A-Fa-f]{3})?$/.test(e) ? e : "";
+  }
+  function fqSchoolObj(t) {
+    return !t ? null : "string" == typeof t ? dt(t) : t.schoolId && !t.portals && !t.logo ? dt(t.schoolId) || t : t;
+  }
+  function fqSchoolLogo(t, e = 40, s = "") {
+    const i = fqSchoolObj(t),
+      d = fqSafeLogoUrl(i?.logo || t?.logo),
+      n = fqSafeLogoBg(i?.logoBg || t?.logoBg),
+      o = String(i?.abbr || t?.abbr || (t?.schoolId ? dt(t.schoolId)?.abbr : "") || t?.schoolName || t?.name || i?.en || "SCH").trim().slice(0, 6) || "SCH",
+      l = String(i?.zh || i?.en || t?.name || t?.schoolName || o),
+      r = o.length > 4 ? " long" : "";
+    return `<span class="fq-sch-logo fq-sch-logo-${Number(e) || 40}${s ? " " + a(s) : ""}"${n ? ` style="background:${a(n)}"` : ""} title="${a(l)}">${d ? `<img class="fq-sch-logo-img" src="${a(d)}" alt="${a(l)}" loading="lazy"><span class="fq-sch-logo-fb${r}" hidden>${a(o)}</span>` : `<span class="fq-sch-logo-fb${r}">${a(o)}</span>`}</span>`;
+  }
+  function fqResolveSchoolPortals(t, e = "") {
+    const s = fqSchoolObj(t);
+    if (!s || !1 === s.open) return [];
+    const a = Array.isArray(s.portals) ? s.portals : [],
+      i = a.filter(t => {
+        if (!t || !S(t.url)) return !1;
+        if (!e || !Array.isArray(t.levels) || !t.levels.length) return !0;
+        return t.levels.includes("ALL") || t.levels.includes(e);
+      }).map((t, e) => ({
+        id: t.id || "p-" + e,
+        platform: t.platform || "school_portal",
+        label: String(t.label || fqPlatformInfo(t.platform)?.label || "申请入口").trim(),
+        role: FQ_PORTAL_ROLES[t.role] ? t.role : "primary",
+        levels: Array.isArray(t.levels) && t.levels.length ? t.levels : ["UG", "PG"],
+        url: S(t.url),
+        code: String(t.code || "").trim(),
+        note: String(t.note || "").trim()
+      }));
+    if (!i.length && S(s.web)) i.push({
+      id: "web",
+      platform: "school_portal",
+      label: "学校官网",
+      role: "info",
+      levels: ["UG", "PG"],
+      url: S(s.web),
+      code: "",
+      note: ""
+    });
+    return i.sort((t, e) => (FQ_PORTAL_ROLES[t.role]?.order ?? 9) - (FQ_PORTAL_ROLES[e.role]?.order ?? 9));
+  }
+  function fqResolveSubmissionUrl(t, e) {
+    const s = S(t?.portalUrl);
+    if (s) return s;
+    const a = e?.schoolId ? dt(e.schoolId) : null;
+    if (a && !1 !== a.open) {
+      const s = fqResolveSchoolPortals(a, e?.level || ""),
+        i = s.find(e => e.platform === t?.platform);
+      if (i) return i.url;
+      const d = fqResolveSchoolPortals(a, ""),
+        n = d.find(e => e.platform === t?.platform);
+      if (n) return n.url;
+      if ("school_portal" === t?.platform) {
+        const t = s.find(t => "primary" === t.role) || s[0];
+        if (t) return t.url;
+      }
+      if (S(a.web) && (!t?.platform || "school_portal" === t.platform || "direct" === t.platform)) return S(a.web);
+    }
+    return S(fqPlatformInfo(t?.platform)?.url) || "";
+  }
+  function fqPortalStripHtml(t, e = "", s = {}) {
+    const i = fqResolveSchoolPortals(t, e);
+    if (!i.length) return "";
+    const d = Number(s.max) || 4,
+      n = i.slice(0, d),
+      o = !!s.disabled,
+      l = !1 !== s.showCodes,
+      r = n.map(t => {
+        const e = FQ_PORTAL_ROLES[t.role] || FQ_PORTAL_ROLES.primary,
+          s = t.label.length > 18 ? t.label.slice(0, 17) + "…" : t.label;
+        return o ? `<span class="fq-portal-btn ${e.cls} is-disabled" title="${a(t.note || t.label)}">${a(s)} ${I("external")}</span>` : `<a class="fq-portal-btn ${e.cls}" href="${a(t.url)}" target="_blank" rel="noopener noreferrer" title="${a(t.note || t.label)}">${a(s)} ${I("external")}</a>`;
+      }).join(""),
+      c = l ? n.filter(t => t.code).map(t => `<button type="button" class="fq-code-chip" data-act="fq-copy-code" data-code="${a(t.code)}" title="点击复制院校代码 / 送分码" ${o ? "disabled" : ""}>代码 <b>${a(t.code)}</b> ${I("copy")}</button>`).join("") : "";
+    return `<div class="fq-portal-strip">${r}${c}</div>`;
+  }
+  function fqPortalCardsHtml(t, e = "") {
+    const s = fqResolveSchoolPortals(t, e);
+    if (!s.length) return "";
+    return `<div class="card"><div class="row between" style="flex-wrap:wrap;gap:6px"><b class="small" style="color:var(--accent)">申请平台一键直达（${s.length}）</b><span class="tiny muted2">均在新标签页打开官方网申 / 预审上传入口</span></div><div class="fq-portal-cards">${s.map(t => {
+      const e = FQ_PORTAL_ROLES[t.role] || FQ_PORTAL_ROLES.primary,
+        s = fqPlatformInfo(t.platform)?.label || t.platform;
+      return `<div class="fq-portal-card ${e.cls}"><div class="fq-portal-card-head"><span class="fq-portal-role ${e.cls}">${a(e.label)}</span><span class="tiny muted2">${a(s)}</span></div><div class="fq-portal-card-title">${a(t.label)}</div>${t.note ? `<div class="fq-portal-card-meta">${a(t.note)}</div>` : ""}<div class="fq-portal-card-foot">${t.code ? `<button type="button" class="fq-code-chip" data-act="fq-copy-code" data-code="${a(t.code)}" title="点击复制院校代码">代码 <b>${a(t.code)}</b> ${I("copy")}</button>` : "<span></span>"}<a class="fq-portal-btn ${e.cls}" href="${a(t.url)}" target="_blank" rel="noopener noreferrer">进入平台 ${I("external")}</a></div></div>`;
+    }).join("")}</div></div>`;
+  }
+  function fqMediaPortalsHtml(t, e = "") {
+    const s = fqResolveSchoolPortals(t, e).filter(t => "media" === t.role || ["acceptd", "slideroom", "decision_desk"].includes(t.platform));
+    if (!s.length) return "";
+    return `<div class="fq-media-bar"><div class="small"><b style="color:#5B21B6">🎬 预审录像 / 作品集上传入口</b><span class="muted" style="margin-left:8px">${a(s.map(t => t.note || t.label).filter(Boolean).slice(0, 1)[0] || "点击右侧直达本校预审视频与作品集提交平台")}</span></div><div class="row" style="gap:6px;flex-wrap:wrap">${s.map(t => `<a class="fq-portal-btn media" href="${a(t.url)}" target="_blank" rel="noopener noreferrer">${a(t.label)} ${I("external")}</a>`).join("")}</div></div>`;
+  }
+  function fqGlobalPlatformsBarHtml(t = {}) {
+    const e = fqAllPlatforms().filter(t => S(t.url));
+    if (!e.length) return "";
+    const s = t.title || "常用申请平台直达";
+    return `<div class="fq-global-plats"><span class="fq-global-plats-hd">${I("external")} ${a(s)}</span>${e.map(t => `<a class="fq-global-plat-chip" href="${a(S(t.url))}" target="_blank" rel="noopener noreferrer" title="${a(t.note || t.label)}">${a(t.short || t.label)} ${I("external")}</a>`).join("")}</div>`;
+  }
+  if ("undefined" != typeof document) document.addEventListener("error", t => {
+    const e = t.target;
+    if (e && e.classList && e.classList.contains("fq-sch-logo-img")) {
+      e.hidden = !0;
+      const t = e.nextElementSibling;
+      t && t.classList.contains("fq-sch-logo-fb") && (t.hidden = !1);
+    }
+  }, !0);
   function ht() {
     const t = {};
     tt.forEach(e => t[e] = []);
@@ -2557,8 +2812,17 @@
         const t = st.all("templates");
         return `<div class="panel-head"><div><h3>任务模板</h3><p>顾问确认院校要求后，系统按这些模板列出候选任务，由顾问逐条勾选生成。截止日 = 相关官方截止 + 偏移天数（负数为提前）；“前置”只做顺序提示，不强制。修改模板只影响之后生成的任务。</p></div><button class="btn primary sm" data-act="tpl-new">${I("plus")} 新增模板</button></div>\n    <div class="table-wrap"><table><thead><tr><th>任务</th><th>类别</th><th>适用</th><th>范围</th><th>偏移</th><th>完成联动</th><th>状态</th><th></th></tr></thead><tbody>${t.map(t => `<tr><td class="td-main">${a(t.title)}</td><td>${a(O[t.category])}</td><td class="small">${a(Z[t.cond])}</td><td class="small">${a(K[t.scope] || t.scope)}${(t.after || []).length ? `<div class="td-sub">前置：${a(t.after.map(t => st.get("templates", t)?.title || t).join("、"))}</div>` : ""}</td><td>${t.offset > 0 ? "+" : ""}${t.offset} 天</td><td class="small">${a(W[t.effect || ""])}</td><td>${!1 !== t.active ? '<span class="pill ok">启用</span>' : '<span class="pill">停用</span>'}</td><td class="actions"><button class="btn sm" data-act="tpl-edit" data-id="${t.id}">编辑</button></td></tr>`).join("")}</tbody></table></div>`;
       }() : "schools" === e ? function () {
-        const e = it();
-        return `<div class="panel-head"><div><h3>院校要求库</h3><p>${t ? "院校库保存在服务器，按需下发" : st.reqdb ? "当前使用导入的院校库" : "当前使用系统内置院校库"} · ${e.schools.length} 所学校 · ${e.schools.reduce((t, s) => t + (s.recordCount ?? e.records.filter(t => t.school === s.id).length), 0)} 条要求 · 导出日期 ${a(e.exportedAt || "—")}</p></div><div class="row"><button class="btn sm" data-act="reqdb-export">${I("download")} 导出 JSON</button><button class="btn sm primary" data-act="reqdb-import">${I("upload")} 导入 JSON</button>${!t && st.reqdb ? '<button class="btn sm" data-act="reqdb-reset">恢复内置</button>' : ""}</div></div>\n    <div class="table-wrap"><table><thead><tr><th>院校</th><th>申请系统</th><th>截止（院校库）</th><th>记录数</th><th>核实日期</th></tr></thead><tbody>${e.schools.map(t => `<tr><td><div class="td-main">${a(t.abbr)} · ${a(t.zh)}</div><div class="td-sub">${a(t.en)}</div></td><td class="small">${a(t.system || "")}</td><td class="small">${(t.deadlines || []).map(t => (t.d ? p(t.d) : "未公布") + (t.p ? "（" + a(t.p) + "）" : "")).join("<br>")}</td><td>${t.recordCount ?? e.records.filter(e => e.school === t.id).length}</td><td>${a(t.verified || "")}</td></tr>`).join("")}</tbody></table></div>`;
+        const e = it(),
+          s = e.schools || [],
+          i = s.filter(t => !!fqSafeLogoUrl(t.logo)).length,
+          d = s.filter(t => Array.isArray(t.portals) && t.portals.some(t => S(t?.url))).length;
+        return `<div class="panel-head"><div><h3>院校要求库</h3><p>${t ? "院校库保存在服务器，按需下发" : st.reqdb ? "当前使用导入的院校库" : "当前使用系统内置院校库"} · ${s.length} 所学校 · ${s.reduce((t, s) => t + (s.recordCount ?? e.records.filter(t => t.school === s.id).length), 0)} 条要求 · 导出日期 ${a(e.exportedAt || "—")}</p></div><div class="row"><button class="btn sm" data-act="reqdb-export">${I("download")} 导出 JSON</button><button class="btn sm primary" data-act="reqdb-import">${I("upload")} 导入 JSON</button>${!t && st.reqdb ? '<button class="btn sm" data-act="reqdb-reset">恢复内置</button>' : ""}</div></div>
+    <div class="fq-reqdb-kpi"><span class="pill ${i === s.length && s.length ? "ok" : "info"}">校徽 Logo：${i} / ${s.length}</span><span class="pill ${d === s.length && s.length ? "ok" : "warn"}">网申 Portal：${d} / ${s.length}</span><span class="muted2">点击右侧「编辑 Logo / Portal」可上传校徽（PNG/WebP/JPEG）或维护多平台网申入口与院校代码</span></div>
+    <div class="table-wrap"><table><thead><tr><th>院校</th><th>校徽</th><th>网申入口（Portals）</th><th>申请系统</th><th>截止（院校库）</th><th>记录数</th><th>核实日期</th><th></th></tr></thead><tbody>${s.map(t => {
+          const s = !!fqSafeLogoUrl(t.logo),
+            i = (Array.isArray(t.portals) ? t.portals : []).filter(t => S(t?.url));
+          return `<tr><td><div class="fq-sch-cell">${fqSchoolLogo(t, 32)}<div><div class="td-main">${a(t.abbr)} · ${a(t.zh)}</div><div class="td-sub">${a(t.en)}</div></div></div></td><td>${s ? '<span class="pill ok">已配</span>' : '<span class="pill plain">待补</span>'}</td><td class="small">${i.length ? `<div class="row" style="gap:4px;flex-wrap:wrap"><span class="pill ok">${i.length} 个入口</span>${i.slice(0, 2).map(t => `<span class="tag">${a(fqPlatformInfo(t.platform)?.short || t.label)}</span>`).join("")}${i.length > 2 ? `<span class="tiny muted2">+${i.length - 2}</span>` : ""}</div>` : S(t.web) ? '<span class="pill warn">仅官网</span>' : '<span class="pill plain">待补</span>'}</td><td class="small">${a(t.system || "")}</td><td class="small">${(t.deadlines || []).map(t => (t.d ? p(t.d) : "未公布") + (t.p ? "（" + a(t.p) + "）" : "")).join("<br>")}</td><td>${t.recordCount ?? e.records.filter(e => e.school === t.id).length}</td><td>${a(t.verified || "")}</td><td class="actions"><button class="btn sm" data-act="reqdb-school-edit" data-id="${a(t.id)}">${I("edit")} Logo / Portal</button></td></tr>`;
+        }).join("")}</tbody></table></div>`;
       }() : "data" === e ? t ? `<div class="panel-body stack">\n    <div class="notice info">${I("shield")}<div><strong>数据保存在 Cloudflare D1 数据库</strong>所有成员共用同一份数据；每位用户只会收到自己有权查看的内容。建议每周导出一次备份，备份文件包含全部学生资料，请妥善保管。</div></div>\n    <div class="grid cols-2">\n      <div class="card"><div class="card-title">备份与恢复</div><div class="card-meta">导出全部数据（不含密码）为 JSON；恢复会替换服务器上的全部数据。</div><div class="row mt12"><button class="btn" data-act="data-export">${I("download")} 导出备份</button><button class="btn" data-act="data-import">${I("upload")} 从备份恢复</button></div></div>\n      <div class="card"><div class="card-title">演示数据与清空</div><div class="card-meta">载入演示数据用于培训；清空会删除全部学生数据与非主管账号。两者都不可撤销。</div><div class="row mt12"><button class="btn" data-act="data-reset">载入演示数据</button><button class="btn danger" data-act="data-clear">清空全部数据</button></div></div>\n    </div></div>` : `<div class="panel-body stack">\n    <div class="notice info">${I("shield")}<div><strong>本地预览版：数据只保存在这台电脑的这个浏览器里</strong>部署到 Cloudflare 后，数据存放在服务器数据库，所有成员看到同一份数据。</div></div>\n    <div class="grid cols-2">\n      <div class="card"><div class="card-title">备份与恢复</div><div class="card-meta">导出全部数据为 JSON；恢复会替换当前浏览器中的全部数据。</div><div class="row mt12"><button class="btn" data-act="data-export">${I("download")} 导出备份</button><button class="btn" data-act="data-import">${I("upload")} 从备份恢复</button></div></div>\n      <div class="card"><div class="card-title">演示数据</div><div class="card-meta">恢复演示数据会覆盖当前全部数据；清空会保留主管账号与任务模板。</div><div class="row mt12"><button class="btn" data-act="data-reset">恢复演示数据</button><button class="btn danger" data-act="data-clear">清空全部数据</button></div></div>\n    </div></div>` : "audit" === e ? is ? `<div class="panel-head"><div><h3>操作日志</h3><p>最近 300 条：登录、账号变更、数据修改、导入导出。用于安全审计。</p></div></div>\n    <div class="table-wrap"><table><thead><tr><th>时间</th><th>操作人</th><th>操作</th><th>对象</th><th>说明</th></tr></thead><tbody>${is.map(t => `<tr><td class="nowrap small">${m(t.at)}</td><td>${a(t.name || "—")}</td><td>${"login-fail" === t.action ? '<span class="pill err">登录失败</span>' : a(ds[t.action] || t.action)}</td><td class="small">${a(ns[t.tbl] || t.tbl || "")} ${a(t.rec_id || "")}</td><td class="small">${a(t.detail || "")}</td></tr>`).join("") || '<tr><td colspan="5" class="muted2">暂无</td></tr>'}</tbody></table></div>` : (ge.call("GET", "/admin/audit").then(t => {
         is = t.rows, Vs(), setTimeout(() => {
           is = null;
@@ -2594,6 +2858,9 @@
       setup: "系统初始化",
       "reqdb-export": "导出院校库",
       "reqdb-import": "导入院校库",
+      "reqdb-logo-upload": "上传院校 Logo",
+      "reqdb-logo-delete": "删除院校 Logo",
+      "reqdb-school-update": "更新院校 Logo / Portal",
       "student-purge": "彻底删除学生",
       "file-upload": "上传文书文件",
       "file-download": "下载文书文件",
@@ -2676,14 +2943,19 @@
       const e = t.outcome?.type || "pending",
         s = St(t).filter(jt),
         nextDt = Et(t).filter(t => ("deadline" !== t.kind || t.verified) && u(t.date) >= -30)[0],
-        lang = Mt(t);
-      return `<div class="app-card"><div class="row between"><div><div class="card-title">${a(gt(t))} <span class="muted2" style="font-weight:500">${a(ft(t))}</span></div><div class="card-meta">${a(t.program || "")} · ${a(ot(t.majorId))}</div></div>${"pending" !== e ? Q(B, e) : ""}</div>\n      <div class="mt12">${_t(t)}</div>\n      <div class="row mt12" style="gap:14px">\n        <span class="small"><span class="muted2">现在：</span><b>${a(function (t) {
+        lang = Mt(t),
+        sch = dt(t.schoolId) || t,
+        pStrip = fqPortalStripHtml(sch, t.level, {
+          disabled: i,
+          max: 3
+        });
+      return `<div class="app-card"><div class="row between"><div class="fq-sch-cell">${fqSchoolLogo(sch, 40)}<div><div class="card-title">${a(gt(t))} <span class="muted2" style="font-weight:500">${a(ft(t))}</span></div><div class="card-meta">${a(t.program || "")} · ${a(ot(t.majorId))}</div></div></div>${"pending" !== e ? Q(B, e) : ""}</div>\n      <div class="mt12">${_t(t)}</div>\n      <div class="row mt12" style="gap:14px">\n        <span class="small"><span class="muted2">现在：</span><b>${a(function (t) {
         const e = Dt(t);
         return {
           planning: "老师正在核对院校要求",
           preparing: "正在准备申请材料"
         }[e.key] || e.label;
-      }(t))}</b></span>\n        ${s.map(t => `<span class="small"><span class="muted2">${a(It(t.sub))}已于</span> ${p(t.sub.submittedAt)} <span class="muted2">提交</span>${t.sub.receivedAt ? ` <span class="muted2">· 学校已于 ${p(t.sub.receivedAt)} 确认收到</span>` : ""}${t.sub.ref ? ` <span class="muted2">· 编号 ${a(t.sub.ref)}</span>` : ""}</span>`).join("")}\n        ${nextDt ? `<span class="small"><span class="muted2">${u(nextDt.date) < 0 ? "已逾期：" : "下一个日期："}</span><b class="${h(nextDt.date)}">${p(nextDt.date)}</b> ${a(nextDt.label)}${u(nextDt.date) < 0 ? ` <span class="date-red">（已逾期 ${Math.abs(u(nextDt.date))} 天，请联系顾问确认）</span>` : ""}</span>` : ""}\n        ${lang && "na" !== lang.status ? `<span class="small"><span class="muted2">语言：</span><span class="pill ${"ok" === lang.status ? "ok" : "gap" === lang.status ? "err" : "warn"}">${a(lang.text)}</span></span>` : ""}\n      </div>\n      ${t.outcome?.conditions ? `<div class="notice info mt12" style="margin-bottom:0">${I("award")}<div><strong>录取条件</strong>${a(t.outcome.conditions)}</div></div>` : ""}\n    </div>`;
+      }(t))}</b></span>\n        ${s.map(t => `<span class="small"><span class="muted2">${a(It(t.sub))}已于</span> ${p(t.sub.submittedAt)} <span class="muted2">提交</span>${t.sub.receivedAt ? ` <span class="muted2">· 学校已于 ${p(t.sub.receivedAt)} 确认收到</span>` : ""}${t.sub.ref ? ` <span class="muted2">· 编号 ${a(t.sub.ref)}</span>` : ""}</span>`).join("")}\n        ${nextDt ? `<span class="small"><span class="muted2">${u(nextDt.date) < 0 ? "已逾期：" : "下一个日期："}</span><b class="${h(nextDt.date)}">${p(nextDt.date)}</b> ${a(nextDt.label)}${u(nextDt.date) < 0 ? ` <span class="date-red">（已逾期 ${Math.abs(u(nextDt.date))} 天，请联系顾问确认）</span>` : ""}</span>` : ""}\n        ${lang && "na" !== lang.status ? `<span class="small"><span class="muted2">语言：</span><span class="pill ${"ok" === lang.status ? "ok" : "gap" === lang.status ? "err" : "warn"}">${a(lang.text)}</span></span>` : ""}\n      </div>\n      ${pStrip}\n      ${t.outcome?.conditions ? `<div class="notice info mt12" style="margin-bottom:0">${I("award")}<div><strong>录取条件</strong>${a(t.outcome.conditions)}</div></div>` : ""}\n    </div>`;
     }).join("") || `<div class="app-card">${Me("顾问还在为你规划院校")}</div>`}\n      ${withdrawnApps.length ? `<details class="card mt12"><summary class="small muted" style="cursor:pointer;font-weight:700">已撤回院校（${withdrawnApps.length} 所）</summary><div class="stack tight mt8">${withdrawnApps.map(w => `<div class="row between small muted"><span>${a(gt(w))} · ${a(w.program || "")}</span><span class="pill">已撤回</span></div>`).join("")}</div></details>` : ""}\n    </div><div class="stack">\n      <section class="panel"><div class="panel-head"><div><h3>${I("calendar")} 接下来的日期</h3><p>考试安排与已核实的截止日期</p></div></div><div class="list">${l.slice(0, 8).map(t => `<div class="item"><div class="mark ${u(t.date) < 0 ? "err" : u(t.date) <= 7 ? "warn" : ""}">${I("exam" === t.kind ? "music" : "clock")}</div><div class="main"><div class="title">${a(ft(t.app))} · ${a(t.label)}</div><div class="meta ${u(t.date) < 0 ? "date-red" : ""}">${u(t.date) < 0 ? `已逾期 ${Math.abs(u(t.date))} 天，请联系顾问确认` : v(t.date)}</div></div><div class="side"><b class="small ${h(t.date)}">${p(t.date)}</b></div></div>`).join("") || Me("近期没有安排")}</div></section>\n      <section class="panel"><div class="panel-head"><div><h3>${I("file")} 我的文书</h3></div></div><div class="list">${n.map(t => {
       const e = os(t),
         s = ce.seeDoc(t) || i;
@@ -3095,6 +3367,9 @@
           options: Te(_)
         })}${Le("ref", "申请编号 / Personal ID", e.ref)}\n      ${Le("submittedAt", "提交日期", e.submittedAt || (["submitted", "received"].includes(s) ? l() : ""), "date")}${Le("receivedAt", "学校确认收到日期", e.receivedAt || ("received" === s ? l() : ""), "date")}\n      ${kt(e) ? "" : Le("name", "平台名称", e.name, "text")}${Le("note", "备注", e.note, "text", {
           full: kt(e)
+        })}${Le("portalUrl", "自定义平台入口网址（留空则自动匹配院校库或通用平台）", e.portalUrl || "", "url", {
+          full: !0,
+          placeholder: "https://..."
         })}</div>`,
         onSubmit: t => {
           const s = Ft.submission(e, t.status);
@@ -3104,6 +3379,11 @@
           if (["submitted", "received"].includes(t.status) && !xt(e) && i.length && !t.ack) return Ae("请先勾选“我已了解”，或先完成上面的事项", {
             error: !0
           }), !1;
+          const rawUrl = String(t.portalUrl || "").trim();
+          if (rawUrl && !fqValidHttpUrl(rawUrl)) return Ae("平台入口网址须为合法的 http:// 或 https:// 链接且不超过 500 字", {
+            error: !0
+          }), !1;
+          t.portalUrl = rawUrl ? fqValidHttpUrl(rawUrl) : "";
           "received" !== t.status || t.submittedAt || (t.submittedAt = t.receivedAt || l()), ["submitted", "received"].includes(t.status) && !t.submittedAt && (t.submittedAt = l()), "received" !== t.status || t.receivedAt || (t.receivedAt = l()), ["submitted", "received"].includes(t.status) || (t.submittedAt = "", t.receivedAt = "");
           const a = e.status;
           delete t.ack, Object.assign(e, t), st.put("submissions", e), function (t) {
@@ -3835,8 +4115,326 @@
         } catch (t) {}
         Vs();
       });
+    },
+    "fq-copy-code"(t) {
+      const e = String(t.dataset.code || "").trim();
+      if (!e) return;
+      (navigator.clipboard?.writeText(e) || Promise.reject()).then(() => Ae("✓ 已复制院校代码：" + e, {
+        ok: !0
+      })).catch(() => Ae("请手动复制院校代码：" + e));
+    },
+    "reqdb-school-edit"(e) {
+      if (!rs(de(), "仅申请主管可编辑院校库 Logo 与网申入口")) return;
+      const s = dt(e.dataset.id);
+      if (!s) return void Ae("找不到该院校", {
+        error: !0
+      });
+      const i = Array.isArray(s.portals) ? s.portals.map(t => Object.assign({}, t)) : [],
+        d = fqSafeLogoUrl(s.logo),
+        n = d && d.startsWith("/school-logos/") ? d : "";
+      Oe({
+        title: `编辑院校 Logo 与网申入口 · ${s.zh || s.en}`,
+        sub: `${s.en || ""}（ID: ${s.id}）· 校徽仅支持 PNG/WebP/JPEG（≤200KB）；网申链接须为 https://`,
+        wide: !0,
+        submitLabel: "✓ 保存院校配置",
+        body: `<div class="stack" id="fqSchoolEditor" data-school-id="${a(s.id)}">
+          <div class="fq-logo-editor-box">
+            <div id="fqLogoPreview">${fqSchoolLogo(s, 52)}</div>
+            <div style="flex:1 1 220px;min-width:0">
+              <b class="small" style="color:var(--accent)">院校 Logo（校徽）</b>
+              <div class="tiny muted2 mt4" id="fqLogoPathLabel">${d ? `当前路径：${a(d)}` : "未设置校徽（自动显示缩写徽标）"}</div>
+              <div class="row mt8" style="gap:8px;flex-wrap:wrap">
+                <label class="btn sm primary" style="cursor:pointer">${I("upload")} 上传图片（自动压缩至 160×160）<input type="file" id="fqLogoFile" accept="image/png,image/webp,image/jpeg" hidden></label>
+                <button type="button" class="btn sm" data-act="reqdb-school-logo-clear" data-id="${a(s.id)}">清除 Logo</button>
+              </div>
+              <div class="tiny muted2 mt4">严禁 SVG；上传后会直接存入 R2 并立即可见。也可填写仓库内置静态路径（如 /school-logos/${a(s.id)}.webp）。</div>
+            </div>
+          </div>
+          <div class="form-grid">
+            ${Le("logoStatic", "静态 Logo 路径（选填，留空则沿用已上传校徽）", n, "text", {
+              placeholder: `/school-logos/${s.id}.webp`
+            })}
+            ${Le("logoBg", "校徽底托颜色（选填，默认 #FFFFFF）", s.logoBg || "", "text", {
+              placeholder: "#FFFFFF"
+            })}
+            ${Le("web", "学校官网网址（兜底链接）", s.web || "", "url", {
+              full: !0,
+              placeholder: "https://..."
+            })}
+            ${Le("system", "常规申请系统说明", s.system || "", "text")}
+            ${Le("verified", "核实日期", s.verified || l(), "text", {
+              placeholder: "YYYY-MM-DD"
+            })}
+          </div>
+          <div class="stack tight">
+            <div class="row between" style="flex-wrap:wrap;gap:8px">
+              <div><b class="small" style="color:var(--accent)">申请平台入口列表（Portals，最多 12 个）</b><div class="tiny muted2">切换「所属平台」会自动填充通用平台默认名称与网址；填写院校代码后学生可一键复制</div></div>
+              <div class="row" style="gap:6px;flex-wrap:wrap">
+                <button type="button" class="btn sm" data-act="reqdb-portal-add" data-preset="ucas_conservatoires">+ UCAS 音乐学院</button>
+                <button type="button" class="btn sm" data-act="reqdb-portal-add" data-preset="common_app">+ Common App</button>
+                <button type="button" class="btn sm" data-act="reqdb-portal-add" data-preset="acceptd">+ Acceptd</button>
+                <button type="button" class="btn sm primary" data-act="reqdb-portal-add">${I("plus")} 添加入口</button>
+              </div>
+            </div>
+            <div id="fqPortalRows" class="stack tight">${i.map((t, e) => fqPortalEditorRowHtml(t, e)).join("")}</div>
+          </div>
+        </div>`,
+        onSubmit: async (e, i) => {
+          const d = String(e.logoBg || "").trim();
+          if (d && !fqSafeLogoBg(d)) throw new Error("校徽底托颜色格式不对，请填写如 #FFFFFF 的 3/6 位十六进制色值");
+          const n = String(e.web || "").trim();
+          if (n && !fqValidHttpUrl(n)) throw new Error("学校官网网址须为合法的 http:// 或 https:// 链接且不超过 500 字");
+          const o = String(e.logoStatic || "").trim();
+          if (o && !/^\/school-logos\/[a-z0-9_-]{1,64}\.(png|webp|jpg|jpeg)$/.test(o)) throw new Error("静态 Logo 路径仅允许 /school-logos/<文件名>.(png|webp|jpg|jpeg)");
+          const l = [...i.querySelectorAll("#fqPortalRows .fq-portal-edit-row")];
+          if (l.length > 12) throw new Error("单所院校最多配置 12 个平台入口");
+          const r = l.map((t, e) => {
+            const s = t.querySelector('[data-f="platform"]')?.value || "school_portal",
+              a = (t.querySelector('[data-f="label"]')?.value || "").trim(),
+              i = t.querySelector('[data-f="role"]')?.value || "primary",
+              d = (t.querySelector('[data-f="url"]')?.value || "").trim(),
+              n = (t.querySelector('[data-f="code"]')?.value || "").trim(),
+              o = (t.querySelector('[data-f="note"]')?.value || "").trim(),
+              l = [...t.querySelectorAll('[data-f="lv"]:checked')].map(t => t.value);
+            if (!a) throw new Error(`第 ${e + 1} 条入口未填写显示名称`);
+            const validUrl = fqValidHttpUrl(d);
+            if (!validUrl) throw new Error(`第 ${e + 1} 条入口「${a}」的网址须为合法的 http:// 或 https:// 链接且不超过 500 字`);
+            return {
+              id: (t.dataset.pid || "p-" + (e + 1)).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64) || "p-" + (e + 1),
+              platform: s,
+              label: a.slice(0, 60),
+              role: FQ_PORTAL_ROLES[i] ? i : "primary",
+              levels: l.length ? l : ["UG", "PG"],
+              url: validUrl,
+              code: n.slice(0, 40),
+              note: o.slice(0, 200)
+            };
+          });
+          const liveSch = dt(s.id) || s,
+            ed = i.querySelector("#fqSchoolEditor"),
+            uploadedHere = "1" === ed?.dataset.logoUploaded,
+            c = {
+              logoBg: d,
+              web: n ? fqValidHttpUrl(n) : "",
+              system: String(e.system || "").trim(),
+              verified: String(e.verified || "").trim(),
+              portals: r
+            };
+          if (o) c.logo = o;
+          else if (!uploadedHere && liveSch.logo && liveSch.logo.startsWith("/school-logos/")) c.logo = "";
+          if (t) {
+            try {
+              const t = await ge.call("PATCH", "/reqdb/school/" + encodeURIComponent(s.id), c),
+                e = t.school || Object.assign({}, liveSch, c);
+              fqUpdateLocalReqdbSchool(s.id, e), Ae(`✓ 已保存「${s.zh || s.en}」Logo 与 ${r.length} 个网申入口`, {
+                ok: !0
+              }), Vs();
+            } catch (t) {
+              if (404 === t.status && !t.data?.error) throw new Error("服务端院校单校保存接口尚未上线，待后端合并后可用");
+              throw t;
+            }
+          } else {
+            const t = Object.assign({}, liveSch, c);
+            fqUpdateLocalReqdbSchool(s.id, t), st.setReqDB(it()), Ae(`✓ 已保存「${s.zh || s.en}」本地配置（${r.length} 个入口）`, {
+              ok: !0
+            }), Vs();
+          }
+        }
+      });
+    },
+    "reqdb-school-logo-clear"(e) {
+      if (!rs(de())) return;
+      const s = dt(e.dataset.id);
+      if (!s) return;
+      const i = () => {
+        fqUpdateLocalReqdbSchool(s.id, {
+          logo: ""
+        });
+        const t = document.getElementById("fqLogoPreview"),
+          e = document.getElementById("fqLogoPathLabel"),
+          a = document.querySelector('#fqSchoolEditor [name="logoStatic"]'),
+          d = document.getElementById("fqSchoolEditor");
+        d && delete d.dataset.logoUploaded, t && (t.innerHTML = fqSchoolLogo(Object.assign({}, s, {
+          logo: ""
+        }), 52)), e && (e.textContent = "未设置校徽（自动显示缩写徽标）"), a && (a.value = ""), Ae("✓ 已清除校徽", {
+          ok: !0
+        }), Vs();
+      };
+      if (t) ge.call("DELETE", "/reqdb/school/" + encodeURIComponent(s.id) + "/logo").then(t => {
+        t.school && fqUpdateLocalReqdbSchool(s.id, t.school), i();
+      }).catch(t => Ae(404 === t.status && !t.data?.error ? "服务端 Logo 删除接口尚未上线，待后端合并后可用" : t.message, {
+        error: !0
+      }));
+      else i(), st.setReqDB(it());
+    },
+    "reqdb-portal-add"(t) {
+      const e = document.getElementById("fqPortalRows");
+      if (!e) return;
+      if (e.querySelectorAll(".fq-portal-edit-row").length >= 12) return void Ae("单所院校最多配置 12 个平台入口", {
+        error: !0
+      });
+      const s = t.dataset.preset || "school_portal",
+        a = fqPlatformInfo(s);
+      e.insertAdjacentHTML("beforeend", fqPortalEditorRowHtml({
+        id: i("p"),
+        platform: s,
+        label: a && "school_portal" !== s ? a.label : "",
+        role: a?.defaultRole || "primary",
+        levels: ["UG", "PG"],
+        url: a?.url || "",
+        code: "",
+        note: ""
+      }, e.children.length));
+    },
+    "reqdb-portal-del"(t) {
+      t.closest(".fq-portal-edit-row")?.remove();
+    },
+    "reqdb-portal-test"(t) {
+      const e = fqValidHttpUrl(t.closest(".fq-portal-edit-row")?.querySelector('[data-f="url"]')?.value || "");
+      e ? window.open(e, "_blank", "noopener,noreferrer") : Ae("请先填写合法的 http:// 或 https:// 网址（不超过 500 字）", {
+        error: !0
+      });
     }
   };
+  function fqUpdateLocalReqdbSchool(t, e) {
+    const s = it()?.schools;
+    if (!Array.isArray(s)) return;
+    const a = s.findIndex(e => e.id === t);
+    a >= 0 && (s[a] = Object.assign({}, s[a], e));
+  }
+  function fqPortalEditorRowHtml(t = {}, e = 0) {
+    const s = fqAllPlatforms(),
+      i = t.platform || "school_portal",
+      d = FQ_PORTAL_ROLES[t.role] ? t.role : "primary",
+      n = Array.isArray(t.levels) && t.levels.length ? t.levels : ["UG", "PG"],
+      o = n.includes("ALL") || n.includes("UG"),
+      l = n.includes("ALL") || n.includes("PG");
+    return `<div class="fq-portal-edit-row" data-pid="${a(t.id || "p-" + (e + 1))}">
+      <div class="row between" style="gap:8px;flex-wrap:wrap">
+        <div class="row" style="gap:8px;flex-wrap:wrap;flex:1">
+          <select class="select sm" data-f="platform" style="min-width:155px">${s.map(t => `<option value="${a(t.id)}" ${t.id === i ? "selected" : ""}>${a(t.label)}</option>`).join("")}</select>
+          <select class="select sm" data-f="role">${Object.entries(FQ_PORTAL_ROLES).map(([t, e]) => `<option value="${a(t)}" ${t === d ? "selected" : ""}>${a(e.label)}</option>`).join("")}</select>
+          <label class="row tiny" style="gap:4px"><input type="checkbox" data-f="lv" value="UG" ${o ? "checked" : ""}> 本科</label>
+          <label class="row tiny" style="gap:4px"><input type="checkbox" data-f="lv" value="PG" ${l ? "checked" : ""}> 研究生</label>
+        </div>
+        <div class="row" style="gap:4px">
+          <button type="button" class="btn sm" data-act="reqdb-portal-test">测试打开 ${I("external")}</button>
+          <button type="button" class="btn sm danger" data-act="reqdb-portal-del">删除</button>
+        </div>
+      </div>
+      <div class="fq-portal-edit-grid">
+        <input class="input" data-f="label" placeholder="按钮显示名称（如 UCAS 主网申 / Acceptd 预审）" value="${a(t.label || "")}" maxlength="60">
+        <input class="input" data-f="url" type="url" placeholder="https://..." value="${a(t.url || "")}" maxlength="500">
+        <input class="input" data-f="code" placeholder="院校代码 / 送分码（选填，如 R54）" value="${a(t.code || "")}" maxlength="40">
+        <input class="input" data-f="note" placeholder="操作提示说明（选填，如 先填 UCAS 再上传 Acceptd）" value="${a(t.note || "")}" maxlength="200">
+      </div>
+    </div>`;
+  }
+  async function fqCompressSchoolLogo(t) {
+    const e = String(t?.type || "").toLowerCase(),
+      s = String(t?.name || "").toLowerCase();
+    if ("image/svg+xml" === e || s.endsWith(".svg")) throw new Error("安全限制：不支持 SVG 格式，请上传 PNG、WebP 或 JPEG 校徽");
+    if (!["image/png", "image/webp", "image/jpeg"].includes(e) && !/\.(png|webp|jpe?g)$/.test(s)) throw new Error("仅支持 PNG / WebP / JPEG 图片");
+    let a = null,
+      i = 0,
+      d = 0;
+    if ("function" == typeof createImageBitmap) try {
+      a = await createImageBitmap(t), i = a.width || 0, d = a.height || 0;
+    } catch (t) {
+      a = null;
+    }
+    if (!a) {
+      const e = await new Promise((e, s) => {
+        const a = new FileReader();
+        a.onload = () => "string" == typeof a.result ? e(a.result) : s(new Error("图片读取失败")), a.onerror = () => s(new Error("图片读取失败")), a.readAsDataURL(t);
+      });
+      a = await new Promise((t, s) => {
+        const a = new Image();
+        a.onload = () => t(a), a.onerror = () => s(new Error("图片无法解析，请更换清晰的 PNG/WebP/JPEG 文件")), a.src = e;
+      }), i = a.naturalWidth || 0, d = a.naturalHeight || 0;
+    }
+    const n = 160,
+      o = Math.min(1, n / Math.max(i || 1, d || 1)),
+      l = Math.max(1, Math.round((i || 1) * o)),
+      r = Math.max(1, Math.round((d || 1) * o)),
+      c = document.createElement("canvas");
+    c.width = l, c.height = r;
+    const u = c.getContext("2d");
+    u.clearRect(0, 0, l, r), u.drawImage(a, 0, 0, l, r), a && "function" == typeof a.close && a.close();
+    const p = (t, e) => new Promise(s => c.toBlob(s, t, e));
+    let m = await p("image/webp", .9);
+    if (!m || "image/webp" !== m.type) m = await p("image/png");
+    if (m && m.size > 2e5) m = await p("image/jpeg", .85);
+    if (!m || !m.size || m.size > 2e5) throw new Error("压缩后图片仍超过 200 KB，请换用更精简的校徽图片");
+    const v = "image/webp" === m.type ? "webp" : "image/jpeg" === m.type ? "jpg" : "png";
+    return {
+      blob: m,
+      type: m.type,
+      name: `logo.${v}`
+    };
+  }
+  document.addEventListener("change", async e => {
+    const s = e.target;
+    if (!s) return;
+    if ("fqLogoFile" === s.id) {
+      const a = s.files?.[0],
+        d_ed = s.closest("#fqSchoolEditor"),
+        i = d_ed?.dataset.schoolId;
+      if (!a || !i) return;
+      s.value = "";
+      try {
+        const {
+          blob: e,
+          type: s,
+          name: d
+        } = await fqCompressSchoolLogo(a);
+        if (!t) return void Ae("本地预览模式不支持上传至 R2，请填写静态路径或部署后使用", {
+          error: !0
+        });
+        const n = await fetch("/api/reqdb/school/" + encodeURIComponent(i) + "/logo", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: {
+            "X-FQ": "1",
+            "Content-Type": s,
+            "X-File-Name": encodeURIComponent(d)
+          },
+          body: e
+        });
+        let o = {};
+        try {
+          o = await n.json();
+        } catch (t) {}
+        if (!n.ok) throw new Error(o.error || (404 === n.status ? "服务端 Logo 上传接口尚未上线，待后端合并后可用" : "校徽上传失败（" + n.status + "）"));
+        const l = o.school || Object.assign({}, dt(i), {
+          logo: o.logo
+        });
+        fqUpdateLocalReqdbSchool(i, l), d_ed && (d_ed.dataset.logoUploaded = "1");
+        const r = document.getElementById("fqLogoPreview"),
+          c = document.getElementById("fqLogoPathLabel"),
+          u = document.querySelector('#fqSchoolEditor [name="logoStatic"]');
+        r && (r.innerHTML = fqSchoolLogo(l, 52)), c && (c.textContent = "当前路径：" + (o.logo || "")), u && (u.value = ""), Ae("✓ 校徽已上传并生效", {
+          ok: !0
+        }), Vs();
+      } catch (t) {
+        Ae(t.message || "校徽上传失败", {
+          error: !0
+        });
+      }
+      return;
+    }
+    if (s.matches && s.matches('#fqPortalRows [data-f="platform"]')) {
+      const t = s.closest(".fq-portal-edit-row"),
+        e = fqPlatformInfo(s.value);
+      if (!t || !e) return;
+      const a = t.querySelector('[data-f="label"]'),
+        i = t.querySelector('[data-f="url"]'),
+        d = t.querySelector('[data-f="role"]'),
+        n = new Set(fqAllPlatforms().map(t => t.label)),
+        o = new Set(fqAllPlatforms().map(t => t.url).filter(Boolean));
+      a && (!a.value.trim() || n.has(a.value.trim())) && (a.value = "school_portal" === e.id ? "" : e.label), i && (!i.value.trim() || o.has(i.value.trim())) && e.url && (i.value = e.url), d && e.defaultRole && FQ_PORTAL_ROLES[e.defaultRole] && (d.value = e.defaultRole);
+    }
+  });
   function vs(t, e, s = "") {
     if (C[e]?.shared) {
       const s = st.where("submissions", s => s.studentId === t && s.platform === e)[0];
@@ -4941,14 +5539,16 @@
                   const e = Dt(t),
                     s = Tt(t),
                     i = St(t);
-                  return `<tr class="click" data-act="go" data-href="#/app/${t.id}">\n      <td><div class="td-main">${a(ft(t))} · ${a(t.program || "")}</div><div class="td-sub">${a(gt(t))} · ${a(ot(t.majorId))}</div></td>\n      <td><div class="stack tight" style="gap:4px">${Lt(t)}<span class="stage-label ${e.bad ? "date-red" : ""}">${a(e.label)}</span></div></td>\n      <td>${i.map(t => `<div class="row" style="gap:6px;flex-wrap:nowrap"><span class="small">${a(It(t.sub))}</span>${At(t)}</div>`).join("") || '<span class="pill err">未设置提交项</span>'}</td>\n      <td>${s ? `<div class="${h(s.date)}">${p(s.date)}</div><div class="td-sub">${a(s.label)}</div>` : '<span class="muted2">—</span>'}</td>\n      <td>${Q(B, t.outcome?.type || "pending")}</td>\n    </tr>`;
+                  return `<tr class="click" data-act="go" data-href="#/app/${t.id}">\n      <td><div class="fq-sch-cell">${fqSchoolLogo(dt(t.schoolId) || t, 28)}<div><div class="td-main">${a(ft(t))} · ${a(t.program || "")}</div><div class="td-sub">${a(gt(t))} · ${a(ot(t.majorId))}</div></div></div></td>\n      <td><div class="stack tight" style="gap:4px">${Lt(t)}<span class="stage-label ${e.bad ? "date-red" : ""}">${a(e.label)}</span></div></td>\n      <td>${i.map(t => `<div class="row" style="gap:6px;flex-wrap:nowrap"><span class="small">${a(It(t.sub))}</span>${At(t)}</div>`).join("") || '<span class="pill err">未设置提交项</span>'}</td>\n      <td>${s ? `<div class="${h(s.date)}">${p(s.date)}</div><div class="td-sub">${a(s.label)}</div>` : '<span class="muted2">—</span>'}</td>\n      <td>${Q(B, t.outcome?.type || "pending")}</td>\n    </tr>`;
                 }).join(""),
                 r = o.map(t => {
                   const s = st.where("documents", e => e.submissionId === t.id && !e.archived),
-                    subAppIds = new Set(bt.appsOfSub(t.id).map(x => "app:" + x.id)),
+                    subApps = bt.appsOfSub(t.id),
+                    subAppIds = new Set(subApps.map(x => "app:" + x.id)),
                     i = st.where("refRequests", e => e.target === "sub:" + t.id || subAppIds.has(e.target)),
-                    d = Ct(t.id);
-                  return `<div class="card"><div class="row between"><div><div class="card-title">${a(It(t))}</div><div class="card-meta">${kt(t) ? "共用：" : ""}${a(wt(t))}${d && !xt(t) ? ` · 最早截止 <span class="${h(d, 14)}">${p(d)}</span>` : ""}</div></div>${Q(_, t.status)}</div>\n      <div class="card-meta mt8">${t.submittedAt ? "提交 " + p(t.submittedAt) : "尚未提交"}${t.receivedAt ? " · 学校确认 " + p(t.receivedAt) : ""}${t.ref ? " · 编号 " + a(t.ref) : ""}${t.note ? " · " + a(t.note) : ""}</div>\n      ${s.length || i.length ? `<div class="card-meta">${s.map(t => `文书：<button class="linkbtn" data-act="go" data-href="#/doc/${t.id}">${a(t.title)}</button> ${Ht(t)}`).join(" ")}${i.length ? ` · 推荐信 ${i.filter(t => "submitted" === t.status).length}/${i.length} 已提交` : ""}</div>` : ""}\n      ${e ? `<div class="row mt8"><button class="btn sm" data-act="sub-edit" data-id="${t.id}">更新提交状态</button></div>` : ""}</div>`;
+                    d = Ct(t.id),
+                    pUrl = fqResolveSubmissionUrl(t, subApps[0]);
+                  return `<div class="card"><div class="row between"><div><div class="card-title">${a(It(t))}</div><div class="card-meta">${kt(t) ? "共用：" : ""}${a(wt(t))}${d && !xt(t) ? ` · 最早截止 <span class="${h(d, 14)}">${p(d)}</span>` : ""}</div></div>${Q(_, t.status)}</div>\n      <div class="card-meta mt8">${t.submittedAt ? "提交 " + p(t.submittedAt) : "尚未提交"}${t.receivedAt ? " · 学校确认 " + p(t.receivedAt) : ""}${t.ref ? " · 编号 " + a(t.ref) : ""}${t.note ? " · " + a(t.note) : ""}</div>\n      ${s.length || i.length ? `<div class="card-meta">${s.map(t => `文书：<button class="linkbtn" data-act="go" data-href="#/doc/${t.id}">${a(t.title)}</button> ${Ht(t)}`).join(" ")}${i.length ? ` · 推荐信 ${i.filter(t => "submitted" === t.status).length}/${i.length} 已提交` : ""}</div>` : ""}\n      ${e || pUrl ? `<div class="row mt8" style="gap:8px;flex-wrap:wrap">${pUrl ? `<a class="fq-portal-btn primary" href="${a(pUrl)}" target="_blank" rel="noopener noreferrer">进入平台 ${I("external")}</a>` : ""}${e ? `<button class="btn sm" data-act="sub-edit" data-id="${t.id}">更新提交状态</button>` : ""}</div>` : ""}</div>`;
                 }).join("");
               return `<div class="panel-body stack">\n    ${n.length ? `<div class="stack tight">${n.map(t => `<div class="notice ${"err" === t.level ? "err" : "info" === t.level ? "info" : ""}" style="cursor:pointer" data-act="go" data-href="#/app/${t.applicationId}">${I("err" === t.level ? "alert" : "clock")}<div><strong>${a(ft(bt.app(t.applicationId)))}：${a(t.text)}</strong></div></div>`).join("")}</div>` : ""}\n    ${i.length ? `<div class="table-wrap" style="border:1px solid var(--line);border-radius:12px"><table><thead><tr><th>院校 / 项目</th><th>申请主线</th><th>提交项</th><th>下一个关键日期</th><th>录取结果</th></tr></thead><tbody>${l}</tbody></table></div>` : Me("还没有院校申请", e ? "点击右上角“添加院校”。系统会按院校库自动带出申请平台、截止日期和考试轮次，之后都可以修改。" : "")}\n    ${r ? `<div><div class="row between" style="margin-bottom:8px"><b class="small" style="color:var(--accent)">申请平台与提交</b><span class="tiny muted2">共用平台（UCAS / Common App）只有一条记录，状态同步到所有覆盖的院校；录像在各校平台分别提交</span></div><div class="grid cols-2">${r}</div></div>` : ""}\n    ${d.length ? `<div class="small muted">已撤回：${d.map(t => `<button class="linkbtn" data-act="go" data-href="#/app/${t.id}">${a(yt(t))}</button>`).join("、")}</div>` : ""}\n  </div>`;
             }(s, i) : "docs" === e ? function (t, e) {
@@ -5075,7 +5675,7 @@
                   label: t.p
                 }))),
                 r = n?.lang;
-              return d ? `<form class="panel-body stack" id="reqForm" data-id="${t.id}">\n    ${n ? `<div class="notice ok">${I("check")}<div><strong>已于 ${p(n.at)} 由 ${a($t(n.by))} 核对确认</strong>如院校更新要求，可调整勾选后重新确认。确认后会先列出“将要补充的任务”供你逐条勾选，已有的不会重复，跳过的会被记住。</div></div>` : `<div class="notice">${I("alert")}<div><strong>请核对院校要求</strong>勾选适用于本申请的要求、选定语言要求档位，并核实截止日期。确认后先预览模板任务，由你勾选需要的再生成。</div></div>`}\n    <div class="card"><div class="row between"><b class="small" style="color:var(--accent)">院校信息</b>${S(d.web) ? `<a class="btn sm" href="${a(S(d.web))}" target="_blank" rel="noopener">院校官网 ${I("external")}</a>` : ""}</div>\n      <div class="kv-grid mt8"><div class="kv"><div class="k">申请系统</div><div class="v">${a(d.system || "—")}</div></div><div class="kv"><div class="k">中国考点</div><div class="v">${a(d.china || "—")}</div></div><div class="kv"><div class="k">院校库核实日期</div><div class="v">${a(d.verified || "—")} · ${a(d.cycle || "")}</div></div></div></div>\n    <div class="card"><b class="small" style="color:var(--accent)">截止日期（院校库）</b>\n      <div class="stack tight mt8">${i.map(s => `<div class="row"><b class="${h(s.d)}">${s.d ? p(s.d) : "未公布"}</b><span class="small muted">${a(s.p || "通用截止")}</span>${e && s.d ? St(t).map(e => `<button type="button" class="btn sm" data-act="deadline-adopt" data-id="${t.id}" data-part="${e.id}" data-date="${s.d}">采用到「${a(e.label)} · ${a(It(e.sub))}」</button>`).join("") : ""}</div>`).join("") || '<span class="small muted2">院校库未提供</span>'}\n      <div class="tiny muted2">当前：${St(t).map(t => `${a(t.label)} ${t.deadline?.date ? p(t.deadline.date) + (t.deadline.verified ? "（已核实）" : "（待核实）") : "未设定"}`).join("；") || "尚未设置提交项"}</div></div></div>\n    ${l.length ? `<div class="card"><b class="small" style="color:var(--accent)">语言要求档位</b><div class="tiny muted2">同一学校不同项目要求不同，请选择本申请适用的一档；系统据此与学生成绩比对。</div>\n      <div class="stack tight mt8">${l.map((t, s) => `<label class="row small"><input type="radio" name="lang" value="${s}" ${(r ? r.label === t.label : 0 === s) ? "checked" : ""} ${e ? "" : "disabled"}> <b>${a(t.label)}</b> IELTS ${a(t.o)}，单项 ${a(t.m)}</label>`).join("")}</div>\n      ${(() => {
+              return d ? `<form class="panel-body stack" id="reqForm" data-id="${t.id}">\n    ${n ? `<div class="notice ok">${I("check")}<div><strong>已于 ${p(n.at)} 由 ${a($t(n.by))} 核对确认</strong>如院校更新要求，可调整勾选后重新确认。确认后会先列出“将要补充的任务”供你逐条勾选，已有的不会重复，跳过的会被记住。</div></div>` : `<div class="notice">${I("alert")}<div><strong>请核对院校要求</strong>勾选适用于本申请的要求、选定语言要求档位，并核实截止日期。确认后先预览模板任务，由你勾选需要的再生成。</div></div>`}\n    ${fqPortalCardsHtml(d, t.level)}\n    <div class="card"><div class="row between"><b class="small" style="color:var(--accent)">院校信息</b>${S(d.web) ? `<a class="btn sm" href="${a(S(d.web))}" target="_blank" rel="noopener noreferrer">院校官网 ${I("external")}</a>` : ""}</div>\n      <div class="kv-grid mt8"><div class="kv"><div class="k">申请系统</div><div class="v">${a(d.system || "—")}</div></div><div class="kv"><div class="k">中国考点</div><div class="v">${a(d.china || "—")}</div></div><div class="kv"><div class="k">院校库核实日期</div><div class="v">${a(d.verified || "—")} · ${a(d.cycle || "")}</div></div></div></div>\n    <div class="card"><b class="small" style="color:var(--accent)">截止日期（院校库）</b>\n      <div class="stack tight mt8">${i.map(s => `<div class="row"><b class="${h(s.d)}">${s.d ? p(s.d) : "未公布"}</b><span class="small muted">${a(s.p || "通用截止")}</span>${e && s.d ? St(t).map(e => `<button type="button" class="btn sm" data-act="deadline-adopt" data-id="${t.id}" data-part="${e.id}" data-date="${s.d}">采用到「${a(e.label)} · ${a(It(e.sub))}」</button>`).join("") : ""}</div>`).join("") || '<span class="small muted2">院校库未提供</span>'}\n      <div class="tiny muted2">当前：${St(t).map(t => `${a(t.label)} ${t.deadline?.date ? p(t.deadline.date) + (t.deadline.verified ? "（已核实）" : "（待核实）") : "未设定"}`).join("；") || "尚未设置提交项"}</div></div></div>\n    ${l.length ? `<div class="card"><b class="small" style="color:var(--accent)">语言要求档位</b><div class="tiny muted2">同一学校不同项目要求不同，请选择本申请适用的一档；系统据此与学生成绩比对。</div>\n      <div class="stack tight mt8">${l.map((t, s) => `<label class="row small"><input type="radio" name="lang" value="${s}" ${(r ? r.label === t.label : 0 === s) ? "checked" : ""} ${e ? "" : "disabled"}> <b>${a(t.label)}</b> IELTS ${a(t.o)}，单项 ${a(t.m)}</label>`).join("")}</div>\n      ${(() => {
                 const e = Mt(t, r || l[0]);
                 return `<div class="gap ${"ok" === e.status ? "ok" : "gap" === e.status ? "err" : "warn"}">${n ? "" : "预览："}${a(e.text)}</div>`;
               })()}</div>` : ""}\n    <div class="stack tight"><b class="small" style="color:var(--accent)">要求记录（${s.length}）</b>${s.map(t => `<div class="req ${o.has(t.id) ? "" : "off"}"><div class="req-head">${e ? `<input type="checkbox" name="ids" value="${a(t.id)}" ${o.has(t.id) ? "checked" : ""}>` : ""}<div style="flex:1;min-width:0">\n      <div class="row"><span class="pill info plain">${a(lt(t.cat))}</span><b class="small">${a(t.prog || "")}</b><span class="tiny muted2">核实于 ${a(t.verified || "—")}</span></div>\n      ${t.zh ? y(t.zh) : ""}\n      ${(t.stages || []).map(t => `<div class="stage-box"><b>${a(t.t || rt(t.k))}</b>${y(t.zh)}</div>`).join("")}\n      ${(t.src || []).length ? `<div class="row mt8">${t.src.filter(e => S(e)).map((e, s) => `<a class="btn sm" href="${a(S(e))}" target="_blank" rel="noopener">官方来源${t.src.length > 1 ? " " + (s + 1) : ""} ${I("external")}</a>`).join("")}</div>` : ""}\n    </div></div></div>`).join("") || Me("院校库没有匹配的记录", "请检查学位层次与专业是否填写正确。")}</div>\n    ${e ? `<div class="row"><button type="button" class="btn primary" data-act="req-confirm" data-id="${t.id}">${I("check")} ${n ? "重新确认，并预览可补充的任务" : "确认要求，并预览准备任务"}</button><span class="tiny muted2">语言档位：${l.length ? "按上方选择" : "无结构化数据"}</span></div>` : ""}\n    <input type="hidden" id="langOpts" value="${a(JSON.stringify(l))}">\n  </form>` : `<div class="panel-body stack">\n    <div class="notice info">${I("book")}<div><strong>院校库中没有这所学校</strong>请在“概览”中设置提交项（可多个）、各自的截止日期与考试轮次，核对学校官网要求后点击下方确认。</div></div>\n    ${n ? `<div class="notice ok">${I("check")}<div><strong>已于 ${p(n.at)} 由 ${a($t(n.by))} 确认</strong>可随时按模板补充缺少的任务。</div></div>` : ""}\n    ${e ? `<div class="row"><button type="button" class="btn primary" data-act="req-confirm" data-id="${t.id}">${I("check")} ${n ? "按模板补充任务" : "确认已核对官网要求，并按模板规划任务"}</button></div>` : ""}\n    <input type="hidden" id="langOpts" value="[]"><form id="reqForm"></form></div>`;
@@ -5084,7 +5684,7 @@
                 i = bt.repOf(t.studentId).filter(e => (e.applicationIds || []).includes(t.id)),
                 d = bt.matsOf(t.studentId).filter(e => (e.applicationIds || []).includes(t.id) && ["video", "audio", "portfolio", "score", "repertoire_list"].includes(e.kind)),
                 n = pt(t).filter(t => ["audition", "portfolio"].includes(t.cat));
-              return `<div class="panel-head"><div><h3>考试 / 录像轮次</h3><p>每一轮单独记录：预审、录像、作品集、现场、线上或面试</p></div>${e ? `<button class="btn sm primary" data-act="round-new" data-id="${t.id}">${I("plus")} 添加轮次</button>` : ""}</div>\n    ${s.length ? `<div class="table-wrap"><table><thead><tr><th>轮次</th><th>平台 / 地点</th><th>截止</th><th>考试日期</th><th>状态</th><th>备注</th><th></th></tr></thead><tbody>${s.map(t => `<tr><td class="td-main">${a(X(L, t.kind))}</td><td class="small">${a([t.platform, t.location].filter(Boolean).join(" · ") || "—")}</td><td>${"preparing" === t.status ? b(t.deadline, 10) : p(t.deadline)}</td><td>${"scheduled" === t.status ? b(t.date, 10) : p(t.date)}</td><td>${Q(M(t.kind), t.status)}</td><td class="small">${a(t.note || "")}</td><td class="actions">${e ? `<button class="btn sm" data-act="round-edit" data-id="${t.id}">编辑</button>` : ""}</td></tr>`).join("")}</tbody></table></div>` : Me("还没有考试轮次")}\n    <div class="panel-head" style="border-top:1px solid var(--line)"><div><h3>本校曲目</h3></div>${e ? `<button class="btn sm" data-act="rep-new" data-sid="${t.studentId}" data-app="${t.id}">${I("plus")} 添加曲目</button>` : ""}</div>${Xe(i, e)}\n    <div class="panel-head" style="border-top:1px solid var(--line)"><div><h3>录像与作品</h3><p>专业老师意见由顾问登记在文件上</p></div>${e ? `<button class="btn sm" data-act="mat-new" data-sid="${t.studentId}" data-app="${t.id}">${I("plus")} 登记文件</button>` : ""}</div>${We(d, {
+              return `${fqMediaPortalsHtml(dt(t.schoolId), t.level)}<div class="panel-head"><div><h3>考试 / 录像轮次</h3><p>每一轮单独记录：预审、录像、作品集、现场、线上或面试</p></div>${e ? `<button class="btn sm primary" data-act="round-new" data-id="${t.id}">${I("plus")} 添加轮次</button>` : ""}</div>\n    ${s.length ? `<div class="table-wrap"><table><thead><tr><th>轮次</th><th>平台 / 地点</th><th>截止</th><th>考试日期</th><th>状态</th><th>备注</th><th></th></tr></thead><tbody>${s.map(t => `<tr><td class="td-main">${a(X(L, t.kind))}</td><td class="small">${a([t.platform, t.location].filter(Boolean).join(" · ") || "—")}</td><td>${"preparing" === t.status ? b(t.deadline, 10) : p(t.deadline)}</td><td>${"scheduled" === t.status ? b(t.date, 10) : p(t.date)}</td><td>${Q(M(t.kind), t.status)}</td><td class="small">${a(t.note || "")}</td><td class="actions">${e ? `<button class="btn sm" data-act="round-edit" data-id="${t.id}">编辑</button>` : ""}</td></tr>`).join("")}</tbody></table></div>` : Me("还没有考试轮次")}\n    <div class="panel-head" style="border-top:1px solid var(--line)"><div><h3>本校曲目</h3></div>${e ? `<button class="btn sm" data-act="rep-new" data-sid="${t.studentId}" data-app="${t.id}">${I("plus")} 添加曲目</button>` : ""}</div>${Xe(i, e)}\n    <div class="panel-head" style="border-top:1px solid var(--line)"><div><h3>录像与作品</h3><p>专业老师意见由顾问登记在文件上</p></div>${e ? `<button class="btn sm" data-act="mat-new" data-sid="${t.studentId}" data-app="${t.id}">${I("plus")} 登记文件</button>` : ""}</div>${We(d, {
                 manage: () => e
               })}\n    ${n.length ? `<details class="panel-body" style="border-top:1px solid var(--line)"><summary class="small" style="cursor:pointer;color:var(--accent);font-weight:700">查看院校考试 / 作品集要求（${n.length}）</summary><div class="stack tight mt8">${n.map(t => `<div class="req"><b class="small">${a(t.prog)}</b>${t.zh ? y(t.zh) : ""}${(t.stages || []).map(t => `<div class="stage-box"><b>${a(t.t || rt(t.k))}</b>${y(t.zh)}</div>`).join("")}</div>`).join("")}</div></details>` : ""}`;
             }(s, d) : "files" === e ? function (t, e) {
@@ -5101,8 +5701,9 @@
                 o = `\n    <div class="fact"><span>提交项</span><div class="stack tight">${i.map(s => function (t, e, s) {
                   const i = e.sub,
                     d = e.deadline || {},
-                    n = i ? bt.appsOfSub(i.id).filter(e => e.id !== t.id) : [];
-                  return `<div class="card" style="padding:10px 12px">\n    <div class="row between"><div class="row" style="gap:6px"><span class="tag">${a(e.label || "提交项")}</span><b class="small">${a(It(i))}</b>${At(e)}${!1 === e.required ? '<span class="tag">可选</span>' : ""}</div>\n      ${s ? `<div class="row" style="gap:4px">${i ? `<button class="btn sm" data-act="sub-edit" data-id="${i.id}">更新状态</button>` : ""}<button class="btn sm ghost" data-act="part-edit" data-id="${t.id}" data-part="${e.id}" title="修改平台 / 截止日期">${I("edit")}</button></div>` : ""}</div>\n    <div class="row mt8" style="gap:8px"><span class="tiny muted2">截止</span>${d.date ? `<b class="small ${jt(e) ? "" : h(d.date, 14)}">${p(d.date)}</b>` : '<span class="small date-warn">未知</span>'}${d.verified ? '<span class="pill ok">已核实</span>' : '<span class="pill warn">待核实</span>'}${d.note ? `<span class="tiny muted2">${a(d.note)}</span>` : ""}</div>\n    ${i && (i.submittedAt || i.ref) ? `<div class="tiny muted2 mt8">${i.submittedAt ? "提交 " + p(i.submittedAt) : ""}${i.receivedAt ? " · 学校确认 " + p(i.receivedAt) : ""}${i.ref ? " · 编号 " + a(i.ref) : ""}</div>` : ""}\n    ${kt(i) ? `<div class="tiny muted mt8">${I("link")} 共用平台：${n.length ? `与 ${a(n.map(ft).join("、"))} 共用这次提交` : `目前只有本校使用；之后加入的 ${a(It(i))} 院校会共用这次提交`}（基础信息、PS、推荐信）。</div>` : ""}\n    ${e.needsAdd ? `<div class="row mt8">${e.addedAt ? `<span class="tiny muted2">已于 ${p(e.addedAt)} 在平台上添加本校志愿</span>` : `<span class="small date-warn">${a(It(i))} 提交后才加入本校，需在平台上添加志愿</span>${s ? `<button class="btn sm" data-act="part-added" data-id="${t.id}" data-part="${e.id}">已在平台添加</button>` : ""}`}</div>` : ""}\n  </div>`;
+                    n = i ? bt.appsOfSub(i.id).filter(e => e.id !== t.id) : [],
+                    pUrl = fqResolveSubmissionUrl(i, t);
+                  return `<div class="card" style="padding:10px 12px">\n    <div class="row between" style="gap:6px;flex-wrap:wrap"><div class="row" style="gap:6px;flex-wrap:wrap"><span class="tag">${a(e.label || "提交项")}</span><b class="small">${a(It(i))}</b>${At(e)}${!1 === e.required ? '<span class="tag">可选</span>' : ""}</div>\n      <div class="row" style="gap:4px">${pUrl ? `<a class="btn sm" href="${a(pUrl)}" target="_blank" rel="noopener noreferrer">进入平台 ${I("external")}</a>` : ""}${s ? `${i ? `<button class="btn sm" data-act="sub-edit" data-id="${i.id}">更新状态</button>` : ""}<button class="btn sm ghost" data-act="part-edit" data-id="${t.id}" data-part="${e.id}" title="修改平台 / 截止日期">${I("edit")}</button>` : ""}</div></div>\n    <div class="row mt8" style="gap:8px"><span class="tiny muted2">截止</span>${d.date ? `<b class="small ${jt(e) ? "" : h(d.date, 14)}">${p(d.date)}</b>` : '<span class="small date-warn">未知</span>'}${d.verified ? '<span class="pill ok">已核实</span>' : '<span class="pill warn">待核实</span>'}${d.note ? `<span class="tiny muted2">${a(d.note)}</span>` : ""}</div>\n    ${i && (i.submittedAt || i.ref) ? `<div class="tiny muted2 mt8">${i.submittedAt ? "提交 " + p(i.submittedAt) : ""}${i.receivedAt ? " · 学校确认 " + p(i.receivedAt) : ""}${i.ref ? " · 编号 " + a(i.ref) : ""}</div>` : ""}\n    ${kt(i) ? `<div class="tiny muted mt8">${I("link")} 共用平台：${n.length ? `与 ${a(n.map(ft).join("、"))} 共用这次提交` : `目前只有本校使用；之后加入的 ${a(It(i))} 院校会共用这次提交`}（基础信息、PS、推荐信）。</div>` : ""}\n    ${e.needsAdd ? `<div class="row mt8">${e.addedAt ? `<span class="tiny muted2">已于 ${p(e.addedAt)} 在平台上添加本校志愿</span>` : `<span class="small date-warn">${a(It(i))} 提交后才加入本校，需在平台上添加志愿</span>${s ? `<button class="btn sm" data-act="part-added" data-id="${t.id}" data-part="${e.id}">已在平台添加</button>` : ""}`}</div>` : ""}\n  </div>`;
                 }(t, s, e)).join("") || '<span class="pill err">尚未设置提交项</span>'}\n      ${e ? `<div><button class="btn sm" data-act="part-new" data-id="${t.id}">${I("plus")} 添加提交项</button> <span class="tiny muted2">如 IU：大学申请（Common App）+ 音乐学院申请（Jacobs 系统）</span></div>` : ""}</div></div>\n    <div class="fact"><span>内部目标</span><div>${t.internalDeadline ? p(t.internalDeadline) : '<span class="muted2">未设定</span>'} <span class="tiny muted2">仅内部可见</span></div></div>\n    <div class="fact"><span>考试 / 录像</span><div class="stack tight">${s.map(t => function (t, e) {
                   const s = M(t.kind),
                     i = t.date ? `考试 ${p(t.date)}` : t.deadline ? `截止 ${p(t.deadline)}` : "日期待定",
@@ -5119,7 +5720,9 @@
                 emptyTitle: "没有未完成任务"
               })}\n        ${r.filter(t => !Kt(t)).length ? `<div class="panel-foot">已完成 ${r.filter(t => !Kt(t)).length} 项</div>` : ""}</div>\n      <div class="card"><b class="small" style="color:var(--accent)">最近动态</b><div class="timeline mt8">${c.map(t => `<div class="tl"><i></i><div><div class="t">${a(t.text)}</div><div class="m">${m(t.at)} · ${a($t(t.userId))}</div></div></div>`).join("") || '<span class="small muted2">暂无</span>'}</div></div>\n    </div></div></div>`;
             }(s, d);
-            return `<div class="profile-head"><div class="profile-main"><div class="school-mark ${(ft(s) || "").length > 4 ? "long" : ""}">${a((ft(s) || "").slice(0, 10))}</div><div>\n      <h2>${a(gt(s))}<em>${a(n?.en || "")}</em></h2>\n      <p>${a(s.program || "")} · ${a(ot(s.majorId))} · ${"PG" === s.level ? "研究生" : "本科"} · 学生 <button class="linkbtn" data-act="go" data-href="#/student/${i.id}">${a(i.name)}</button></p>\n      ${s.withdrawn ? `<div class="notice err" style="margin:0">${I("alert")}<div><strong>该申请已撤回</strong>${a(s.withdrawn.reason || "")} · ${p(s.withdrawn.at)}</div></div>` : ""}</div></div>\n    <div class="page-actions">${d ? `<button class="btn" data-act="app-edit" data-id="${s.id}">${I("edit")} 编辑项目</button>` : ""}\n      ${Ne([d && {
+            return `<div class="profile-head"><div class="profile-main">${fqSchoolLogo(n || s, 52)}<div>\n      <h2>${a(gt(s))}<em>${a(n?.en || "")}</em></h2>\n      <p>${a(s.program || "")} · ${a(ot(s.majorId))} · ${"PG" === s.level ? "研究生" : "本科"} · 学生 <button class="linkbtn" data-act="go" data-href="#/student/${i.id}">${a(i.name)}</button></p>\n      ${fqPortalStripHtml(n || s, s.level, {
+              max: 4
+            })}\n      ${s.withdrawn ? `<div class="notice err" style="margin:8px 0 0">${I("alert")}<div><strong>该申请已撤回</strong>${a(s.withdrawn.reason || "")} · ${p(s.withdrawn.at)}</div></div>` : ""}</div></div>\n    <div class="page-actions">${d ? `<button class="btn" data-act="app-edit" data-id="${s.id}">${I("edit")} 编辑项目</button>` : ""}\n      ${Ne([d && {
               act: "app-withdraw",
               label: s.withdrawn ? "恢复申请" : "撤回申请",
               data: {
@@ -6667,7 +7270,8 @@
           $ = diyWatermarks.get(d.schoolId) || diyMaskPhone(t);
         body = `<form class="panel-body stack" id="diyReqForm" data-id="${a(d.id)}">
           ${i ? `<div class="notice ok">${I("check")}<div><strong>✓ 已于 ${a(p(i.at))} 核对确认本校招生要求</strong>如学校官网当年要求有微调，可重新勾选下方适用项或语言档位，并在预览窗中补充新增待办（已有事项自动跳过）。</div></div>` : `<div class="notice">${I("alert")}<div><strong>请逐项核对适用你专业的招生要求</strong>勾选适用你本申请方向的要求、核对英文原文与官网链接，确认后可一键生成准备清单。</div></div>`}
-          <div class="card"><div class="row between"><b class="small" style="color:var(--accent)">院校招生概览</b><div class="row" style="gap:8px"><span class="diy-wm">专属查阅编号：${a($)}</span>${S(r.web) ? `<a class="btn sm" href="${a(S(r.web))}" target="_blank" rel="noopener">学校官网 ${I("external")}</a>` : ""}</div></div>
+          ${fqPortalCardsHtml(r, d.level || t.level)}
+          <div class="card"><div class="row between"><b class="small" style="color:var(--accent)">院校招生概览</b><div class="row" style="gap:8px"><span class="diy-wm">专属查阅编号：${a($)}</span>${S(r.web) ? `<a class="btn sm" href="${a(S(r.web))}" target="_blank" rel="noopener noreferrer">学校官网 ${I("external")}</a>` : ""}</div></div>
             <div class="kv-grid mt8"><div class="kv"><div class="k">常规申请通道</div><div class="v">${a(r.system || "—")}</div></div><div class="kv"><div class="k">面试与考点说明</div><div class="v">${a(r.china || "以学校官网当年通知为准")}</div></div><div class="kv"><div class="k">教研核实批次</div><div class="v">${a(r.verified || "—")} · ${a(r.cycle || "")}</div></div></div></div>
           <div class="card"><b class="small" style="color:var(--accent)">官方参考截止日期</b>
             <div class="stack tight mt8">${s.map(t => `<div class="row" style="flex-wrap:wrap;gap:8px"><b class="${h(t.d)}">${t.d ? p(t.d) : "待官网公布"}</b><span class="small muted">${a(t.p || "主申请截止")}</span>${o && t.d ? (m.length ? m : [{ id: "primary", label: "主申请", platformName: d.system || r.system || "主申请" }]).map(e => {
@@ -6724,6 +7328,7 @@
         const e = fa(t, d).filter(t => ["audition", "portfolio"].includes(t.cat)),
           s = { todo: ["选曲中", "plain"], practicing: ["排练/打磨", "info"], recorded: ["已录制", "blue"], ready: ["✓ 已定稿", "ok"] };
         body = `<div>
+          ${l && r ? fqMediaPortalsHtml(r, d.level || t.level) : ""}
           <div class="panel-head"><div><h3>专业考核 / 预审录像 / 面试轮次</h3><p>登记预审视频、作品集、现场或线上面试节点与考点安排</p></div>${o && n.hasRepertoire ? `<button class="btn sm primary" data-act="diy-round-new" data-app="${a(d.id)}">${I("plus")} 添加考核轮次</button>` : ""}</div>
           ${w_rounds.length ? `<div class="table-wrap"><table><thead><tr><th>轮次类型</th><th>提交平台 / 考点</th><th>提交截止日</th><th>考试/面试日</th><th>当前状态</th><th>备注</th><th></th></tr></thead><tbody>${w_rounds.map(t => {
             const e = M(t.kind), s = e[t.status] || [t.status || "准备中", "plain"];
@@ -6757,18 +7362,22 @@
       const e = diyLangCheck(t, d),
         s = ea.of("apps", t.id),
         i = ea.of("activity", t.id).filter(t => t.applicationId === d.id).sort((t, e) => String(e.at).localeCompare(String(t.at))).slice(0, 8),
-        r = B[d.outcome?.type || "pending"] || B.pending,
-        c = P[d.decision?.type || "pending"] || P.pending;
+        r_out = B[d.outcome?.type || "pending"] || B.pending,
+        c_dec = P[d.decision?.type || "pending"] || P.pending;
       body = `<div class="panel-body"><div class="grid cols-main">
         <div class="stack">
           <div class="card">
             <div class="fact"><span>申请通道与截止日</span><div class="stack tight">
               ${m.map(t => {
                 const e = _[t.status] || _.not_started,
-                  a_peers = t.sub && t.shared ? s.filter(e => e.id !== d.id && diyPartsOf(ha(), e).some(e => e.submissionId === t.submissionId)) : [];
+                  a_peers = t.sub && t.shared ? s.filter(e => e.id !== d.id && diyPartsOf(ha(), e).some(e => e.submissionId === t.submissionId)) : [],
+                  pUrl = fqResolveSubmissionUrl(t.sub, {
+                    schoolId: l ? d.schoolId : "",
+                    level: d.level || ha()?.level
+                  });
                 return `<div class="card" style="padding:10px 12px;${["submitted", "received"].includes(t.status) ? "border-color:#6EE7B7;background:#F0FDF4" : ""}">
                   <div class="row between" style="flex-wrap:wrap;gap:6px"><div class="row" style="gap:6px;flex-wrap:wrap"><span class="tag">${a(t.label)}</span><b class="small">${a(t.platformName)}</b><span class="pill ${e[1]}">${a(e[0])}</span></div>
-                    ${o ? `<button class="btn sm ghost" data-act="diy-part-edit" data-id="${a(d.id)}" data-part="${a(t.id)}">${I("edit")} 编辑通道/日期</button>` : ""}</div>
+                    <div class="row" style="gap:4px">${pUrl ? `<a class="btn sm" href="${a(pUrl)}" target="_blank" rel="noopener noreferrer">进入平台 ${I("external")}</a>` : ""}${o ? `<button class="btn sm ghost" data-act="diy-part-edit" data-id="${a(d.id)}" data-part="${a(t.id)}">${I("edit")} 编辑通道/日期</button>` : ""}</div></div>
                   <div class="row mt8" style="gap:8px;flex-wrap:wrap"><span class="tiny muted2">截止日期</span>${t.deadline?.date ? `<b class="small ${["submitted", "received"].includes(t.status) ? "" : h(t.deadline.date, 14)}">${p(t.deadline.date)}</b><span class="tiny muted2">${v(t.deadline.date)}</span>` : '<span class="small date-warn">待填写</span>'}<span class="pill ${t.deadline?.verified ? "ok" : "warn"}">${t.deadline?.verified ? "✓ 已核对官网" : "待核对官网"}</span>${t.deadline?.note ? `<span class="tiny muted2">${a(t.deadline.note)}</span>` : ""}</div>
                   ${t.sub && (t.sub.submittedAt || t.sub.ref) ? `<div class="tiny muted2 mt8">${t.sub.submittedAt ? "提交日期 " + p(t.sub.submittedAt) : ""}${t.sub.ref ? " · 申请编号 " + a(t.sub.ref) : ""}</div>` : ""}
                   ${t.shared ? `<div class="tiny muted mt8">${I("link")} 共用网申说明：${a_peers.length ? `与 ${a(a_peers.map(t => t.name).join("、"))} 共用同一套基础网申与推荐信` : "后续添加同通道院校可自动同步提交进度"}；请注意预审录像通常仍需在 Acceptd 或学校端口单独上传。</div>` : ""}
@@ -6778,7 +7387,7 @@
             </div></div>
             <div class="fact"><span>考核 / 面试轮次</span><div class="row" style="gap:8px;flex-wrap:wrap">${w_rounds.length ? w_rounds.map(t => `<span class="tag">${a(L[t.kind]?.label || t.kind)} · ${t.date ? p(t.date) : t.deadline ? "截止 " + p(t.deadline) : "待定"}</span>`).join("") : '<span class="muted2">暂未登记轮次</span>'}<button class="linkbtn small" data-act="diy-app-tab" data-id="${a(d.id)}" data-tab="audition">管理考核与曲目 →</button></div></div>
             <div class="fact"><span>语言成绩比对</span><div class="gap ${"ok" === e.status ? "ok" : "gap" === e.status ? "err" : "warn"}" style="margin:0">${"ok" === e.status ? "✓ " : ""}${a(e.text)}</div></div>
-            <div class="fact"><span>录取结果与决定</span><div class="row" style="gap:8px;flex-wrap:wrap"><span class="pill ${r[1]}">${a(r[0])}</span>${d.outcome?.conditions ? `<span class="small muted">录取条件：${a(d.outcome.conditions)}</span>` : ""}<span class="muted2">·</span><span class="pill ${c[1]}">${a(c[0])}</span>${o ? `<button class="btn sm" data-act="diy-outcome-edit" data-id="${a(d.id)}">登记录取结果 / Offer</button>` : ""}</div></div>
+            <div class="fact"><span>录取结果与决定</span><div class="row" style="gap:8px;flex-wrap:wrap"><span class="pill ${r_out[1]}">${a(r_out[0])}</span>${d.outcome?.conditions ? `<span class="small muted">录取条件：${a(d.outcome.conditions)}</span>` : ""}<span class="muted2">·</span><span class="pill ${c_dec[1]}">${a(c_dec[0])}</span>${o ? `<button class="btn sm" data-act="diy-outcome-edit" data-id="${a(d.id)}">登记录取结果 / Offer</button>` : ""}</div></div>
             ${d.note ? `<div class="fact"><span>申请备注</span><div class="small">${a(d.note)}</div></div>` : ""}
           </div>
         </div>
@@ -6789,11 +7398,11 @@
         </div>
       </div></div>`;
     }
-    const markText = (r?.abbr || d.name || "SCH").slice(0, 8),
-      curStage = d.stage || 0;
-    return `<div class="profile-head"><div class="profile-main"><div class="school-mark ${markText.length > 4 ? "long" : ""}">${a(markText)}</div><div>
+    const curStage = d.stage || 0;
+    return `<div class="profile-head"><div class="profile-main">${fqSchoolLogo(r || d, 52, l ? "ok" : "")}<div>
       <h2>${a(d.name)}<em>${a(r?.zh || "")}</em></h2>
       <p>${a(d.program || ot(d.majorId || t.majorId))} · ${a(wa(d.level || t.level))} · ${a(t.season || "")} · ${l ? '<span style="color:#059669;font-weight:700">✓ 已解锁名校要求库</span>' : c ? '<span style="color:var(--focus);font-weight:700">名校要求库可解锁</span>' : "自主添加院校"} · 核心截止 ${g.date ? `${p(g.date)}（${g.verified ? "✓ 已核对" : "待核对"}）` : "待核对"}</p>
+      ${l && r ? fqPortalStripHtml(r, d.level || t.level, { max: 4 }) : ""}
     </div></div>
     <div class="page-actions">
       <button class="btn" data-act="diy-ai-open" data-app="${a(d.id)}">✨ AI 诊断本校</button>
@@ -6889,10 +7498,11 @@
       const e = pt({ schoolId: d.id, level: t.level, majorId: t.majorId }),
         n = mt({ schoolId: d.id, level: t.level, majorId: t.majorId }),
         o = diyWatermarks.get(d.id) || diyMaskPhone(t);
-      return `<div class="page-head"><div><h2>${a(d.en)}<em>${a(d.zh)}</em></h2><p>${a(d.country || "")}${d.city_zh ? " · " + a(d.city_zh) : ""} · ${a(d.system || "学校官网申请")} · 当前匹配：${a(wa(t.level))} / ${a(ot(t.majorId))}</p></div>
-        <div class="page-actions"><button class="btn" data-act="go" data-href="#/library">返回院校库</button>${S(d.web) ? `<a class="btn" href="${a(S(d.web))}" target="_blank" rel="noopener">学校官网 ${I("external")}</a>` : ""}${!s.readOnly ? `<button class="btn primary" data-act="diy-app-new" data-school="${a(d.id)}">${I("plus")} 加入我的申请</button>` : ""}</div></div>
+      return `<div class="page-head"><div class="fq-sch-cell">${fqSchoolLogo(d, 44, "ok")}<div><h2>${a(d.en)}<em>${a(d.zh)}</em></h2><p>${a(d.country || "")}${d.city_zh ? " · " + a(d.city_zh) : ""} · ${a(d.system || "学校官网申请")} · 当前匹配：${a(wa(t.level))} / ${a(ot(t.majorId))}</p></div></div>
+        <div class="page-actions"><button class="btn" data-act="go" data-href="#/library">返回院校库</button>${S(d.web) ? `<a class="btn" href="${a(S(d.web))}" target="_blank" rel="noopener noreferrer">学校官网 ${I("external")}</a>` : ""}${!s.readOnly ? `<button class="btn primary" data-act="diy-app-new" data-school="${a(d.id)}">${I("plus")} 加入我的申请</button>` : ""}</div></div>
         <section class="panel"><div class="panel-body stack">
           <div class="row between" style="flex-wrap:wrap;gap:8px"><div class="small muted">教研核实：<b>${a(d.verified || "—")}</b> ${a(d.cycle || "")} · 面试与考点：<b>${a(d.china || "以学校官网通知为准")}</b></div><span class="diy-wm">专属查阅编号：${a(o)}</span></div>
+          ${fqPortalCardsHtml(d, t.level)}
           ${n.length ? `<div class="card"><b class="small" style="color:var(--accent)">官方参考截止日期</b><div class="row mt8" style="gap:12px;flex-wrap:wrap">${n.map(t => `<span class="tag"><b>${t.d ? p(t.d) : "待官网公布"}</b> · ${a(t.p || "主申请")}</span>`).join("")}</div></div>` : ""}
           <div class="diy-req stack tight">${e.length ? e.map(t => `<div class="req"><div><div class="row" style="gap:6px;flex-wrap:wrap"><span class="pill info plain">${a(lt(t.cat))}</span><b class="small">${a(t.prog || "")}</b><span class="tiny muted2">核实于 ${a(t.verified || "—")}</span></div>${t.zh ? y(t.zh) : ""}${(t.stages || []).map(t => `<div class="stage-box"><b>${a(t.t || rt(t.k))}</b>${y(t.zh)}</div>`).join("")}${diyClauseEnBox(t)}${(t.src || []).filter(t => S(t)).length ? `<div class="row mt8" style="gap:6px;flex-wrap:wrap">${t.src.filter(t => S(t)).map((e, s) => `<a class="btn sm" href="${a(S(e))}" target="_blank" rel="noopener">官网参考页面${t.src.length > 1 ? " " + (s + 1) : ""} ${I("external")}</a>`).join("")}</div>` : ""}</div></div>`).join("") : Me("暂无与你当前层次/专业完全一致的细分条目", "可在「我的资料」切换本科/研究生或专业方向后查看对应要求")}</div>
         </div></section>`;
@@ -6903,12 +7513,14 @@
       r = !s.readOnly && !s.allSchools && n < s.schoolQuota;
     return `<div class="page-head"><div><h2>英美音乐名校要求库<em>Conservatory Library</em></h2><p>${s.allSchools ? `已开放全库 ${i.length} 所英美顶尖音乐院校（含中英文曲目要求与语言直录线）` : `当前档位自选解锁名额：已解锁 ${n} / ${s.schoolQuota} 所（解锁后永久可查；免费体验版 ${qCfg.free} 所 · 启航版 ${qCfg.starter} 所 · 联申进阶版 ${qCfg.pro} 所 · 尊享护航版全库不限）`}</p></div>
       <div class="page-actions"><button class="btn" data-act="diy-share-card">${I("award")} 生成我的目标选校分享卡</button>${!s.allSchools ? `<button class="btn primary" data-act="diy-paywall" data-key="library_quota" data-tier="${a(upHint.tier)}">${a(upHint.btn)}</button>` : ""}</div></div>
+      ${fqGlobalPlatformsBarHtml({ title: "常用通用申请平台直达" })}
       <section class="panel"><div class="filters"><select class="select" data-act="diy-lib-country"><option value="">全部国家 / 地区</option>${o.map(t => `<option value="${a(t)}" ${diyLibFilter.country === t ? "selected" : ""}>${a(t)}</option>`).join("")}</select><input class="input" placeholder="搜索校名或城市" value="${a(diyLibFilter.q)}" data-act="diy-lib-q"><span class="spacer"></span><span class="small muted2">共 ${l.length} 所</span></div>
         <div class="panel-body">${l.map(e => {
           const isOpen = ua.school(t, e.id),
             lv = t.level || "PG",
-            offersMj = !Array.isArray(e.offers?.[lv]) || e.offers[lv].includes(t.majorId) || (e.related?.[lv] || []).includes(t.majorId);
-          return isOpen ? `<button class="diy-pick sel" data-act="go" data-href="#/library/${a(e.id)}"><span class="abbr" style="background:#059669">${a(e.abbr || "")}</span><span style="flex:1"><b>${a(e.en)}</b><br><span class="tiny muted2">${a(e.zh)} · ${a(e.country || "")}${e.city_zh ? " " + a(e.city_zh) : ""}${e.system ? " · " + a(e.system) : ""}</span></span><span class="pill ok">✓ 已解锁 · 查看要求详情</span></button>` : `<button class="diy-pick locked" data-act="${r ? "diy-unlock-school" : "diy-paywall"}" ${r ? `data-school="${a(e.id)}"` : `data-key="library_quota" data-tier="${a(upHint.tier)}" data-ref="${a(e.id)}"`}><span class="abbr">${a(e.abbr || "")}</span><span style="flex:1"><b>${a(e.en)}</b>${offersMj ? "" : `<span class="tiny muted2">（本学位层次未设${a(ot(t.majorId))}直属方向）</span>`}<br><span class="tiny">${a(e.zh)} · ${a(e.country || "")}${e.city_zh ? " " + a(e.city_zh) : ""}</span></span>${r ? `<span class="pill info plain">解锁名额（剩 ${s.schoolQuota - n} 所）</span>` : `<span class="pill plain">${a(upHint.short)} ${Qs()}</span>`}</button>`;
+            offersMj = !Array.isArray(e.offers?.[lv]) || e.offers[lv].includes(t.majorId) || (e.related?.[lv] || []).includes(t.majorId),
+            pCnt = isOpen ? fqResolveSchoolPortals(e, lv).length : Number(e.portalCount) || 0;
+          return isOpen ? `<button class="diy-pick sel" data-act="go" data-href="#/library/${a(e.id)}">${fqSchoolLogo(e, 36, "ok")}<span style="flex:1"><b>${a(e.en)}</b><br><span class="tiny muted2">${a(e.zh)} · ${a(e.country || "")}${e.city_zh ? " " + a(e.city_zh) : ""}${e.system ? " · " + a(e.system) : ""}${pCnt ? ` · 含 ${pCnt} 个网申入口` : ""}</span></span><span class="pill ok">✓ 已解锁 · 查看要求与入口</span></button>` : `<button class="diy-pick locked" data-act="${r ? "diy-unlock-school" : "diy-paywall"}" ${r ? `data-school="${a(e.id)}"` : `data-key="library_quota" data-tier="${a(upHint.tier)}" data-ref="${a(e.id)}"`}>${fqSchoolLogo(e, 36, "locked")}<span style="flex:1"><b>${a(e.en)}</b>${offersMj ? "" : `<span class="tiny muted2">（本学位层次未设${a(ot(t.majorId))}直属方向）</span>`}<br><span class="tiny">${a(e.zh)} · ${a(e.country || "")}${e.city_zh ? " " + a(e.city_zh) : ""}${pCnt ? ` · 解锁可直达 ${pCnt} 个网申入口` : ""}</span></span>${r ? `<span class="pill info plain">解锁名额（剩 ${s.schoolQuota - n} 所）</span>` : `<span class="pill plain">${a(upHint.short)} ${Qs()}</span>`}</button>`;
         }).join("") || Me("没有匹配的院校")}</div>
       </section>`;
   }
@@ -7159,8 +7771,9 @@
         canFreeUnlock = !ent.readOnly && (ent.allSchools || ent.unlockedSchoolIds.length < ent.schoolQuota),
         renderPick = ({ school: t, tag: g }) => {
           const isOpen = ua.school(acct, t.id),
-            isSel = defSchoolId === t.id;
-          return `<label class="diy-pick ${isSel ? "sel" : ""}"><input type="radio" name="schoolId" value="${a(t.id)}" ${isSel ? "checked" : ""} ${!isOpen && !canFreeUnlock ? "disabled" : ""}><span class="abbr" style="${isOpen || isSel ? "background:#059669" : ""}">${a(t.abbr || "")}</span><span style="flex:1"><b>${a(t.en)}</b> <span class="small muted">${a(t.zh || "")}</span> ${g ? `<span class="tag" style="background:#ECFDF5;color:#065F46;border:1px solid #A7F3D0">${a(g)}</span>` : ""}<br><span class="tiny muted2">${a(t.country || "")}${t.city_zh ? " · " + a(t.city_zh) : ""}${t.system ? " · 申请通道：" + a(t.system) : ""}</span></span>${isOpen ? '<span class="pill ok">✓ 已解锁</span>' : canFreeUnlock ? `<span class="pill info plain">🎁 使用解锁名额 (剩 ${ent.schoolQuota - openCnt}/${ent.schoolQuota})</span>` : '<span class="pill plain">名额已满</span>'}</label>`;
+            isSel = defSchoolId === t.id,
+            logoHtml = "function" == typeof fqSchoolLogo ? fqSchoolLogo(t, 36, isOpen || isSel ? "ok" : "locked") : `<span class="abbr" style="${isOpen || isSel ? "background:#059669" : ""}">${a(t.abbr || "")}</span>`;
+          return `<label class="diy-pick ${isSel ? "sel" : ""}"><input type="radio" name="schoolId" value="${a(t.id)}" ${isSel ? "checked" : ""} ${!isOpen && !canFreeUnlock ? "disabled" : ""}>${logoHtml}<span style="flex:1"><b>${a(t.en)}</b> <span class="small muted">${a(t.zh || "")}</span> ${g ? `<span class="tag" style="background:#ECFDF5;color:#065F46;border:1px solid #A7F3D0">${a(g)}</span>` : ""}<br><span class="tiny muted2">${a(t.country || "")}${t.city_zh ? " · " + a(t.city_zh) : ""}${t.system ? " · 申请通道：" + a(t.system) : ""}</span></span>${isOpen ? '<span class="pill ok">✓ 已解锁</span>' : canFreeUnlock ? `<span class="pill info plain">🎁 使用解锁名额 (剩 ${ent.schoolQuota - openCnt}/${ent.schoolQuota})</span>` : '<span class="pill plain">名额已满</span>'}</label>`;
         };
       body = `<form id="diyObStep2Form" class="stack">
         <div class="row between" style="flex-wrap:wrap;gap:10px;align-items:flex-end">
@@ -7195,12 +7808,18 @@
           langRes = diyLangCheck(acct, firstApp),
           candTasks = diyCandidateTasks(acct, firstApp),
           existTasks = diyAppTasks(acct, firstApp.id),
-          audClause = clauses.find(t => ["audition", "portfolio"].includes(t.cat)) || clauses[0];
+          audClause = clauses.find(t => ["audition", "portfolio"].includes(t.cat)) || clauses[0],
+          stepSch = firstApp.schoolId ? schools.find(x => x.id === firstApp.schoolId) || null : null,
+          stepLogoHtml = "function" == typeof fqSchoolLogo ? fqSchoolLogo(stepSch || firstApp, 44, "ok") : "",
+          stepPortalStrip = stepSch && ua.school(acct, stepSch.id) && "function" == typeof fqPortalStripHtml ? fqPortalStripHtml(stepSch, firstApp.level || acct.level, { max: 3 }) : "";
         body = `<form id="diyObStep3Form" data-app="${a(firstApp.id)}" class="stack">
-          <div>
-            <span class="diy-badge" style="background:#ECFDF5;color:#065F46;border:1px solid #6EE7B7">✓ 已解锁首校 · 第 3 步 / 共 5 步：语言自动算差 + 一键生成倒推排期</span>
-            <h2 style="margin:8px 0 4px;color:var(--accent)">「${a(firstApp.name)}」核心门槛与准备排期已为你对齐</h2>
-            <p class="small muted" style="margin:0">无需自己啃几十页英文招生简章，语言差距、曲目/作品集要点和准备时间表已自动整理就绪。</p>
+          <div class="fq-sch-cell" style="align-items:flex-start">
+            ${stepLogoHtml}
+            <div>
+              <span class="diy-badge" style="background:#ECFDF5;color:#065F46;border:1px solid #6EE7B7">✓ 已解锁首校 · 第 3 步 / 共 5 步：语言自动算差 + 一键生成倒推排期</span>
+              <h2 style="margin:8px 0 4px;color:var(--accent)">「${a(firstApp.name)}」核心门槛与准备排期已为你对齐</h2>
+              <p class="small muted" style="margin:0">无需自己啃几十页英文招生简章，语言差距、曲目/作品集要点和准备时间表已自动整理就绪。</p>
+            </div>
           </div>
           <div class="grid cols-main">
             <div class="stack tight">
@@ -7211,6 +7830,7 @@
               <div class="card stack tight">
                 <div class="row between"><b class="small" style="color:var(--accent)">🎹 核心专业要求与申请通道摘要（共匹配 ${clauses.length} 项）</b>${clauses.length ? '<span class="pill ok">✓ 教研核实</span>' : ""}</div>
                 <div class="small" style="line-height:1.65;max-height:125px;overflow:auto">${diyHasVisibleText(audClause?.zh) ? y(audClause.zh) : '<span class="muted">已关联本校申请框架；稍后进入单校「院校要求」页面可随时展开阅读完整中英文要求。</span>'}</div>
+                ${stepPortalStrip ? `<div style="border-top:1px solid var(--line);padding-top:8px"><div class="tiny muted2">🔗 本校官方网申直达入口：</div>${stepPortalStrip}</div>` : ""}
                 <div style="border-top:1px solid var(--line);padding-top:8px" class="small">
                   <b>📅 申请截止参考：</b>${dls.length ? dls.map(t => `<span class="tag" style="margin:2px 4px 2px 0">${a(t.p || "主申请")}：<b>${t.d ? a(p(t.d)) : "待公布"}</b></span>`).join("") : `主通道 ${a(firstApp.system || "学校官网网申")} ${diySafeDate(firstApp.deadline) ? a(p(firstApp.deadline)) : "未填写"}`}${!diyPrimaryDeadline(acct, firstApp).verified ? ' <span class="pill warn">待官网核对 · 按待核对日期暂排</span>' : ""}
                   <div class="tiny muted2 mt8">提示：英美音乐学院常有「主网申 + 预审作品集/视频」两个不同截止日；启航版 ¥599+ 支持一校多通道独立倒计时防漏交。</div>
@@ -7263,7 +7883,10 @@
       const appName = firstApp?.name || "首所目标音乐院校",
         appTasksCnt = firstApp ? diyAppTasks(acct, firstApp.id).length : ea.of("tasks", acct.id).length,
         remUnlock = ent.allSchools ? "全库不限" : Math.max(0, ent.schoolQuota - openCnt) + " 所",
-        isPaidNow = "free" !== ent.planEffective;
+        isPaidNow = "free" !== ent.planEffective,
+        doneSch = firstApp?.schoolId ? schools.find(x => x.id === firstApp.schoolId) || null : null,
+        doneLogoHtml = "function" == typeof fqSchoolLogo ? fqSchoolLogo(doneSch || firstApp, 36, "ok") : "",
+        donePortals = doneSch && ua.school(acct, doneSch.id) && "function" == typeof fqPortalStripHtml ? fqPortalStripHtml(doneSch, firstApp.level || acct.level, { max: 3 }) : "";
       body = `<div class="stack">
         <div class="fq-grad-plum" style="padding:22px 24px">
           ${diyWmLogo()}
@@ -7276,6 +7899,7 @@
             <button type="button" class="btn ok-done" data-act="diy-ob-finish" data-href="#/home">进入工作台</button>
           </div>
         </div>
+        ${donePortals ? `<div class="card"><div class="fq-sch-cell">${doneLogoHtml}<div><b class="small" style="color:var(--accent)">「${a(appName)}」申请平台一键直达</b><div class="tiny muted2">后续也可在工作台首页、院校详情页随时直达官方网申入口</div></div></div>${donePortals}</div>` : ""}
 
         <div class="small"><a class="diy-membership-link" href="#/membership">查看会员方案 · 主推联申进阶版 ¥899</a></div>
       </div>`;
@@ -7328,7 +7952,7 @@
                   n = diyPartsOf(t, e),
                   o = diyPrimaryDeadline(t, e),
                   l = s ? diyLangCheck(t, e) : null;
-                return `<tr class="click" data-act="go" data-href="#/app/${a(e.id)}"><td><div class="td-main">${a(e.name)}</div><div class="td-sub">${a(e.program || "")}</div></td><td class="small">${a(n.map(t => t.platformName).join(" + ") || e.system || "—")}</td><td><span class="pill ${5 === (e.stage || 0) ? "ok" : "info"}">${Js[e.stage || 0]}</span></td><td>${o.date ? `${b(o.date, 14)}<span class="tiny ${o.verified ? "muted2" : "date-warn"}">${o.verified ? "✓ 已核对" : "待核对"}</span>` : '<span class="muted2">待官网公布</span>'}</td><td>${i.length && d === i.length ? `<span class="pill ok">✓ ${d}/${i.length}</span>` : `${d} / ${i.length}`}</td>
+                return `<tr class="click" data-act="go" data-href="#/app/${a(e.id)}"><td><div class="fq-sch-cell">${fqSchoolLogo(dt(e.schoolId) || e, 28, s ? "ok" : "")}<div><div class="td-main">${a(e.name)}</div><div class="td-sub">${a(e.program || "")}</div></div></div></td><td class="small">${a(n.map(t => t.platformName).join(" + ") || e.system || "—")}</td><td><span class="pill ${5 === (e.stage || 0) ? "ok" : "info"}">${Js[e.stage || 0]}</span></td><td>${o.date ? `${b(o.date, 14)}<span class="tiny ${o.verified ? "muted2" : "date-warn"}">${o.verified ? "✓ 已核对" : "待核对"}</span>` : '<span class="muted2">待官网公布</span>'}</td><td>${i.length && d === i.length ? `<span class="pill ok">✓ ${d}/${i.length}</span>` : `${d} / ${i.length}`}</td>
                 <td>${s ? "ok" === l.status ? '<span class="pill ok">✓ 达标</span>' : "gap" === l.status ? '<span class="pill err">有分差</span>' : t.lang ? `<span class="small">${a(t.lang)}</span>` : '<span class="pill warn">未填成绩</span>' : `<span class="muted2" title="解锁该校要求后自动比对">${Xs.replace("ui-icon", 'ui-icon" style="width:13px;height:13px')}</span>`}</td>
                 <td>${s ? '<span class="pill ok">✓ 名校库</span>' : '<span class="pill plain">自主添加/待解锁</span>'}</td></tr>`;
               }).join("");
@@ -7524,6 +8148,7 @@
       ${Je("待完成事项", i.length, `7 天内到期 ${i.filter(t => diyTaskDue(t) && u(diyTaskDue(t)) <= 7).length} 项`, { href: "#/tasks" })}
       ${Je("名校要求解锁名额", s.allSchools ? "全库畅查" : `${r} / ${s.schoolQuota}`, s.allSchools ? "含中英文曲目与语言线" : `还可自选解锁 ${Math.max(0, s.schoolQuota - r)} 所`, { href: "#/library" })}
     </div>
+    ${fqGlobalPlatformsBarHtml({ title: "常用通用申请平台直达" })}
     <div class="grid cols-main"><div class="stack">
       <section class="panel"><div class="panel-head"><div><h3>${I("alert")} 重点提醒与待核对事项</h3><p>自动巡检逾期任务、临近截止日期与语言要求差距</p></div></div>
         <div class="list">${d.map(ya).join("") || Me("进度良好", "目前没有逾期任务或紧急截止事项")}</div></section>
@@ -8146,8 +8771,8 @@
       n = e?.schoolId || s || "",
       o = !d.readOnly && !d.allSchools && d.unlockedSchoolIds.length < d.schoolQuota,
       l = e => ua.school(t, e.id)
-        ? `<label class="diy-pick ${n === e.id ? "sel" : ""}"><input type="radio" name="schoolId" value="${a(e.id)}" ${n === e.id ? "checked" : ""}><span class="abbr" style="background:#059669">${a(e.abbr || "")}</span><span style="flex:1"><b>${a(e.en)}</b> <span class="small muted">${a(e.zh || "")}</span><br><span class="tiny muted2">${a(e.country || "")}${e.city_zh ? " · " + a(e.city_zh) : ""}</span></span><span class="pill ok">✓ 已解锁</span></label>`
-        : `<button type="button" class="diy-pick locked" data-act="${o ? "diy-unlock-school" : "diy-paywall"}" ${o ? `data-school="${a(e.id)}" data-from-new-app="1"` : `data-key="library_quota" data-tier="${a(upHint.tier)}" data-ref="${a(e.id)}"`}><span class="abbr">${a(e.abbr || "")}</span><span style="flex:1"><b>${a(e.en)}</b>${recSet.has(e.id) ? ` <span class="tag" style="background:#ECFDF5;color:#065F46">${a(ot(t.majorId))}匹配</span>` : ""}<br><span class="tiny">${a(e.zh)} · ${a(e.country || "")}</span></span>${o ? `<span class="pill info plain">点此解锁（剩 ${d.schoolQuota - d.unlockedSchoolIds.length} 所）</span>` : `<span class="pill plain">${a(upHint.short)} ${Qs()}</span>`}</button>`;
+        ? `<label class="diy-pick ${n === e.id ? "sel" : ""}"><input type="radio" name="schoolId" value="${a(e.id)}" ${n === e.id ? "checked" : ""}>${fqSchoolLogo(e, 32, "ok")}<span style="flex:1"><b>${a(e.en)}</b> <span class="small muted">${a(e.zh || "")}</span><br><span class="tiny muted2">${a(e.country || "")}${e.city_zh ? " · " + a(e.city_zh) : ""}</span></span><span class="pill ok">✓ 已解锁</span></label>`
+        : `<button type="button" class="diy-pick locked" data-act="${o ? "diy-unlock-school" : "diy-paywall"}" ${o ? `data-school="${a(e.id)}" data-from-new-app="1"` : `data-key="library_quota" data-tier="${a(upHint.tier)}" data-ref="${a(e.id)}"`}>${fqSchoolLogo(e, 32, "locked")}<span style="flex:1"><b>${a(e.en)}</b>${recSet.has(e.id) ? ` <span class="tag" style="background:#ECFDF5;color:#065F46">${a(ot(t.majorId))}匹配</span>` : ""}<br><span class="tiny">${a(e.zh)} · ${a(e.country || "")}</span></span>${o ? `<span class="pill info plain">点此解锁（剩 ${d.schoolQuota - d.unlockedSchoolIds.length} 所）</span>` : `<span class="pill plain">${a(upHint.short)} ${Qs()}</span>`}</button>`;
     return e ? `<div class="form-grid">${Le("name", "院校名称", e.name, "text", {
       required: !0
     })}${Le("program", "项目 / 专业名称", e.program)}${Le("level", "申请学位层次", e.level || t.level, "select", {
@@ -8302,7 +8927,7 @@
             s.grants.unlocked_school_ids = t.unlockedSchoolIds || f([...(s.grants.unlocked_school_ids || []), i]);
             delete s.entitlements;
             const a = (ea.reqdb?.schools || []).find(t => t.id === i);
-            a && (a.open = !0);
+            a && (t.school && Object.assign(a, t.school), a.open = !0);
             if (Array.isArray(t.records)) {
               ea.reqdb.records = (ea.reqdb.records || []).filter(t => t.school !== i).concat(t.records);
               st.reqdb = ea.reqdb;
@@ -8731,8 +9356,8 @@
         s = ua.openSchools(t),
         i = (e.length ? e.map(t => {
           const e = t.schoolId ? dt(t.schoolId) : null;
-          return { abbr: e?.abbr || (t.name || "SCH").slice(0, 4).toUpperCase(), name: t.name, country: e?.country || "目标院校", tag: Js[t.stage || 0] };
-        }) : s.slice(0, 15).map(t => ({ abbr: t.abbr || t.en.slice(0, 4), name: t.en, country: t.country || "", tag: "目标调研" }))).slice(0, 15);
+          return { school: e || t, abbr: e?.abbr || (t.name || "SCH").slice(0, 4).toUpperCase(), name: t.name, country: e?.country || "目标院校", tag: Js[t.stage || 0] };
+        }) : s.slice(0, 15).map(t => ({ school: t, abbr: t.abbr || t.en.slice(0, 4), name: t.en, country: t.country || "", tag: "目标调研" }))).slice(0, 15);
       Oe({
         title: "我的音乐留学目标选校卡",
         sub: "仅展示学校名称、国家地区与当前申请阶段，自动隐藏个人手机号与文书隐私，适合保存或分享至小红书 / 朋友圈打卡",
@@ -8745,7 +9370,7 @@
             <div class="tiny" style="opacity:.8;letter-spacing:.1em">FANTASME MUSIC APPLY · 音乐留学选校清单</div>
             <h3 style="margin:6px 0 2px;font-size:20px;color:#fff">${a(t.season || "2027 Fall")} · ${a(ot(t.majorId))} ${a(wa(t.level))}选校单</h3>
             <div class="tiny" style="opacity:.85;margin-bottom:12px">申请者：${a(t.name)} · 共规划 ${i.length} 所目标音乐院校</div>
-            <div class="stack tight">${i.map(t => `<div style="background:rgba(255,255,255,.13);border-radius:10px;padding:8px 11px;display:flex;align-items:center;gap:10px"><span style="background:#fff;color:#3B2A5E;font-weight:800;font-size:11px;border-radius:6px;padding:3px 7px;min-width:44px;text-align:center">${a(t.abbr)}</span><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${a(t.name)}</div><div style="font-size:11px;opacity:.78">${a(t.country)}</div></div><span style="font-size:11px;background:rgba(255,255,255,.18);padding:2px 8px;border-radius:99px">${a(t.tag)}</span></div>`).join("") || '<div class="small">先添加目标院校或解锁名校要求后再生成选校卡效果更佳</div>'}</div>
+            <div class="stack tight">${i.map(t => `<div style="background:rgba(255,255,255,.13);border-radius:10px;padding:8px 11px;display:flex;align-items:center;gap:10px">${fqSchoolLogo(t.school, 28)}<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${a(t.name)}</div><div style="font-size:11px;opacity:.78">${a(t.country)}</div></div><span style="font-size:11px;background:rgba(255,255,255,.18);padding:2px 8px;border-radius:99px">${a(t.tag)}</span></div>`).join("") || '<div class="small">先添加目标院校或解锁名校要求后再生成选校卡效果更佳</div>'}</div>
             <div class="tiny" style="opacity:.75;margin-top:14px;text-align:center">枫琴申请工作站 · 英美音乐名校申请规划</div>
           </div>
         </div>`
@@ -8883,10 +9508,12 @@
     Oe({
       title: s ? "编辑申请通道与截止日期" : "添加申请通道 / 提交平台",
       sub: "例如：主申请走 UCAS Conservatoires，预审录像单独走 Acceptd（各自独立倒计时与核对标记）",
-      body: `<div class="form-grid">${Le("label", "通道定位", s?.label || (diyPartsOf(t, e).length ? "作品集 / 预审平台" : "主申请"), "select", { options: D.map(t => [t, t]) })}${Le("platform", "平台类型", n, "select", { options: Object.entries(C).map(([t, e]) => [t, e.label]) })}${Le("platformName", "自定义通道名称（选填）", s?.platformName || "", "text", { placeholder: "如 Acceptd / DecisionDesk / 学校作品集系统" })}${Le("status", "当前提交状态", s?.status || "not_started", "select", { options: Object.entries(_).map(([t, e]) => [t, e[0]]) })}${Le("date", "截止日期（待公布可留空）", s?.deadline?.date || "", "date")}${Le("submittedAt", "实际提交日期（选填）", d?.submittedAt || "", "date")}${Le("ref", "网申回执编号 / Reference（选填）", d?.ref || "")}${Le("note", "截止备注", s?.deadline?.note || "", "text")}${Le("verified", "我已在学校当年官网核对过该截止日期", !!s?.deadline?.verified, "check", { full: !0 })}</div>`,
+      body: `<div class="form-grid">${Le("label", "通道定位", s?.label || (diyPartsOf(t, e).length ? "作品集 / 预审平台" : "主申请"), "select", { options: D.map(t => [t, t]) })}${Le("platform", "平台类型", n, "select", { options: Object.entries(C).map(([t, e]) => [t, e.label]) })}${Le("platformName", "自定义通道名称（选填）", s?.platformName || "", "text", { placeholder: "如 Acceptd / DecisionDesk / 学校作品集系统" })}${Le("status", "当前提交状态", s?.status || "not_started", "select", { options: Object.entries(_).map(([t, e]) => [t, e[0]]) })}${Le("date", "截止日期（待公布可留空）", s?.deadline?.date || "", "date")}${Le("submittedAt", "实际提交日期（选填）", d?.submittedAt || "", "date")}${Le("ref", "网申回执编号 / Reference（选填）", d?.ref || "")}${Le("note", "截止备注", s?.deadline?.note || "", "text")}${Le("portalUrl", "自定义平台入口网址（选填，留空则自动匹配院校库或通用平台）", d?.portalUrl || "", "url", { full: !0, placeholder: "https://..." })}${Le("verified", "我已在学校当年官网核对过该截止日期", !!s?.deadline?.verified, "check", { full: !0 })}</div>`,
       footExtra: s && !s.legacy ? `<button type="button" class="btn danger" data-act="diy-part-del" data-id="${a(e.id)}" data-part="${a(s.id)}">移除此通道</button>` : "",
       onSubmit: a => {
         diyAssertWritable(t);
+        const rawUrl = String(a.portalUrl || "").trim();
+        if (rawUrl && !fqValidHttpUrl(rawUrl)) throw new Error("平台入口网址须为合法的 http:// 或 https:// 链接且不超过 500 字");
         const d_shared = !!C[a.platform]?.shared;
         let n = s?.sub || (d_shared ? ea.of("submissions", t.id).find(t => t.platform === a.platform) : null);
         n = ea.put("submissions", Object.assign(n || { acct: t.id }, {
@@ -8894,7 +9521,8 @@
           name: a.platformName || C[a.platform]?.label || "申请通道",
           status: a.status,
           submittedAt: a.submittedAt || "",
-          ref: a.ref || ""
+          ref: a.ref || "",
+          portalUrl: rawUrl ? fqValidHttpUrl(rawUrl) : ""
         }));
         const o = {
           id: s && !s.legacy ? s.id : i("prt"),
@@ -9430,13 +10058,13 @@
             t.grants.unlocked_school_ids = e.unlockedSchoolIds || f([...(t.grants.unlocked_school_ids || []), d_sch.id]);
             delete t.entitlements;
             const s = (ea.reqdb?.schools || []).find(t => t.id === d_sch.id);
-            s && (s.open = !0);
+            s && (e.school && Object.assign(s, e.school), s.open = !0);
             if (Array.isArray(e.records)) {
               ea.reqdb.records = (ea.reqdb.records || []).filter(t => t.school !== d_sch.id).concat(e.records);
               st.reqdb = ea.reqdb;
               diyLoadedSchools.add(d_sch.id);
             }
-            window.FQAI?.refresh?.(), Ae(`✓ 已成功解锁 ${d_sch.en} 官方招生要求`, { ok: !0 }), proceedWithSchool(d_sch);
+            window.FQAI?.refresh?.(), Ae(`✓ 已成功解锁 ${d_sch.en} 官方招生要求`, { ok: !0 }), proceedWithSchool(s || d_sch);
           }).catch(t => {
             unlockFormBtn(), Ae(t.message, { error: !0 });
           });

@@ -117,3 +117,67 @@ body:has(.diy-task-table) .grid>*,.diy-ob-box .grid>*,.diy-paywall>*{min-width:0
  /* DIY already has a topbar/step-specific AI entry; avoid a duplicate floating button over cards. */
  body:has(.diy-workbench) .fqai-fab,body:has(.diy-ob-shell) .fqai-fab{display:none}
 }
+/* === School Logo & Application Portal Launcher === */
+.fq-sch-logo{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;background:#fff;border:1px solid var(--line,#E6E1EC);border-radius:10px;padding:4px;overflow:hidden;box-shadow:0 1px 2px rgba(46,31,71,.06);vertical-align:middle;user-select:none}
+.fq-sch-logo-24{width:24px;height:24px;border-radius:6px;padding:2px}
+.fq-sch-logo-28{width:28px;height:28px;border-radius:7px;padding:2px}
+.fq-sch-logo-32{width:32px;height:32px;border-radius:8px;padding:3px}
+.fq-sch-logo-36{width:36px;height:36px;border-radius:9px;padding:3px}
+.fq-sch-logo-40{width:40px;height:40px;border-radius:10px;padding:4px}
+.fq-sch-logo-44{width:44px;height:44px;border-radius:11px;padding:4px}
+.fq-sch-logo-52{width:52px;height:52px;border-radius:13px;padding:5px}
+.fq-sch-logo-img{width:100%;height:100%;object-fit:contain;display:block}
+.fq-sch-logo-fb{width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#3B2A5E,#6B4696);color:#fff;font-weight:800;font-size:11px;letter-spacing:.02em;border-radius:6px;text-align:center;line-height:1.1;padding:0 2px;overflow:hidden}
+.fq-sch-logo-fb.long{font-size:9px;letter-spacing:0}
+.fq-sch-logo-24 .fq-sch-logo-fb,.fq-sch-logo-28 .fq-sch-logo-fb{font-size:9px;border-radius:4px}
+.fq-sch-logo-52 .fq-sch-logo-fb{font-size:13px;border-radius:8px}
+.fq-sch-logo-52 .fq-sch-logo-fb.long{font-size:10px}
+.fq-sch-logo.ok .fq-sch-logo-fb{background:linear-gradient(135deg,#047857,#059669)}
+.fq-sch-logo.locked{opacity:.88}
+.fq-sch-cell{display:flex;align-items:center;gap:10px;min-width:0}
+.fq-sch-cell>div{min-width:0}
+.fq-portal-strip{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:8px}
+.fq-portal-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:8px;font-size:12px;font-weight:600;line-height:1.3;text-decoration:none;border:1px solid var(--line,#DFD8EA);background:#fff;color:var(--accent,#3B2A5E);cursor:pointer;transition:background .15s,border-color .15s,transform .12s}
+.fq-portal-btn:hover{background:#F7F3FC;border-color:#B79FD6;transform:translateY(-1px)}
+.fq-portal-btn.primary{background:linear-gradient(135deg,#3B2A5E,#5B3A8A);color:#fff;border-color:#3B2A5E}
+.fq-portal-btn.primary:hover{background:linear-gradient(135deg,#2E1F47,#4B2E75);color:#fff;border-color:#2E1F47}
+.fq-portal-btn.media{background:#F5F0FF;color:#5B21B6;border-color:#C4B5FD}
+.fq-portal-btn.media:hover{background:#EDE9FE;border-color:#A78BFA}
+.fq-portal-btn.status{background:#ECFDF5;color:#065F46;border-color:#A7F3D0}
+.fq-portal-btn.status:hover{background:#D1FAE5;border-color:#6EE7B7}
+.fq-portal-btn.is-disabled{opacity:.55;cursor:not-allowed;pointer-events:none}
+.fq-portal-btn .ui-icon{width:13px;height:13px;flex:0 0 auto}
+.fq-code-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:999px;font-size:11.5px;font-weight:600;background:#F8F5FC;border:1px dashed #B9A5D4;color:#4B356B;cursor:pointer;transition:background .15s,border-color .15s}
+.fq-code-chip:hover{background:#EDE5F8;border-color:#7C58B3}
+.fq-code-chip b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#2E1F47}
+.fq-code-chip .ui-icon{width:12px;height:12px;opacity:.75}
+.fq-portal-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:8px}
+.fq-portal-card{display:flex;flex-direction:column;gap:6px;padding:11px 13px;border-radius:11px;border:1px solid var(--line,#E6E1EC);background:#FCFBFE}
+.fq-portal-card.primary{border-color:#CBB8E6;background:#FBF9FF}
+.fq-portal-card.media{border-color:#DDD6FE;background:#FAF8FF}
+.fq-portal-card-head{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.fq-portal-role{font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:#F1ECF8;color:#4B356B}
+.fq-portal-role.primary{background:#3B2A5E;color:#fff}
+.fq-portal-role.media{background:#EDE9FE;color:#5B21B6}
+.fq-portal-role.status{background:#ECFDF5;color:#065F46}
+.fq-portal-card-title{font-weight:700;font-size:13.5px;color:var(--fg,#1F1B24)}
+.fq-portal-card-meta{font-size:12px;color:var(--muted,#6B6375);line-height:1.5}
+.fq-portal-card-foot{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:4px}
+.fq-global-plats{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:11px 14px;border-radius:12px;border:1px solid var(--line,#E6E1EC);background:linear-gradient(180deg,#FFFFFF,#FAF8FD);margin-bottom:14px}
+.fq-global-plats-hd{font-size:12px;font-weight:700;color:var(--accent,#3B2A5E);display:inline-flex;align-items:center;gap:5px;margin-right:4px;white-space:nowrap}
+.fq-global-plat-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;text-decoration:none;background:#fff;border:1px solid #DCD4E8;color:#3B2A5E;transition:all .15s}
+.fq-global-plat-chip:hover{background:#3B2A5E;color:#fff;border-color:#3B2A5E}
+.fq-global-plat-chip .ui-icon{width:12px;height:12px;opacity:.75}
+.fq-media-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:11px 14px;border-radius:10px;background:#F5F0FF;border:1px solid #DDD6FE;margin:12px 16px 0}
+.fq-portal-edit-row{border:1px solid var(--line,#E6E1EC);border-radius:10px;padding:10px 12px;background:#FCFBFE;display:grid;gap:8px}
+.fq-portal-edit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fq-logo-editor-box{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px;border:1px solid var(--line,#E6E1EC);border-radius:12px;background:#FAF8FD}
+.fq-reqdb-kpi{display:flex;flex-wrap:wrap;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line,#E6E1EC);background:#FAF8FD;font-size:12px;align-items:center}
+@media(max-width:680px){
+ .fq-portal-cards{grid-template-columns:minmax(0,1fr)}
+ .fq-portal-edit-grid{grid-template-columns:minmax(0,1fr)}
+ .fq-portal-btn{font-size:11.5px;padding:5px 9px}
+ .fq-global-plats{padding:10px 12px;gap:6px}
+ .fq-media-bar{margin:10px 12px 0}
+}
+
