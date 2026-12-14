@@ -837,7 +837,10 @@
     if (!s) return !0;
     if (/英国|UK/i.test(s) && /英国|UK|Britain|England|Scotland/i.test(a)) return !0;
     if (/美国|US/i.test(s) && /美国|US|America/i.test(a)) return !0;
-    if (/欧洲|德国|奥地利|法国|意大利|瑞士/i.test(s) && /德国|奥地利|法国|意大利|瑞士|欧洲|荷兰|芬兰/i.test(a)) return !0;
+    if (/欧洲|\bEU\b/i.test(s) && /德国|奥地利|法国|意大利|瑞士|欧洲|荷兰|芬兰|Netherlands|Finland|^NL$|^FI$|^DE$|^AT$|^CH$|^FR$/i.test(a)) return !0;
+    if (/德国|奥地利|法国|意大利|瑞士/i.test(s) && /德国|奥地利|法国|意大利|瑞士|欧洲|^DE$|^AT$|^CH$|^FR$/i.test(a)) return !0;
+    if (/荷兰|\bNL\b|Netherlands/i.test(s) && /荷兰|Netherlands|^NL$/i.test(a)) return !0;
+    if (/芬兰|\bFI\b|Finland/i.test(s) && /芬兰|Finland|^FI$/i.test(a)) return !0;
     if (/加拿大|\bCA\b/i.test(s) && /加拿大|Canada|^CA$/i.test(a)) return !0;
     if (/澳洲|澳大利亚|\bAU\b/i.test(s) && /澳|Australia|^AU$/i.test(a)) return !0;
     if (/新加坡|\bSG\b/i.test(s) && /新加坡|Singapore|^SG$/i.test(a)) return !0;
@@ -861,10 +864,18 @@
     edinburgh: "爱丁堡 里德 reid 苏格兰",
     kcl: "国王学院 伦敦国王学院 king's 伦敦",
     manchester: "曼大 曼彻斯特 novars 曼城",
+    unimelb: "墨尔本大学 墨大 墨尔本音乐学院 mcm 澳洲 澳大利亚",
+    usyd: "悉尼大学 悉大 悉尼音乐学院 scm 澳洲 澳大利亚",
     mcgill: "麦吉尔 舒立克 schulich 蒙特利尔 加拿大",
     utoronto: "多伦多大学 多大 uoft u of t 加拿大",
+    ubc: "不列颠哥伦比亚 英属哥伦比亚 温哥华 加拿大",
+    ggs: "格伦古尔德 古尔德 加拿大皇家音乐学院 rcm 多伦多 加拿大",
     yst: "杨秀桃 新加坡国立 nus 新加坡",
     hkapa: "香港演艺学院 演艺学院 港演艺 香港",
+    cuhk: "香港中文大学 港中大 沙田 香港",
+    cva: "阿姆斯特丹音乐学院 ahk 荷兰 欧洲",
+    koncon: "海牙皇家音乐学院 海牙 荷兰 欧洲",
+    sibelius: "西贝柳斯 赫尔辛基艺术大学 uniarts 芬兰 欧洲",
     berklee: "伯克利 波士顿 bcm",
     berkleevalencia: "伯克利 瓦伦西亚 西班牙",
     juilliard: "茱莉亚 朱莉亚 朱丽亚 纽约",
@@ -892,7 +903,9 @@
     msu: "密歇根州立 密州大 东兰辛",
     fsu: "佛罗里达州立 佛州立 塔拉哈西",
     vanderbilt: "范德堡 布莱尔 blair 纳什维尔",
-    uiuc: "伊利诺伊 香槟 illinois"
+    uiuc: "伊利诺伊 香槟 illinois",
+    stonybrook: "石溪 纽约州立 suny sbu 纽约",
+    cuboulder: "科罗拉多 博尔德 cu boulder 科州"
   };
   function diyMatchSchoolQ(t, e) {
     const s = String(e || "").trim().toLowerCase();
