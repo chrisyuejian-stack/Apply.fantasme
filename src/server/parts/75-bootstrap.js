@@ -29,13 +29,7 @@ async function Jn(t, e) {
     let a = new Set(o.applications.map(d => d.schoolId));
     s = {
       taxonomy: s.taxonomy,
-      schools: s.schools.filter(d => a.has(d.id)).map(d => ({
-        id: d.id,
-        abbr: d.abbr,
-        zh: d.zh,
-        en: d.en,
-        city_zh: d.city_zh,web:d.web,system:d.system,logo:d.logo,logoBg:d.logoBg,portals:d.portals
-      }))
+      schools: s.schools.filter(d => a.has(d.id)).map(fqReqdbStudentSchool)
     };
   }
   return D({

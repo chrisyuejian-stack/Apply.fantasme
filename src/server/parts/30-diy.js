@@ -286,7 +286,7 @@ async function Vt(t, e, i, n, o) {
   }
   if (f === "/bootstrap" && n === "GET") {
     const l=(u?.schools||[]).map(school=>{
-      if(qt(c,y,school.id)) {const result={...school,open:true};delete result.recordCount;return result;}
+      if(qt(c,y,school.id)) {const result={...fqReqdbStudentSchool(school),open:true};delete result.recordCount;return result;}
       return {id:school.id,abbr:school.abbr,en:school.en,zh:school.zh,country:school.country,city_zh:school.city_zh,system:school.system,majors:school.majors,levels:school.levels,order:school.order,offers:school.offers,related:school.related,notOffered:school.notOffered,recordCount:school.recordCount,logo:school.logo||'',logoBg:school.logoBg||'',portalCount:(school.portals||[]).length,portalPlatforms:[...new Set((school.portals||[]).map(portal=>portal.platform))],open:false};
     });
     const v=[];
@@ -468,7 +468,7 @@ async function fqDiyRate(env,key,limit,windowMs=3600000) {
 }
 async function fqDiyWatermark(env,o,id,acct){
   const records=await o.reqdbSchool(env,id),hash=await fqDiyHash(acct.id+':'+id),bits=parseInt(hash.slice(0,4),16).toString(2).padStart(16,'0'),mark=[...bits].map(bit=>bit==='0'?'\u200b':'\u200c').join('');
-  return records.map(record=>{const text=String(record.zh||''),at=text.indexOf('\n');return {...record,zh:at<0?text+mark:text.slice(0,at)+mark+text.slice(at)};});
+  return records.map(record=>{record=fqSanitizeStudentRecord(record);const text=String(record.zh||''),at=text.indexOf('\n');return {...record,zh:at<0?text+mark:text.slice(0,at)+mark+text.slice(at)};});
 }
 async function fqDiyRenew(row,cfg,plan,days,orderId,mode='extend',allowAdminOverride=false,reissueVoucher=false) {
   const old=tt(row.grants,{}),ent=fqDiyEntitlements(cfg,{grants:old}),now=Date.now(),nowIso=new Date(now).toISOString(),rank=fqDiyPlans.indexOf(plan);
@@ -505,6 +505,13 @@ async function fqDiyRenew(row,cfg,plan,days,orderId,mode='extend',allowAdminOver
 }
 async function fqDiyMemberRoute(request,env,path,method,acct,cfg,head,o) {
   const ent=acct.entitlements||fqDiyEntitlements(cfg,acct),ip=request.headers.get('CF-Connecting-IP')||'local';
+  if(path==='/reqdb/query'&&method==='GET'){
+    if(acct.mustChange)throw new I(403,'请先修改初始密码',{mustChange:true});
+    await fqDiyRate(env,'diyreq|'+acct.id,80);
+    const country=new URL(request.url).searchParams.get('country')||'',schools=(head?.schools||[]).filter(s=>(!country||s.country===country)&&qt(cfg,acct,s.id)),blobs=await fqReqdbBlobs(env,schools.map(s=>s.id)),records=[],watermarks={};
+    for(const school of schools){watermarks[school.id]=fqDiyMask(acct.phone);records.push(...await fqDiyWatermark(env,{reqdbSchool:async()=>fqReqdbBlobRecords(blobs,school.id).filter(r=>r.school===school.id)},school.id,acct));}
+    return o.json({ok:true,records,watermarks});
+  }
   if(path==='/export'&&method==='GET'){
     await fqDiyRate(env,'diyexport|'+acct.id,10);
     const data=await fqDiyData(env,acct.id),event=fqDiyAudit(env,'diy:'+acct.id,'export',acct.id);
@@ -538,11 +545,11 @@ async function fqDiyMemberRoute(request,env,path,method,acct,cfg,head,o) {
     for(let attempt=0;attempt<3;attempt++){
       const row=await fqDiyRaw(env,acct.id),fresh=fqDiyEntitlements(cfg,it(row));
       if(fresh.readOnly)throw new I(403,'会员已到期，当前只读',{expired:true});
-      if(fresh.unlockedSchoolIds.includes(id))return o.json({ok:true,unlockedSchoolIds:fresh.unlockedSchoolIds,school:{...head.schools.find(s=>s.id===id),open:true},records:await fqDiyWatermark(env,o,id,acct)});
+      if(fresh.unlockedSchoolIds.includes(id))return o.json({ok:true,unlockedSchoolIds:fresh.unlockedSchoolIds,school:{...fqReqdbStudentSchool(head.schools.find(s=>s.id===id)),open:true},records:await fqDiyWatermark(env,o,id,acct)});
       if(!fresh.allSchools&&fresh.unlockedSchoolIds.length>=fresh.schoolQuota)throw new I(403,fresh.planEffective==='free'?`免费体验版最多自选解锁 ${fresh.schoolQuota} 所院校要求，升级启航版（${Number(cfg.starterSchoolQuota)||5} 所）、联申进阶版（${Number(cfg.proSchoolQuota)||8} 所）或尊享护航版（全库不限）即可继续解锁`:fresh.planEffective==='starter_599'?`当前启航版最多解锁 ${fresh.schoolQuota} 所院校要求，升级联申进阶版（${Number(cfg.proSchoolQuota)||8} 所）或尊享护航版（全库不限）即可继续解锁`:`当前套餐最多解锁 ${fresh.schoolQuota} 所院校要求，升级尊享护航版即可解锁整座院校库`);
       const ids=[...fresh.unlockedSchoolIds,id];
       try{await fqDiyTxn(env,row,{grants:{unlocked_school_ids:ids}},'diy:'+acct.id,'school-unlock',{schoolId:id});}catch(error){if(error.status===409&&attempt<2)continue;throw error;}
-      return o.json({ok:true,unlockedSchoolIds:ids,school:{...head.schools.find(s=>s.id===id),open:true},records:await fqDiyWatermark(env,o,id,acct)});
+      return o.json({ok:true,unlockedSchoolIds:ids,school:{...fqReqdbStudentSchool(head.schools.find(s=>s.id===id)),open:true},records:await fqDiyWatermark(env,o,id,acct)});
     }
   }
   if(path==='/voucher/book'&&method==='POST'){

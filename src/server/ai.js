@@ -255,7 +255,7 @@ function fqaiIndex(head, records, fp) {
   const deadlines = [];
   for (const s of schools) for (const d of s.deadlines || []) deadlines.push(Object.assign({ school: s.id }, d));
   const name = (list, id) => (list || []).find(x => x.id === id)?.zh || id;
-  const groupNames = { '@classical': '古典通用', '@pop': '现代/流行通用', '@strings': '弦乐通用' };
+  const groupNames = { '@classical': '古典通用', '@pop': '现代/流行通用', '@strings': '弦乐通用', jazz: '爵士', other: '作曲与跨学科', '@jazz': '爵士通用', '@other': '作曲与跨学科通用' };
   const matchMajors = (list, mj) => {
     if (!mj) return true;
     const arr = Array.isArray(list) ? list : [];
@@ -3438,15 +3438,15 @@ function fqaiDiyData(db, user, acct) {
 }
 async function fqaiDiyLoadIdx(db, ent) {
   const full = await fqaiLoad(db);
-  if (ent?.allSchools && !ent?.readOnly) return full;
+  const all=ent?.allSchools&&!ent?.readOnly;
   const openSet = new Set(ent?.unlockedSchoolIds || []);
-  const scopedSchools = (full.head.schools || []).map(s => openSet.has(s.id) ? s : {
+  const scopedSchools = (full.head.schools || []).map(s => all||openSet.has(s.id) ? fqReqdbStudentSchool(s) : {
     id: s.id, abbr: s.abbr, en: s.en, zh: s.zh, country: s.country,
     city_en: s.city_en, city_zh: s.city_zh, order: s.order, locked: true, deadlines: []
   });
-  const scopedRecords = (full.records || []).filter(r => openSet.has(r.school));
-  const scopedHead = Object.assign({}, full.head, { schools: scopedSchools });
-  return fqaiIndex(scopedHead, scopedRecords, (full.fp || 'v') + ':diy:' + [...openSet].sort().join(','));
+  const scopedRecords = (full.records || []).filter(r => all||openSet.has(r.school)).map(r=>{const safe=fqSanitizeStudentRecord(r);delete safe._search;return safe;});
+  const scopedHead = {...fqReqdbStudentHead(full.head,[]),schools:scopedSchools};
+  return fqaiIndex(scopedHead, scopedRecords, (full.fp || 'v') + ':diy:' + (all?'all:':'scoped:') + [...openSet].sort().join(','));
 }
 async function fqaiDiyUser(req, db) {
   const sess = typeof Ne === 'function' ? await Ne({ DB: db }, req) : null;

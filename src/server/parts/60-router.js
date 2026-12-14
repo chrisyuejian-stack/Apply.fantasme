@@ -3,6 +3,8 @@ async function Wn(t, e, i) {
     o = await Ce(e, t),
     r = a => e.ASSETS.fetch(new Request(new URL(a, i.origin), t)),
     s = o ? null : await Ne(e, t);
+  let decodedPath;try{decodedPath=decodeURIComponent(n);}catch{throw new I(400,'路径无效');}
+  if(decodedPath.startsWith('/app/vendor/')&&(!o||!ve(o.user)))throw new I(403,'只有内部员工可以访问导出组件');
   if (n === '/embed-login') {
     let origins;
     try { origins = [new URL(e.SITE_URL).origin]; } catch {
@@ -102,6 +104,8 @@ async function Yn(t, e, i) {
   if (s.mustChange) throw new I(403, "\u8BF7\u5148\u4FEE\u6539\u521D\u59CB\u5BC6\u7801", {
     mustChange: !0
   });
+  if(n==='/reqdb/query'&&o==='GET')return fqReqdbQuery(e,s,i.searchParams.get('country')||'');
+  if((n==='/reqdb/schools'&&o==='POST')||(n==='/reqdb/taxonomy'&&o==='PUT')||(n==='/reqdb/import'&&o==='POST')||(/^\/reqdb\/school\/[A-Za-z0-9_-]{1,64}(?:\/records(?:\/[A-Za-z0-9_-]{2,80})?)?$/.test(n)&&((n.includes('/records')&&['POST','PUT','DELETE'].includes(o))||o==='DELETE')))return fqReqdbWrite(t,e,s,n);
   const schoolAsset=n.match(/^\/reqdb\/school\/([A-Za-z0-9_-]{1,64})(\/logo)?$/);
   if(schoolAsset&&((schoolAsset[2]&&['POST','DELETE'].includes(o))||(!schoolAsset[2]&&o==='PATCH')))return fqReqdbSchoolWrite(t,e,s,schoolAsset[1],!!schoolAsset[2]);
   const boardAction=n.match(/^\/board\/tasks\/([A-Za-z0-9_-]{2,80})\/(claim|release|block|done|reassign|delete)$/);
@@ -115,19 +119,16 @@ async function Yn(t, e, i) {
   if (n === "/bootstrap" && o === "GET") return Jn(e, s);
   let a;
   if ((a = n.match(/^\/reqdb\/school\/([A-Za-z0-9_-]+)$/)) && o === "GET") {
-    if (!ve(s)) throw new I(403, "\u6CA1\u6709\u6743\u9650");
+    if(!ve(s)&&!(await fqReqdbStudentIds(e,s)).has(a[1]))throw new I(403,'尚未申请该院校');
     let d = await e.DB.prepare("SELECT value FROM meta WHERE key = ?").bind("reqdb:school:" + a[1]).first();
     return D({
-      records: d ? JSON.parse(d.value) : []
+      records: (d ? JSON.parse(d.value) : []).map(record=>ve(s)?record:fqSanitizeStudentRecord(record))
     });
   }
   if (n === "/reqdb") {
     if (s.role !== "supervisor") throw new I(403, "\u53EA\u6709\u7533\u8BF7\u4E3B\u7BA1\u53EF\u4EE5\u5BFC\u5165\u5BFC\u51FA\u9662\u6821\u5E93");
     if (o === "GET") return await N(e, s.id, "reqdb-export"), D((await Xt(e)) || {});
-    if (o === "PUT") return await at(e, await X(t)), await N(e, s.id, "reqdb-import"), D({
-      ok: !0,
-      head: await xe(e)
-    });
+    if(o==='PUT')return fqReqdbWrite(t,e,s,'/reqdb/import',true);
   }
   if ((a = n.match(/^\/students\/([A-Za-z0-9_-]+)$/)) && o === "DELETE") return Vn(e, s, a[1]);
   if (a = n.match(/^\/t\/([A-Za-z]+)\/([A-Za-z0-9_-]+)$/)) return $n(t, e, s, a[1], a[2], o);
