@@ -647,12 +647,26 @@
       <button type="button" class="fqreq-btn sm" data-fqreq="open-data">${FQREQ_ICON.db}<span>数据管理</span></button>`;
   }
 
+  let fqReqTopObserver = null, fqReqObservedBar = null, fqReqResizeBound = false;
   function fqReqSyncTopOffset() {
     if (typeof document === "undefined") return;
     const root = document.getElementById("fqreqRoot");
     const bar = document.querySelector(".topbar");
     if (root && bar && bar.offsetHeight) {
       root.style.setProperty("--fq-shell-top", bar.offsetHeight + "px");
+    }
+    if (bar && typeof ResizeObserver === "function" && fqReqObservedBar !== bar) {
+      if (fqReqTopObserver) fqReqTopObserver.disconnect();
+      fqReqObservedBar = bar;
+      fqReqTopObserver = new ResizeObserver(() => {
+        const r = document.getElementById("fqreqRoot");
+        if (r && bar.offsetHeight) r.style.setProperty("--fq-shell-top", bar.offsetHeight + "px");
+      });
+      fqReqTopObserver.observe(bar);
+    }
+    if (!fqReqResizeBound && typeof window !== "undefined") {
+      fqReqResizeBound = true;
+      window.addEventListener("resize", fqReqSyncTopOffset);
     }
   }
 
@@ -909,7 +923,7 @@
         const upHint = typeof diyNextQuotaHint === "function" ? diyNextQuotaHint(ent) : { tier: "starter_599", btn: "升级解锁" };
         h += `<div class="fqreq-mx-s"><div class="fqreq-mx-s-in">${fqSchoolLogo(x.s, 28, "locked")}<div><b>${a(x.s.abbr)}</b><span class="zh-sub">${a(x.s.zh)}</span><div><span class="fqreq-st ${x.st}">${FQREQ_ST_LABEL[x.st] || x.st}</span> <span class="fqreq-st locked">未解锁</span></div></div></div></div>`;
         h += `<div class="fqreq-mx-c fqreq-mx-locked" style="grid-column: span ${cats.length}">
-          <div class="row between" style="gap:10px;flex-wrap:wrap;align-items:center">
+          <div class="fqreq-mx-lock-bar">
             <span class="small muted">未解锁该校官方要求（已隐藏具体条款以保护授权内容）</span>
             ${canUnlock ? `<button type="button" class="fqreq-btn sm pri" data-act="diy-unlock-school" data-school="${a(x.s.id)}">解锁本校（剩 ${ent.schoolQuota - used} 所）</button>` : `<button type="button" class="fqreq-btn sm pri" data-act="diy-paywall" data-key="library_quota" data-tier="${a(upHint.tier)}" data-ref="${a(x.s.id)}">${a(upHint.btn)}</button>`}
           </div>
@@ -1103,6 +1117,9 @@
     const keepSearchFocus = active && active.id === "fqreqSearchInput";
     const selStart = keepSearchFocus ? active.selectionStart : null;
     const selEnd = keepSearchFocus ? active.selectionEnd : null;
+    const focusKey = !keepSearchFocus && active && root.contains(active) && active.dataset?.fqreq
+      ? { act: active.dataset.fqreq, val: active.dataset.val || "", id: active.dataset.id || "" }
+      : null;
     const prevRailScroll = root.querySelector(".fqreq-rail")?.scrollTop || 0;
     const mode = fqReqState.mode, account = fqReqState.account, perms = fqReqPerms(mode);
     if (!perms.canEdit) fqReqState.edit = false;
@@ -1125,6 +1142,15 @@
       if (inp) {
         inp.focus();
         if (selStart != null) try { inp.setSelectionRange(selStart, selEnd); } catch (err) {}
+      }
+    } else if (focusKey) {
+      const esc = s => (typeof CSS !== "undefined" && CSS.escape ? CSS.escape(s) : String(s).replace(/"/g, '\\"'));
+      let sel = `[data-fqreq="${esc(focusKey.act)}"]`;
+      if (focusKey.val) sel += `[data-val="${esc(focusKey.val)}"]`;
+      if (focusKey.id) sel += `[data-id="${esc(focusKey.id)}"]`;
+      const targetBtn = root.querySelector(sel);
+      if (targetBtn && typeof targetBtn.focus === "function") {
+        try { targetBtn.focus({ preventScroll: true }); } catch (err) { targetBtn.focus(); }
       }
     }
     if (fqReqState.pendingScrollSchoolId) {

@@ -1951,7 +1951,7 @@
           ["recommenders", "users", "推荐信进度", ent.hasRecommenders ? ea.of("recommenders", t.id).length : "🔒"],
           ["docs", "file", "文书写作", ea.of("docs", t.id).length],
           ["files", "folder", "云盘材料"],
-          ["library", "search", "名校要求库", ent.allSchools ? "全库" : `${s}/${ent.schoolQuota}`],
+          ["library", "search", "院校要求库", ent.allSchools ? "全库" : `${s}/${ent.schoolQuota}`],
           ["ai", "message", "AI 留学助手"],
           ["report", "report", "进度汇报单"],
           ["membership", "award", "会员与兑换码", ent.hasVoucher && "available" === ent.voucherState?.status ? "券" : ""],
