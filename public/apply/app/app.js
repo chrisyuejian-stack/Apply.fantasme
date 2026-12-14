@@ -7026,7 +7026,10 @@
     if (/英国|UK/i.test(s) && /英国|UK|Britain|England|Scotland/i.test(a)) return !0;
     if (/美国|US/i.test(s) && /美国|US|America/i.test(a)) return !0;
     if (/欧洲|德国|奥地利|法国|意大利|瑞士/i.test(s) && /德国|奥地利|法国|意大利|瑞士|欧洲|荷兰|芬兰/i.test(a)) return !0;
-    if (/澳洲|澳大利亚|加拿大/i.test(s) && /澳|加拿大|Canada|Australia/i.test(a)) return !0;
+    if (/加拿大|\bCA\b/i.test(s) && /加拿大|Canada|^CA$/i.test(a)) return !0;
+    if (/澳洲|澳大利亚|\bAU\b/i.test(s) && /澳|Australia|^AU$/i.test(a)) return !0;
+    if (/新加坡|\bSG\b/i.test(s) && /新加坡|Singapore|^SG$/i.test(a)) return !0;
+    if (/香港|\bHK\b/i.test(s) && /香港|Hong Kong|^HK$/i.test(a)) return !0;
     return a && s.includes(a);
   }
   const DIY_SCHOOL_ALIASES = {
@@ -7040,6 +7043,16 @@
     trinity: "三一拉班 tl 伦敦",
     leeds: "利兹 lcm",
     uclioe: "ucl ioe 伦敦大学学院 教育学院 伦敦",
+    mountview: "蒙特维尤 音乐剧 伦敦 uea",
+    rcssd: "皇家中央演讲戏剧学院 central cssd 音乐剧 伦敦",
+    goldsmiths: "金史密斯 伦敦大学 伦敦",
+    edinburgh: "爱丁堡 里德 reid 苏格兰",
+    kcl: "国王学院 伦敦国王学院 king's 伦敦",
+    manchester: "曼大 曼彻斯特 novars 曼城",
+    mcgill: "麦吉尔 舒立克 schulich 蒙特利尔 加拿大",
+    utoronto: "多伦多大学 多大 uoft u of t 加拿大",
+    yst: "杨秀桃 新加坡国立 nus 新加坡",
+    hkapa: "香港演艺学院 演艺学院 港演艺 香港",
     berklee: "伯克利 波士顿 bcm",
     berkleevalencia: "伯克利 瓦伦西亚 西班牙",
     juilliard: "茱莉亚 朱莉亚 朱丽亚 纽约",
