@@ -306,6 +306,7 @@
       Oa(t.dataset.feature || "library", t.dataset.ref || "");
     },
     "diy-logout"() {
+      if (typeof fqReqInvalidateCache === "function") fqReqInvalidateCache();
       t ? sa.finally(() => ge.call("POST", "/diy/logout").finally(() => {
         location.href = "/login";
       })) : (va.logout(), location.hash = "#/home", Vs());
@@ -334,12 +335,14 @@
               st.reqdb = ea.reqdb;
               diyLoadedSchools.add(i);
             }
+            if (typeof fqReqInvalidateCache === "function") fqReqInvalidateCache();
             Ce(), Ae(`✓ 已永久解锁 ${d.en} 官方要求`, { ok: !0 }), fromNewApp ? ms["diy-app-new"]({ dataset: { school: i } }) : e.dataset.app ? Rs(`#/app/${e.dataset.app}/requirements`) : Vs(), window.FQAI?.refresh?.();
           }).catch(t => Ae(t.message, { error: !0 }));
         } else {
           s.grants ||= { schools: [], templates: [], report: !1, all: !1 };
           s.grants.unlocked_school_ids = f([...(s.grants.unlocked_school_ids || []), i]);
           delete s.entitlements;
+          if (typeof fqReqInvalidateCache === "function") fqReqInvalidateCache();
           ea.save(), Ce(), Ae(`✓ 已永久解锁 ${d.en} 官方要求`, { ok: !0 }), fromNewApp ? ms["diy-app-new"]({ dataset: { school: i } }) : e.dataset.app ? Rs(`#/app/${e.dataset.app}/requirements`) : Vs();
         }
       }, { yes: "✓ 确认解锁" });
@@ -1465,6 +1468,7 @@
               st.reqdb = ea.reqdb;
               diyLoadedSchools.add(d_sch.id);
             }
+            if (typeof fqReqInvalidateCache === "function") fqReqInvalidateCache();
             window.FQAI?.refresh?.(), Ae(`✓ 已成功解锁 ${d_sch.en} 官方招生要求`, { ok: !0 }), proceedWithSchool(s || d_sch);
           }).catch(t => {
             unlockFormBtn(), Ae(t.message, { error: !0 });
@@ -1472,6 +1476,7 @@
         } else {
           t.grants ||= { schools: [], templates: [], report: !1, all: !1 };
           t.grants.unlocked_school_ids = f([...(t.grants.unlocked_school_ids || []), d_sch.id]);
+          if (typeof fqReqInvalidateCache === "function") fqReqInvalidateCache();
           delete t.entitlements, ea.save(), Ae(`✓ 已成功解锁 ${d_sch.en} 官方招生要求`, { ok: !0 }), proceedWithSchool(d_sch);
         }
       } else proceedWithSchool(d_sch);

@@ -485,9 +485,16 @@
       setup: "系统初始化",
       "reqdb-export": "导出院校库",
       "reqdb-import": "导入院校库",
+      "reqdb-import-merge": "合并导入院校库",
       "reqdb-logo-upload": "上传院校 Logo",
       "reqdb-logo-delete": "删除院校 Logo",
-      "reqdb-school-update": "更新院校 Logo / Portal",
+      "reqdb-school-create": "新增院校",
+      "reqdb-school-update": "更新院校信息",
+      "reqdb-school-delete": "删除院校",
+      "reqdb-record-create": "新增院校要求",
+      "reqdb-record-update": "修改院校要求",
+      "reqdb-record-delete": "删除院校要求",
+      "reqdb-taxonomy-update": "更新国家/分类",
       "student-purge": "彻底删除学生",
       "file-upload": "上传文书文件",
       "file-download": "下载文书文件",
@@ -576,7 +583,7 @@
           disabled: i,
           max: 3
         });
-      return `<div class="app-card"><div class="row between"><div class="fq-sch-cell">${fqSchoolLogo(sch, 40)}<div><div class="card-title">${a(gt(t))} <span class="muted2" style="font-weight:500">${a(ft(t))}</span></div><div class="card-meta">${a(t.program || "")} · ${a(ot(t.majorId))}</div></div></div>${"pending" !== e ? Q(B, e) : ""}</div>\n      <div class="mt12">${_t(t)}</div>\n      <div class="row mt12" style="gap:14px">\n        <span class="small"><span class="muted2">现在：</span><b>${a(function (t) {
+      return `<div class="app-card"><div class="row between"><div class="fq-sch-cell">${fqSchoolLogo(sch, 40)}<div><div class="card-title">${a(gt(t))} <span class="muted2" style="font-weight:500">${a(ft(t))}</span></div><div class="card-meta">${a(t.program || "")} · ${a(ot(t.majorId))}</div></div></div><div class="row" style="gap:6px;flex-wrap:wrap">${t.schoolId && dt(t.schoolId) ? `<button type="button" class="btn sm" data-act="go" data-href="#/library/${a(t.schoolId)}" ${i ? "disabled" : ""}>${I("book")} 查看院校要求 →</button>` : ""}${"pending" !== e ? Q(B, e) : ""}</div></div>\n      <div class="mt12">${_t(t)}</div>\n      <div class="row mt12" style="gap:14px">\n        <span class="small"><span class="muted2">现在：</span><b>${a(function (t) {
         const e = Dt(t);
         return {
           planning: "老师正在核对院校要求",

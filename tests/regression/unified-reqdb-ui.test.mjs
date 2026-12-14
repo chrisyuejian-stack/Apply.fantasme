@@ -1,0 +1,428 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+
+const ROOT = path.resolve(import.meta.dirname, "..", "..");
+const read = rel => fs.readFileSync(path.join(ROOT, rel), "utf8");
+
+function createStudioSandbox({ role = "supervisor", studentId = "stu-1", appliedSchoolIds = ["rcm"], diyOpenIds = ["rcm"], diyQuota = 3, diyAll = false, isServer = false } = {}) {
+  const studioCode = read("src/client/app/parts/38-reqdb-studio.js");
+  const reqdbFixture = {
+    taxonomy: {
+      version: 3,
+      countries: [
+        { id: "UK", zh: "英国", en: "United Kingdom" },
+        { id: "US", zh: "美国", en: "United States" }
+      ],
+      levels: [
+        { id: "UG", zh: "本科", en: "Undergraduate" },
+        { id: "PG", zh: "研究生", en: "Postgraduate" }
+      ],
+      groups: [
+        { id: "classical", zh: "古典" },
+        { id: "pop", zh: "流行与现代" }
+      ],
+      majors: [
+        { id: "piano", zh: "钢琴", en: "Piano", group: "classical" },
+        { id: "popvocal", zh: "流行演唱", en: "Pop Voice", group: "pop" }
+      ],
+      cats: [
+        { id: "academic", zh: "学术", en: "Academic" },
+        { id: "english", zh: "语言", en: "English Language" },
+        { id: "audition", zh: "考试 / 面试", en: "Audition" }
+      ],
+      stages: [
+        { id: "all", zh: "各轮通用", en: "All rounds" },
+        { id: "pre", zh: "第一轮 · 预审", en: "Pre-screening" },
+        { id: "live", zh: "现场考试 / 面试", en: "Live audition" }
+      ],
+      platforms: []
+    },
+    schools: [
+      {
+        id: "rcm",
+        order: 1,
+        country: "UK",
+        abbr: "RCM",
+        zh: "皇家音乐学院",
+        en: "Royal College of Music",
+        city_zh: "伦敦",
+        city_en: "London",
+        web: "https://www.rcm.ac.uk",
+        system: "UCAS Conservatoires",
+        verified: "2026-10-01",
+        logo: "/school-logos/rcm.webp",
+        offers: { UG: ["piano"], PG: ["piano"] },
+        related: { UG: [], PG: [] },
+        notOffered: {},
+        deadlines: [{ k: ["app", "pre"], lv: "UG", mj: ["*"], d: "2026-10-01", p: "UCAS 主截止" }],
+        portals: [{ id: "p1", platform: "ucas_conservatoires", label: "UCAS", role: "primary", levels: ["UG", "PG"], url: "https://www.ucas.com/conservatoires", code: "R56" }],
+        portalCount: 1,
+        recordCount: 2
+      },
+      {
+        id: "ram",
+        order: 2,
+        country: "UK",
+        abbr: "RAM",
+        zh: "英国皇家音乐学院",
+        en: "Royal Academy of Music",
+        city_zh: "伦敦",
+        city_en: "London",
+        web: "https://www.ram.ac.uk",
+        system: "UCAS Conservatoires",
+        verified: "2026-10-01",
+        logo: "/school-logos/ram.webp",
+        offers: { UG: ["piano"], PG: ["piano"] },
+        related: { UG: [], PG: [] },
+        notOffered: {},
+        deadlines: [{ k: "app", lv: "UG", mj: ["*"], d: "2026-10-02", p: "RAM SECRET DEADLINE" }],
+        portals: [{ id: "p2", platform: "ucas_conservatoires", label: "RAM Secret Portal", role: "primary", levels: ["UG", "PG"], url: "https://secret.ram.ac.uk/apply", code: "RAM99" }],
+        portalCount: 1,
+        recordCount: 1
+      }
+    ],
+    records: [
+      {
+        id: "rcm-ug-aud-1",
+        school: "rcm",
+        country: "UK",
+        level: "UG",
+        majors: ["piano"],
+        cat: "audition",
+        order: 1,
+        prog: "BMus Piano",
+        zh: "## 曲目要求\n- 巴赫前奏曲与赋格\n- **古典奏鸣曲**",
+        en: "Two contrasting pieces",
+        enType: "original",
+        src: ["https://www.rcm.ac.uk/apply", "javascript:alert(1)"],
+        verified: "2026-10-01",
+        note: "INTERNAL_ADVISOR_NOTE_RCM_SECRET",
+        updatedBy: "u-sup",
+        stages: [
+          { k: "pre", t: "预审录像", zh: "上传两首对比作品", en: "Upload two pieces", enType: "summary" }
+        ]
+      },
+      {
+        id: "rcm-ug-eng-1",
+        school: "rcm",
+        country: "UK",
+        level: "UG",
+        majors: ["*"],
+        cat: "english",
+        order: 2,
+        prog: "BMus",
+        zh: "雅思总分 5.5，单项 5.5",
+        en: "IELTS 5.5 overall, 5.5 each",
+        enType: "original",
+        src: ["https://www.rcm.ac.uk/english"],
+        verified: "2026-10-01",
+        ielts: [{ p: "BMus", pen: "BMus", o: "5.5", m: "5.5" }]
+      },
+      {
+        id: "ram-ug-aud-1",
+        school: "ram",
+        country: "UK",
+        level: "UG",
+        majors: ["piano"],
+        cat: "audition",
+        order: 1,
+        prog: "BMus RAM",
+        zh: "RAM_LOCKED_SECRET_REPERTOIRE_DATA",
+        en: "RAM_LOCKED_SECRET_ENGLISH",
+        enType: "original",
+        src: ["https://www.ram.ac.uk/secret-audition"],
+        verified: "2026-10-01",
+        note: "INTERNAL_ADVISOR_NOTE_RAM_SECRET"
+      }
+    ]
+  };
+
+  const fetchedPaths = [];
+  const escapeHtml = s => String(s == null ? "" : s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+  const validHttp = u => {
+    const str = String(u || "").trim();
+    try {
+      const parsed = new URL(str);
+      return parsed.protocol === "https:" || parsed.protocol === "http:" ? str : "";
+    } catch {
+      return "";
+    }
+  };
+  const sandbox = {
+    console,
+    setTimeout,
+    clearTimeout,
+    URL,
+    CSS: { escape: s => String(s) },
+    localStorage: { getItem: () => null, setItem: () => {} },
+    t: isServer,
+    Zs: isServer,
+    e: "/logo.png",
+    a: escapeHtml,
+    S: validHttp,
+    fqValidHttpUrl: validHttp,
+    fqSchoolLogo: (sch, sz = 40, cls = "") => `<span class="fq-sch-logo fq-sch-logo-${sz}${cls ? " " + cls : ""}" data-logo-id="${sch?.id || ""}">${sch?.abbr || ""}</span>`,
+    fqPortalStripHtml: (sch) => (sch?.portals || []).length ? `<div class="fq-portal-strip" data-portals-for="${sch.id}">${sch.portals.map(p => `<a href="${p.url}">${p.label}</a>`).join("")}</div>` : "",
+    st: { reqdb: structuredClone(reqdbFixture) },
+    ea: { reqdb: structuredClone(reqdbFixture) },
+    it: () => sandbox.st.reqdb,
+    ca: () => sandbox.st.reqdb.schools,
+    dt: id => sandbox.st.reqdb.schools.find(s => s.id === id) || null,
+    ae: () => ({ id: "u-1", role, name: "测试账号", studentId }),
+    de: () => role === "supervisor",
+    ne: () => role === "advisor",
+    le: () => role === "student",
+    oe: () => role === "writer",
+    re: () => ["supervisor", "advisor", "writer"].includes(role),
+    bt: {
+      appsOf: sid => sid === studentId ? appliedSchoolIds.map((schoolId, i) => ({ id: "app-" + i, studentId, schoolId })) : [],
+      student: sid => sid === studentId ? { id: sid, level: "UG", majorId: "piano" } : null
+    },
+    ua: {
+      school: (_acct, sid) => diyAll || diyOpenIds.includes(sid)
+    },
+    diyEnt: () => ({
+      schoolQuota: diyQuota,
+      unlockedSchoolIds: diyOpenIds,
+      readOnly: false,
+      allSchools: diyAll
+    }),
+    diyNextQuotaHint: () => ({ tier: "starter_599", btn: "升级启航版解锁 5 所", desc: "升级可解锁更多名校" }),
+    diyWatermarks: new Map(),
+    diyLoadedSchools: new Set(),
+    diyMaskPhone: () => "138****0000",
+    ye: { loaded: new Set() },
+    Ae: () => {},
+    ge: {
+      async call(method, ep) {
+        fetchedPaths.push(`${method} ${ep}`);
+        if (ep.startsWith("/diy/reqdb/query")) return { ok: true, records: reqdbFixture.records.filter(r => diyAll || diyOpenIds.includes(r.school)) };
+        if (ep.startsWith("/reqdb/query")) return { ok: true, head: reqdbFixture, records: reqdbFixture.records };
+        const err = new Error("not found");
+        err.status = 404;
+        throw err;
+      }
+    }
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(
+    `${studioCode}\nthis.__exports = { fqReqdbStudioPage, fqReqState, fqReqRich, fqReqPerms, fqReqInvalidateCache, fqReqLoadData, fqReqRndVar, fqReqTax, fqReqMergeHead };`,
+    sandbox
+  );
+  return { ...sandbox.__exports, sandbox, fetchedPaths };
+}
+
+test("unified reqdb assets, local vendors, scoped CSS, and strict CSP hygiene", () => {
+  const studioSrc = read("src/client/app/parts/38-reqdb-studio.js");
+  const appJs = read("public/apply/app/app.js");
+  const reqdbCss = read("public/apply/app/reqdb.css");
+  const indexHtml = read("public/apply/app/index.html");
+
+  for (const sym of [
+    "fqReqdbStudioPage",
+    "fqReqLoadData",
+    "fqReqInvalidateCache",
+    "fqReqOpenExportDlg",
+    "fqReqOpenRecEditor",
+    "fqReqOpenSchoolEditor",
+    "fqReqOpenDataDlg"
+  ]) {
+    assert.ok(appJs.includes(sym), `built app.js should contain ${sym}`);
+  }
+
+  // Zero inline event handlers (strict script-src 'self')
+  assert.equal(/<[a-z][^>]*\bon(click|error|change|input|load)\s*=/i.test(studioSrc), false, "38-reqdb-studio.js must have zero inline HTML event handlers");
+  assert.equal(/<[a-z][^>]*\bonerror\s*=/i.test(appJs), false, "built app.js must have zero inline onerror handlers");
+
+  // Zero external CDN URLs in studio, reqdb.css, or index.html
+  for (const [label, content] of [["38-reqdb-studio.js", studioSrc], ["reqdb.css", reqdbCss], ["index.html", indexHtml]]) {
+    assert.equal(/https?:\/\/(cdnjs|cdn\.jsdelivr|unpkg|fonts\.googleapis)/i.test(content), false, `${label} must not reference external CDNs`);
+  }
+
+  // Local vendor libraries exist and are non-empty
+  for (const vendor of ["exceljs.min.js", "jspdf.umd.min.js", "html2canvas.min.js"]) {
+    const stat = fs.statSync(path.join(ROOT, "public/apply/app/vendor", vendor));
+    assert.ok(stat.size > 50_000, `vendor/${vendor} should exist and be non-empty`);
+  }
+
+  // index.html loads scoped reqdb.css
+  assert.match(indexHtml, /\/app\/reqdb\.css\?v=\d{8}-[a-z0-9-]+/, "index.html should load reqdb.css");
+
+  // reqdb.css uses scoped .fqreq-root selectors and does not declare bare global .shell/.main/.row/.btn rules
+  assert.ok(reqdbCss.includes(".fqreq-root"), "reqdb.css should scope styles under .fqreq-root");
+  assert.equal(/^\.(shell|main|row|btn)\s*\{/m.test(reqdbCss), false, "reqdb.css must not declare unscoped global .shell/.main/.row/.btn rules");
+});
+
+test("role isolation: supervisor vs advisor vs writer in staff mode", () => {
+  // 1. Supervisor: edit starts OFF by default on first entry; toggling edit ON reveals edit controls
+  const sup = createStudioSandbox({ role: "supervisor" });
+  const supInitHtml = sup.fqReqdbStudioPage({ mode: "staff" });
+  assert.ok(supInitHtml.includes('data-fqreq="edit-toggle"'), "supervisor sees edit mode toggle");
+  assert.ok(supInitHtml.includes('data-fqreq="open-data"'), "supervisor sees data management");
+  assert.ok(supInitHtml.includes('data-fqreq="open-export"'), "supervisor sees student export button");
+  assert.equal(supInitHtml.includes('data-fqreq="edit-school"'), false, "edit controls stay hidden until edit mode toggled ON");
+
+  sup.fqReqState.edit = true;
+  const supHtml = sup.fqReqdbStudioPage({ mode: "staff" });
+  assert.ok(supHtml.includes('data-fqreq="edit-school"'), "supervisor sees edit school button in edit mode");
+  assert.ok(supHtml.includes('data-act="reqdb-school-edit"'), "supervisor sees Logo·Portal button in edit mode");
+  assert.ok(supHtml.includes('data-fqreq="add-rec"'), "supervisor sees add record button in edit mode");
+  assert.ok(supHtml.includes('data-fqreq="edit-rec"'), "supervisor sees edit record button in edit mode");
+  assert.ok(supHtml.includes("INTERNAL_ADVISOR_NOTE_RCM_SECRET"), "supervisor sees advisor note");
+  assert.ok(supHtml.includes('data-logo-id="rcm"'), "school logo rendered for RCM");
+  assert.ok(supHtml.includes('data-logo-id="ram"'), "school logo rendered for RAM");
+
+  // 2. Advisor: export + notes, ZERO edit mode / data management even if state.edit tampered
+  const adv = createStudioSandbox({ role: "advisor" });
+  adv.fqReqdbStudioPage({ mode: "staff" });
+  adv.fqReqState.edit = true;
+  const advHtml = adv.fqReqdbStudioPage({ mode: "staff" });
+  assert.equal(advHtml.includes('data-fqreq="edit-toggle"'), false, "advisor must NOT see edit toggle");
+  assert.equal(advHtml.includes('data-fqreq="open-data"'), false, "advisor must NOT see data management");
+  assert.equal(advHtml.includes('data-fqreq="edit-school"'), false, "advisor must NOT see edit school button");
+  assert.equal(advHtml.includes('data-fqreq="add-rec"'), false, "advisor must NOT see add rec button");
+  assert.ok(advHtml.includes('data-fqreq="open-export"'), "advisor sees export button");
+  assert.ok(advHtml.includes("INTERNAL_ADVISOR_NOTE_RCM_SECRET"), "advisor sees internal note");
+
+  // 3. Writer: read-only + notes, ZERO edit and ZERO export
+  const wri = createStudioSandbox({ role: "writer" });
+  const wriHtml = wri.fqReqdbStudioPage({ mode: "staff" });
+  assert.equal(wriHtml.includes('data-fqreq="edit-toggle"'), false, "writer must NOT see edit toggle");
+  assert.equal(wriHtml.includes('data-fqreq="open-export"'), false, "writer must NOT see export button");
+  assert.equal(wriHtml.includes('data-fqreq="sel-rec"'), false, "writer must NOT see export checkboxes");
+  assert.ok(wriHtml.includes("INTERNAL_ADVISOR_NOTE_RCM_SECRET"), "writer sees internal note");
+});
+
+test("DIY server fallback NEVER fetches locked school endpoints", async () => {
+  const diy = createStudioSandbox({ role: "diy", diyOpenIds: ["rcm"], diyQuota: 3, isServer: true });
+  // Simulate 404 on /diy/reqdb/query so fallback per-school loader executes
+  diy.sandbox.ge.call = async (method, ep) => {
+    diy.fetchedPaths.push(`${method} ${ep}`);
+    if (ep.startsWith("/diy/reqdb/query")) {
+      const err = new Error("not found");
+      err.status = 404;
+      throw err;
+    }
+    if (ep === "/diy/reqdb/school/rcm") return { records: [] };
+    throw new Error("Unexpected fetch: " + ep);
+  };
+  await diy.fqReqLoadData("diy", { id: "diy-1" }, "UK", { force: true });
+  assert.ok(diy.fetchedPaths.includes("GET /diy/reqdb/school/rcm"), "fallback fetches unlocked RCM");
+  assert.equal(diy.fetchedPaths.some(p => p.includes("/school/ram")), false, "fallback must NEVER fetch locked RAM");
+});
+
+test("role isolation: formal student sees ONLY applied schools with ZERO export, edit, or internal notes", () => {
+  const stu = createStudioSandbox({ role: "student", appliedSchoolIds: ["rcm"] });
+  const html = stu.fqReqdbStudioPage({ mode: "student" });
+  assert.ok(html.includes('data-logo-id="rcm"'), "student sees applied school RCM logo");
+  assert.ok(html.includes("巴赫前奏曲与赋格"), "student sees applied school RCM requirements");
+  assert.ok(html.includes('data-portals-for="rcm"'), "student sees applied school portals");
+
+  assert.equal(html.includes('data-logo-id="ram"'), false, "student must NOT see unapplied school RAM");
+  assert.equal(html.includes("RAM_LOCKED_SECRET_REPERTOIRE_DATA"), false, "student must NOT see unapplied school data");
+  assert.equal(html.includes("INTERNAL_ADVISOR_NOTE_RCM_SECRET"), false, "student must NOT see internal advisor notes");
+  assert.equal(html.includes('data-fqreq="open-export"'), false, "student must NOT see export button");
+  assert.equal(html.includes('data-fqreq="sel-rec"'), false, "student must NOT see export checkboxes");
+  assert.equal(html.includes('data-fqreq="edit-toggle"'), false, "student must NOT see edit toggle");
+  assert.equal(html.includes('data-fqreq="open-data"'), false, "student must NOT see data management");
+});
+
+test("role isolation: DIY student sees unlocked details + frosted-glass locked schools with ZERO leaked data or export", () => {
+  const diy = createStudioSandbox({ role: "diy", diyOpenIds: ["rcm"], diyQuota: 3 });
+  const acct = { id: "diy-1", level: "UG", majorId: "piano" };
+  const listHtml = diy.fqReqdbStudioPage({ mode: "diy", account: acct });
+
+  // Unlocked school RCM rendered cleanly without internal notes
+  assert.ok(listHtml.includes('data-logo-id="rcm"'), "DIY sees unlocked RCM logo");
+  assert.ok(listHtml.includes("巴赫前奏曲与赋格"), "DIY sees unlocked RCM requirements");
+  assert.ok(listHtml.includes('data-portals-for="rcm"'), "DIY sees unlocked RCM portals");
+  assert.equal(listHtml.includes("INTERNAL_ADVISOR_NOTE_RCM_SECRET"), false, "DIY must NOT see internal notes");
+
+  // Locked school RAM shows logo + blurred cover + unlock CTA, ZERO actual data/portals/deadlines
+  assert.ok(listHtml.includes('data-logo-id="ram"'), "DIY sees locked RAM logo");
+  assert.ok(listHtml.includes("fqreq-sch is-locked"), "DIY renders locked school card");
+  assert.ok(listHtml.includes("diy-cover") && listHtml.includes("diy-blur"), "DIY renders frosted-glass blur mask");
+  assert.ok(listHtml.includes('data-act="diy-unlock-school" data-school="ram"'), "DIY renders unlock CTA for locked RAM");
+  assert.equal(listHtml.includes("RAM_LOCKED_SECRET_REPERTOIRE_DATA"), false, "DIY must NOT render locked RAM requirements");
+  assert.equal(listHtml.includes("RAM_LOCKED_SECRET_ENGLISH"), false, "DIY must NOT render locked RAM English text");
+  assert.equal(listHtml.includes("https://secret.ram.ac.uk/apply"), false, "DIY must NOT render locked RAM portal URL");
+  assert.equal(listHtml.includes("RAM SECRET DEADLINE"), false, "DIY must NOT render locked RAM deadline");
+  assert.equal(listHtml.includes('data-fqreq="open-export"'), false, "DIY must NOT see export button");
+  assert.equal(listHtml.includes('data-fqreq="edit-toggle"'), false, "DIY must NOT see edit toggle");
+
+  // Compare matrix view keeps locked RAM blurred with zero data
+  diy.fqReqState.ui.view = "mx";
+  const mxHtml = diy.fqReqdbStudioPage({ mode: "diy", account: acct });
+  assert.ok(mxHtml.includes("fqreq-mx-locked"), "matrix view renders locked blur cell for RAM");
+  assert.equal(mxHtml.includes("RAM_LOCKED_SECRET_REPERTOIRE_DATA"), false, "matrix view must NOT leak locked RAM data");
+
+  // Summary view excludes locked RAM from IELTS & deadlines tables
+  diy.fqReqState.ui.view = "sum";
+  const sumHtml = diy.fqReqdbStudioPage({ mode: "diy", account: acct });
+  assert.ok(sumHtml.includes("UCAS 主截止"), "summary view includes unlocked RCM deadline");
+  assert.equal(sumHtml.includes("RAM SECRET DEADLINE"), false, "summary view must NOT leak locked RAM deadline");
+});
+
+test("XSS escaping in Markdown/search highlight, round CSS-var allowlist, and javascript: URL rejection", () => {
+  const sup = createStudioSandbox({ role: "supervisor" });
+  const xssHtml = sup.fqReqRich("## <script>alert(1)</script>\n- **<img src=x onerror=alert(1)>** test", "<img");
+  assert.equal(xssHtml.includes("<script>"), false, "script tag must be escaped");
+  assert.equal(xssHtml.includes("<img"), false, "img tag must be escaped");
+  assert.ok(xssHtml.includes("&lt;script&gt;"), "escaped script text preserved");
+  assert.ok(xssHtml.includes("<mark>&lt;img</mark>"), "search highlight wraps escaped entity safely");
+
+  // Entity preservation when searching "amp"
+  const entityHtml = sup.fqReqRich("R&B & Pop amp test", "amp");
+  assert.ok(entityHtml.includes("R&amp;B"), "HTML entity &amp; must not be broken by search highlight");
+  assert.ok(entityHtml.includes("<mark>amp</mark>"), "plain word amp is still highlighted");
+
+  // Round CSS variable key allowlist prevents style attribute breakout
+  assert.equal(sup.fqReqRndVar({ k: 'pre"><img src=x onerror=alert(1)>' }), "var(--r-all, var(--fq-accent))");
+  assert.equal(sup.fqReqRndVar({ k: "pre" }), "var(--r-pre, var(--fq-accent))");
+
+  const pageHtml = sup.fqReqdbStudioPage({ mode: "staff" });
+  assert.equal(pageHtml.includes("javascript:alert(1)"), false, "javascript: source link must be stripped");
+  assert.ok(pageHtml.includes('href="https://www.rcm.ac.uk/apply"'), "valid https source link preserved");
+});
+
+test("fqReqTax preserves version metadata and fqReqMergeHead preserves other countries on country-scoped query", () => {
+  const sup = createStudioSandbox({ role: "supervisor" });
+  assert.equal(sup.fqReqTax().version, 3, "fqReqTax must preserve taxonomy.version");
+
+  // Seed US school alongside UK schools
+  sup.sandbox.st.reqdb.schools.push({ id: "juilliard", country: "US", abbr: "Juilliard", zh: "茱莉亚学院", en: "The Juilliard School" });
+  // Simulate a country-filtered head response returning only UK schools
+  sup.fqReqMergeHead("staff", {
+    taxonomy: sup.sandbox.st.reqdb.taxonomy,
+    schools: [{ id: "rcm", country: "UK", abbr: "RCM", zh: "皇家音乐学院（更新）", en: "Royal College of Music" }]
+  }, { country: "UK" });
+  const ids = sup.sandbox.st.reqdb.schools.map(s => s.id);
+  assert.ok(ids.includes("juilliard"), "country-scoped merge must preserve US school");
+  assert.ok(ids.includes("rcm"), "country-scoped merge must include updated UK school");
+});
+
+test("sidebar, routes, student home, internal app requirements, and DIY cache sync are wired", () => {
+  const actionsJs = read("src/client/app/parts/20-actions.js");
+  const apiRenderJs = read("src/client/app/parts/10-api-render.js");
+  const navPagesJs = read("src/client/app/parts/30-nav-pages.js");
+  const diyBootJs = read("src/client/app/parts/40-diy-boot.js");
+
+  // Sidebar item in Fs() for student, writer, advisor/supervisor
+  assert.ok((actionsJs.match(/\["library", "book", "院校要求库"\]/g) || []).length >= 3, "Fs() should add 院校要求库 for student, writer, and advisor/supervisor");
+  assert.ok(actionsJs.includes('case "library":'), "Vs() should handle #/library route");
+  assert.ok(actionsJs.includes('["home", "library", "intake", "fees", "doc"]'), "formal student breadcrumb allowlist should include library");
+  assert.ok(actionsJs.includes("#/library/${a(d.id)}"), "internal #/app/:id/requirements should link to full library");
+
+  // Formal student home link + audit labels
+  assert.ok(apiRenderJs.includes("#/library/${a(t.schoolId)}"), "formal student home card should link to #/library/:schoolId");
+  assert.ok(apiRenderJs.includes('"reqdb-import-merge"'), "audit labels should include reqdb-import-merge");
+
+  // DIY library page delegates to unified studio
+  assert.ok(navPagesJs.includes('fqReqdbStudioPage({ mode: "diy", account: t, schoolId: e || "" })'), "diyLibraryPage should delegate to fqReqdbStudioPage");
+
+  // DIY unlock invalidates studio cache
+  assert.ok((diyBootJs.match(/fqReqInvalidateCache\(\)/g) || []).length >= 4, "diy-unlock-school and onboarding unlock should invalidate studio cache");
+});
