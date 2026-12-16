@@ -46,7 +46,8 @@ test('#86 P1+P5: chat and audit web search scrub case-insensitive names, nicknam
     };
     assert.equal((await h.call('/api/t/students/stu-p1', { method: 'PUT', cookie: sup, body: student })).status, 200);
     assert.equal((await h.call('/api/t/submissions/sub-p1', { method: 'PUT', cookie: sup, body: { id: 'sub-p1', studentId: 'stu-p1', platform: 'school_portal', status: 'in_progress' } })).status, 200);
-    assert.equal((await h.call('/api/t/applications/app-p1', { method: 'PUT', cookie: sup, body: { id: 'app-p1', studentId: 'stu-p1', schoolId: 'jhu', program: 'BM Violin', level: 'UG', majorId: 'violin', parts: [{ submissionId: 'sub-p1', label: '主申请', deadline: { date: '2026-12-15' } }] } })).status, 200);
+    const futureDeadline = new Date(Date.now() + 30 * 86400_000).toISOString().slice(0, 10);
+    assert.equal((await h.call('/api/t/applications/app-p1', { method: 'PUT', cookie: sup, body: { id: 'app-p1', studentId: 'stu-p1', schoolId: 'jhu', program: 'BM Violin', level: 'UG', majorId: 'violin', parts: [{ submissionId: 'sub-p1', label: '主申请', deadline: { date: futureDeadline } }] } })).status, 200);
 
     const searchPayloads = [];
     globalThis.__fqaiWebHook = async (kind, body) => {
