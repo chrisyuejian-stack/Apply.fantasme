@@ -809,15 +809,24 @@
     </div>`;
   }
 
+  function fqReqLockedBlurCopy(majorId) {
+    const m = String(majorId || "");
+    if (/(voice|vocal|opera|sing)/i.test(m)) return "歌剧咏叹调与艺术歌曲语言配比、背谱与钢伴说明……";
+    if (/(pop|jazz|prod|tech|song|film|audio|contemp|comm|modern)/i.test(m)) return "自选曲风格范围、原创作品集格式与伴奏轨要求……";
+    if (/(comp|cond|theory)/i.test(m)) return "总谱 PDF 与音频提交规格、面试视奏/试听环节……";
+    return "预审曲目时期与时长要求、背谱规定及录像机位说明……";
+  }
+
   function fqReqLockedSchoolHTML(x, account) {
     const s = x.s,
       ent = account && typeof diyEnt === "function" ? diyEnt(account) : { schoolQuota: 3, unlockedSchoolIds: [], readOnly: false, allSchools: false },
       used = (ent.unlockedSchoolIds || []).length,
       canUnlock = !ent.readOnly && !ent.allSchools && used < ent.schoolQuota,
-      upHint = typeof diyNextQuotaHint === "function" ? diyNextQuotaHint(ent) : { tier: "starter_599", btn: "升级解锁更多名校", desc: "升级档位即可扩展名校解锁名额" },
+      upHint = typeof diyNextQuotaHint === "function" ? diyNextQuotaHint(ent) : { tier: "starter_599", btn: "升级解锁更多院校", desc: "升级档位即可扩展院校解锁名额" },
       pCnt = Number(s.portalCount) || 0,
       focused = fqReqState.focusedSchoolId === s.id,
-      stOut = fqReqIsOut(x.st);
+      stOut = fqReqIsOut(x.st),
+      curMajor = fqReqState?.ui?.major || account?.majorId || "";
     return `<section class="fqreq-sch is-locked${focused ? " is-focused" : ""}" data-sid="${a(s.id)}">
       <div class="fqreq-sch-h no-cb">
         <div class="fqreq-sch-logo-wrap">${fqSchoolLogo(s, 40, "locked")}</div>
@@ -835,8 +844,8 @@
       <div class="fqreq-locked-body">
         <div class="diy-cover">
           <div class="diy-blur diy-req" style="padding:12px" aria-hidden="true">
-            <h4>预审录像与现场面试曲目要求（中英双语官方核实）</h4>
-            <div>各时期代表作品、背谱时长限制、钢琴伴奏与视奏/即兴环节细分标准……</div>
+            <h4>预审录像与现场面试要求（中英双语官方核实）</h4>
+            <div>${a(fqReqLockedBlurCopy(curMajor))}</div>
             <h4>学术成绩、雅思总分与单项直录线</h4>
             <div>本科/研究生分档语言分数要求、最晚补交时间与官方豁免条件……</div>
             <h4>多平台网申入口与预审/主申请截止日</h4>
@@ -844,11 +853,11 @@
           </div>
           <div class="diy-cover-msg">
             <div>
-              <span class="diy-badge">${stOut ? "当前方向" + (FQREQ_ST_LABEL[x.st] || "未开设") : "名校要求库已收录"}</span>
+              <span class="diy-badge">${stOut ? "当前方向" + (FQREQ_ST_LABEL[x.st] || "未开设") : "全球音乐学院要求库已收录"}</span>
               <h4 style="margin:6px 0 4px;color:var(--accent);font-size:15px">解锁「${a(s.zh || s.en)}」官方完整要求</h4>
-              <div class="small muted">${stOut ? "提示：本校在当前所选专业/级别下标记为「" + (FQREQ_ST_LABEL[x.st] || "未开设") + "」，建议优先解锁开设目标专业的院校。" : canUnlock ? `当前档位可自选永久解锁 ${ent.schoolQuota} 所名校要求（已用 ${used} / ${ent.schoolQuota} 所，解锁后永久在线可查）` : ent.readOnly ? "当前处于到期只读保护状态，仅可查阅历史已解锁院校" : `当前档位的 ${ent.schoolQuota} 所名校解锁名额已用满；${upHint.desc}`}</div>
+              <div class="small muted">${stOut ? "提示：本校在当前所选专业/级别下标记为「" + (FQREQ_ST_LABEL[x.st] || "未开设") + "」，建议优先解锁开设目标专业的院校。" : canUnlock ? `当前档位可自选解锁 ${ent.schoolQuota} 所目标音乐学院（已用 ${used} / ${ent.schoolQuota} 所，同一所学校只占 1 个名额，本科和研究生都可反复查）` : ent.readOnly ? "会员已到期，目前保留查看已解锁院校；续期后可继续解锁" : `当前档位的 ${ent.schoolQuota} 所名额已用满；${upHint.desc}`}</div>
               <div class="row mt8" style="justify-content:center;gap:8px;flex-wrap:wrap">
-                ${canUnlock ? `<button type="button" class="fqreq-btn sm pri" data-act="diy-unlock-school" data-school="${a(s.id)}">使用名额永久解锁本校（剩 ${ent.schoolQuota - used} 所）</button>` : `<button type="button" class="fqreq-btn sm pri" data-act="diy-paywall" data-key="library_quota" data-tier="${a(upHint.tier)}" data-ref="${a(s.id)}">${a(upHint.btn)}</button>`}
+                ${canUnlock ? `<button type="button" class="fqreq-btn sm pri" data-act="diy-unlock-school" data-school="${a(s.id)}">解锁本校（剩 ${ent.schoolQuota - used} 所）</button>` : `<button type="button" class="fqreq-btn sm pri" data-act="diy-paywall" data-key="library_quota" data-tier="${a(upHint.tier)}" data-ref="${a(s.id)}">${a(upHint.btn)}</button>`}
               </div>
             </div>
           </div>
@@ -932,7 +941,7 @@
         h += `<div class="fqreq-mx-s"><div class="fqreq-mx-s-in">${fqSchoolLogo(x.s, 28, "locked")}<div><b>${a(x.s.abbr)}</b><span class="zh-sub">${a(x.s.zh)}</span><div><span class="fqreq-st ${x.st}">${FQREQ_ST_LABEL[x.st] || x.st}</span> <span class="fqreq-st locked">未解锁</span></div></div></div></div>`;
         h += `<div class="fqreq-mx-c fqreq-mx-locked" style="grid-column: span ${cats.length}">
           <div class="fqreq-mx-lock-bar">
-            <span class="small muted">未解锁该校官方要求（已隐藏具体条款以保护授权内容）</span>
+            <span class="small muted">完整曲目单、语言分数线与截止日，解锁后立即可查<span class="tiny muted2" style="margin-left:8px">同一所学校只占 1 个名额，本科和研究生都能反复看</span></span>
             ${canUnlock ? `<button type="button" class="fqreq-btn sm pri" data-act="diy-unlock-school" data-school="${a(x.s.id)}">解锁本校（剩 ${ent.schoolQuota - used} 所）</button>` : `<button type="button" class="fqreq-btn sm pri" data-act="diy-paywall" data-key="library_quota" data-tier="${a(upHint.tier)}" data-ref="${a(x.s.id)}">${a(upHint.btn)}</button>`}
           </div>
         </div>`;

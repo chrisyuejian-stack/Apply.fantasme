@@ -45,6 +45,7 @@ body:has(.diy-task-table) .grid>*,.diy-ob-box .grid>*,.diy-paywall>*{min-width:0
 .diy-task-table table{table-layout:auto}
 .diy-task-table .td-main{white-space:normal;overflow-wrap:break-word;min-width:160px;line-height:1.6}
 .diy-contact-fallback{padding:10px 12px;border:1px solid var(--line);border-radius:10px;overflow-wrap:anywhere;color:var(--muted);max-width:100%}
+.diy-promo .diy-contact-fallback,.fq-grad-plum .diy-contact-fallback,.fq-grad-gold .diy-contact-fallback{color:rgba(255,255,255,.9);border-color:rgba(255,255,255,.28);background:rgba(255,255,255,.08)}
 .diy-contact{flex-wrap:wrap;gap:12px}
 .diy-paywall h3{margin:8px 0;font-size:17px;line-height:1.5}
 .diy-paywall .diy-tier-switch{display:flex;gap:8px;flex-wrap:wrap}

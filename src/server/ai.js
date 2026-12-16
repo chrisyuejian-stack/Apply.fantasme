@@ -120,8 +120,8 @@ function fqaiQuotaMsg(kind, limit) {
     essay: `今日文书助手已达上限（${limit} 次）`,
     pro: `今日 Pro 模型已达上限（${limit} 次），请切回“自动 · Flash”`,
     global: `今日团队 AI 总调用已达上限（${limit} 次），请明日再试或联系主管调整`,
-    diy_flash: `当前会员期日常 AI 诊断额度已达上限（${limit} 次），可在「会员中心」升级获取更多额度`,
-    diy_pro: `当前会员期深度精修额度已达上限（${limit} 次），请切回“标准诊断”或升级护航版`
+    diy_flash: `当前周期常规 AI 额度已用完（${limit} 次），可在「会员与兑换码」升级获取更多额度`,
+    diy_pro: `当前周期深度精修额度已用完（${limit} 次），请切回“标准诊断”或升级尊享护航版`
   }[kind] || `今日 AI 使用已达上限（${limit} 次）`;
 }
 async function fqaiTake(db, user, kind, limit, day = fqaiDay(), msgKey) {
@@ -140,12 +140,12 @@ async function fqaiUntake(db, user, kind, day = fqaiDay()) {
 async function fqaiTakeQuota(db, user, kind, limit, run) {
   const calDay = fqaiDay();
   if (user && user.role === 'diy') {
-    if (user.diyEnt?.readOnly) throw new FqaiError(403, '会员有效期已满，当前历史档案保留查阅中；续期后即可继续使用 AI 诊断');
+    if (user.diyEnt?.readOnly) throw new FqaiError(403, '会员已到期，档案保留查阅中；在「会员与兑换码」续期后可继续使用 AI');
     const isPro = !!(run && run.tier === 'pro');
     const poolKind = isPro ? 'pro' : 'flash';
     const poolLimit = isPro ? Number(user.diyEnt?.aiProLimit || 0) : Number(user.diyEnt?.aiFlashLimit || 0);
     if (poolLimit <= 0) {
-      throw new FqaiError(429, isPro ? '当前会员方案不含深度精修额度，请切回“标准诊断”或升级联申进阶版 / 护航版' : '当前会员期 AI 诊断额度已用完，可在会员中心升级获取更多额度');
+      throw new FqaiError(429, isPro ? '当前会员方案不含深度精修额度，请切回“标准诊断”或升级联申进阶版 / 尊享护航版' : '当前体验额度已用完，可在「会员与兑换码」升级获取更多额度');
     }
     const userDay = user.quotaKey || 'diy365:free';
     const tookKind = await fqaiTake(db, user, poolKind, poolLimit, userDay, isPro ? 'diy_pro' : 'diy_flash');
@@ -2394,7 +2394,7 @@ ${FQAI_CARD_RULES}`), { action: 'repertoire', studentId: X.B.student.id, data: X
 }
 async function fqaiActSchools(deps, run, X, body, user) {
   const idx = deps.idx, s = X.B.student, today = X.today, isDiy = user?.role === 'diy';
-  if (!s.majorId || !s.level) return { icon: 'school', title: isDiy ? '我的选校定位与梯队建议' : '选校建议', md: isDiy ? '请先在「我的资料」完善申请学位层次与专业方向。' : '学生档案里没有填写专业或层次，无法筛选。' };
+  if (!s.majorId || !s.level) return { icon: 'school', title: isDiy ? '我的选校定位与梯队建议' : '选校建议', md: isDiy ? '请先在「我的档案」完善申请学位层次与专业方向。' : '学生档案里没有填写专业或层次，无法筛选。' };
   const applied = new Set(X.B.applications.map(a => fqaiSchoolOf(idx, a)?.id).filter(Boolean));
   const cands = [];
   for (const sc of idx.schools) {
@@ -2407,7 +2407,7 @@ async function fqaiActSchools(deps, run, X, body, user) {
     const dls = fqaiSchoolDeadlines(sc, a, idx).map(d => ({ date: d.d || '未公布', kind: fqaiArr(d.k).map(k => FQAI_DL_KIND[k] || k).join('/'), note: fqaiCut(d.p, 60), passed: d.d ? fqaiDays(d.d, today) < 0 : false }));
     cands.push({ school: sc.id, abbr: sc.abbr, zh: sc.zh, country: sc.country, alreadyApplied: applied.has(sc.id), programmes: recs.filter(r => r.cat !== 'english' && r.cat !== 'fees').slice(0, 3).map(r => ({ id: r.id, prog: r.prog, cat: r.cat })), english: eng ? { id: eng.id, text: fqaiCut([eng.zh, (eng.ielts || []).map(x => `IELTS ${x.o}/${x.m} ${x.p || ''}`).join('；')].filter(Boolean).join(' '), 360) } : null, deadlines: dls.slice(0, 5) });
   }
-  if (!cands.length) return { icon: 'school', title: isDiy ? '我的选校定位与梯队建议' : '选校建议', md: isDiy ? '当前已解锁院校中暂未匹配到开设你所选专业与学位层次的学校，可前往「院校要求库」解锁更多目标名校后再试。' : '院校库里没有找到与这位学生专业和层次匹配的学校。' };
+  if (!cands.length) return { icon: 'school', title: isDiy ? '我的选校定位与梯队建议' : '选校建议', md: isDiy ? '当前已解锁院校中暂未匹配到开设你所选专业与学位层次的学校，可前往「院校要求库」解锁更多目标院校后再试。' : '院校库里没有找到与这位学生专业和层次匹配的学校。' };
   const out = await fqaiAsk(deps, run, 'schools', fqaiSys(today, `任务：根据${isDiy ? '申请者本人' : '学生'}的专业、层次、语言成绩（student.tests）和今天的日期，从 candidates（院校库中开设该专业该层次的学校）里挑出值得考虑追加的学校（最多 6 所）。
 - 排除已申请（alreadyApplied）的学校，以及所有截止都已过的学校。
 - 用 Markdown 表输出：| 学校 | 院校库条目 [[id]] | 语言要求 | 下一个截止 | 差距 |。语言要求只用 english.text 里写明的内容，没写就说“库内未写”。
@@ -2418,7 +2418,7 @@ async function fqaiActSchools(deps, run, X, body, user) {
 ${FQAI_CARD_RULES}`), { action: 'schools', studentId: s.id, data: { today, student: X.ctx.student, applications: X.ctx.applications.map(a => ({ school: a.school, program: a.program, outcome: a.outcome })), keyDates: X.ctx.keyDates, candidates: cands } }, 3000);
   let md = [out.summary, out.table, out.excluded ? '**已排除**：' + out.excluded : ''].filter(Boolean).join('\n\n');
   md = md.replace(/\[\[([^\]\s]{2,120})\]\]/g, (m, id) => idx.recById.has(id) ? m : id);
-  return { icon: 'school', title: isDiy ? '我的选校定位与梯队建议' : `选校建议 · ${s.name}`, sub: `${idx.majorName(s.majorId)} · ${s.level === 'UG' ? '本科' : s.level === 'PG' ? '研究生' : s.level} · ${s.season || ''}`, md, cards: fqaiCards(out.cards, X).filter(c => c.kind === 'add').slice(0, 1), note: isDiy ? '建议基于已解锁院校的官方要求对比生成；最终申请院校清单可由你结合主课老师与家长意见在「我的院校」中自主调整。' : '院校库没有录取难度数据，AI 不判断录取概率。追加哪所学校由你和家长决定；新增申请仍在学生页手动添加。' };
+  return { icon: 'school', title: isDiy ? '我的选校定位与梯队建议' : `选校建议 · ${s.name}`, sub: `${idx.majorName(s.majorId)} · ${s.level === 'UG' ? '本科' : s.level === 'PG' ? '研究生' : s.level} · ${s.season || ''}`, md, cards: fqaiCards(out.cards, X).filter(c => c.kind === 'add').slice(0, 1), note: isDiy ? '建议基于已解锁院校的官方要求对比生成；最终申请院校清单可由你结合主课老师与家长意见在「我的申请」中自主调整。' : '院校库没有录取难度数据，AI 不判断录取概率。追加哪所学校由你和家长决定；新增申请仍在学生页手动添加。' };
 }
 async function fqaiActCheck(deps, run, X, body, user, emit) {
   const B = X.B, idx = deps.idx, today = X.today, isDiy = user?.role === 'diy';
@@ -2668,7 +2668,7 @@ async function fqaiEssay(deps, run, user, scope, body) {
   if (!canSee) throw new FqaiError(403, '你没有这份文书的权限');
   if (op === 'review' && !['supervisor', 'advisor'].includes(user.role)) throw new FqaiError(403, '只有顾问和主管可以起草审核意见');
   if (user.role === 'diy' && op === 'polish' && !user.diyEnt?.hasEssayVersions) {
-    throw new FqaiError(403, '逐句润色需进阶版 ¥899 或护航版 ¥1299 解锁（当前档位可使用语法纠错、结构反馈与篇幅检查）');
+    throw new FqaiError(403, '逐句润色需联申进阶版 ¥899 或尊享护航版 ¥1,299 解锁（当前档位可使用语法纠错、结构反馈与篇幅检查）');
   }
   const text = String(body.text || '').slice(0, 15000);
   const title = `${doc.title}（${FQAI_DOC_TYPE[doc.type] || doc.type}${doc.wordLimit ? '，篇幅 ' + doc.wordLimit : ''}）`;
@@ -2686,7 +2686,8 @@ async function fqaiEssay(deps, run, user, scope, body) {
   const quotaReceipt = await fqaiTakeQuota(deps.db, user, 'essay', deps.cfg.dailyEssay, run);
   try {
     if (op === 'grammar' || op === 'polish') {
-      const out = await fqaiAsk(deps, run, 'essay-' + op, `你是英文申请文书的语言编辑，服务对象是枫琴的文书老师。只输出 JSON。${integrity}
+      const audience = user.role === 'diy' ? '正在申请音乐学院的学生本人' : '枫琴的文书老师';
+      const out = await fqaiAsk(deps, run, 'essay-' + op, `你是英文申请文书的语言编辑，服务对象是${audience}。只输出 JSON。${integrity}
 ${op === 'grammar' ? '本次只改硬性语言错误：拼写、时态、主谓一致、冠词、介词搭配、单复数、标点、拼写体系不统一。不要改风格。' : '本次做润色：句式、衔接、重复用词、中式英语、套话。不要改硬性语法以外的事实。如果某条改写不得不加入原文没有的细节，把 adds 设为 true。最多 12 条，选最值得改的。'}
 每条建议的 from 必须是原文中连续的一段原句（逐字复制，含标点），尽量短但能唯一定位；to 是替换后的文字；why 用中文一句话说明。
 输出：{"summary":"一句话中文概括","suggestions":[{"type":"类别（中文，如 时态/冠词/搭配/衔接/表达/结尾）","from":"…","to":"…","why":"…","adds":false}]}`, { document: title, text }, 4000);
