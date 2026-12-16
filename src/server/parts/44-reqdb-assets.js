@@ -196,3 +196,134 @@ async function fqReqdbWrite(request,env,user,path,legacyReplace=false){
   }
   school.recordCount=records.length;await fqReqdbCommit(env,source,head,user,action,record?.id||recordId,[{key,oldValue,value:JSON.stringify(records)}]);return D({ok:true,...(record?{record}:{}),records,head:fqReqdbPublicHead(head)});
 }
+
+async function fqTimingSafeEqual(a,b){
+  if(typeof a!=='string'||typeof b!=='string')return false;
+  const [da,db]=await Promise.all([crypto.subtle.digest('SHA-256',Dt.encode(a)),crypto.subtle.digest('SHA-256',Dt.encode(b))]);
+  const va=new Uint8Array(da),vb=new Uint8Array(db);
+  let diff=a.length^b.length;
+  for(let i=0;i<va.length;i++)diff|=va[i]^vb[i];
+  return diff===0;
+}
+const fqSnapshotDeadlineKinds=new Set(['app','pre','rec','doc','other']);
+function fqSnapshotMajorMap(raw){
+  const out={UG:[],PG:[]};
+  if(raw&&typeof raw==='object'&&!Array.isArray(raw)){
+    for(const [k,v]of Object.entries(raw))if(Array.isArray(v))out[k]=v.filter(x=>typeof x==='string');
+  }
+  return out;
+}
+function fqSnapshotDeadlines(rows){
+  if(!Array.isArray(rows))return [];
+  return rows.filter(r=>r&&typeof r==='object'&&!Array.isArray(r)).map(r=>{
+    const rawK=Array.isArray(r.k)?r.k:(typeof r.k==='string'&&r.k?[r.k]:[]);
+    const k=[...new Set(rawK.filter(x=>fqSnapshotDeadlineKinds.has(x)))];
+    const lv=['UG','PG','ALL'].includes(r.lv)?r.lv:'ALL';
+    const mj=Array.isArray(r.mj)&&r.mj.length?r.mj.filter(x=>typeof x==='string'):['*'];
+    return {d:typeof r.d==='string'?r.d:'',lv,k:k.length?k:['app'],mj:mj.length?mj:['*'],p:typeof r.p==='string'?r.p:'',pen:typeof r.pen==='string'?r.pen:''};
+  });
+}
+function fqSnapshotSchool(s,index){
+  const out={
+    id:String(s.id||''),
+    zh:typeof s.zh==='string'?s.zh:'',
+    en:typeof s.en==='string'?s.en:'',
+    abbr:typeof s.abbr==='string'?s.abbr:'',
+    country:typeof s.country==='string'?s.country:'',
+    city_zh:typeof s.city_zh==='string'?s.city_zh:'',
+    city_en:typeof s.city_en==='string'?s.city_en:'',
+    web:typeof s.web==='string'?s.web.trim():'',
+    order:typeof s.order==='number'&&Number.isFinite(s.order)?s.order:index+1,
+    cycle:typeof s.cycle==='string'?s.cycle:'',
+    offers:fqSnapshotMajorMap(s.offers),
+    related:fqSnapshotMajorMap(s.related),
+    pending:fqSnapshotMajorMap(s.pending),
+    none:fqSnapshotMajorMap(s.none),
+    notOffered:s.notOffered&&typeof s.notOffered==='object'&&!Array.isArray(s.notOffered)?s.notOffered:{},
+    programmeCoverage:Array.isArray(s.programmeCoverage)?s.programmeCoverage:[],
+    deadlines:fqSnapshotDeadlines(s.deadlines)
+  };
+  if(typeof s.system==='string'&&s.system)out.system=s.system;
+  if(typeof s.china==='string'&&s.china)out.china=s.china;
+  if(typeof s.verified==='string'&&s.verified)out.verified=s.verified;
+  if(typeof s.updated==='string'&&s.updated)out.updated=s.updated;
+  if(Array.isArray(s.portals)&&s.portals.length)out.portals=s.portals;
+  return out;
+}
+function fqSnapshotRecord(r,school){
+  const level=['UG','PG','ALL'].includes(r.level)?r.level:'ALL';
+  const majors=Array.isArray(r.majors)&&r.majors.length?r.majors.filter(x=>typeof x==='string'):['*'];
+  const stages=Array.isArray(r.stages)?r.stages.filter(st=>st&&typeof st==='object'&&!Array.isArray(st)).map(st=>({...st,k:st.k??'',t:typeof st.t==='string'?st.t:'',ten:typeof st.ten==='string'?st.ten:'',zh:typeof st.zh==='string'?st.zh:'',en:typeof st.en==='string'?st.en:''})):[];
+  const ielts=Array.isArray(r.ielts)?r.ielts.filter(il=>il&&typeof il==='object'&&!Array.isArray(il)).map(il=>({...il,p:typeof il.p==='string'?il.p:'',pen:typeof il.pen==='string'?il.pen:'',o:il.o==null?'':String(il.o),m:il.m==null?'':String(il.m),n:typeof il.n==='string'?il.n:''})):[];
+  const rawVer=r.verification&&typeof r.verification==='object'&&!Array.isArray(r.verification)?r.verification:{};
+  const verification={...rawVer,cycle:typeof rawVer.cycle==='string'&&rawVer.cycle?rawVer.cycle:(school.cycle||'')};
+  const out={
+    id:String(r.id||''),
+    school:school.id,
+    country:typeof r.country==='string'&&r.country?r.country:school.country,
+    level,
+    majors:majors.length?majors:['*'],
+    cat:typeof r.cat==='string'?r.cat:'',
+    order:typeof r.order==='number'&&Number.isFinite(r.order)?r.order:0,
+    prog:typeof r.prog==='string'?r.prog:'',
+    zh:typeof r.zh==='string'?r.zh:'',
+    en:typeof r.en==='string'?r.en:'',
+    stages,
+    ielts,
+    src:Array.isArray(r.src)?r.src.filter(u=>typeof u==='string'):[],
+    verified:typeof r.verified==='string'?r.verified:(school.verified||''),
+    updated:typeof r.updated==='string'?r.updated:(school.updated||''),
+    note:typeof r.note==='string'?r.note:'',
+    advisorNote:typeof r.advisorNote==='string'?r.advisorNote:'',
+    verification
+  };
+  if(typeof r.enType==='string'&&r.enType)out.enType=r.enType;
+  return out;
+}
+async function fqReqdbBlobsBatched(env,ids){
+  const unique=[...new Set(ids)];
+  if(!unique.length)return new Map();
+  const stmts=[];
+  for(let i=0;i<unique.length;i+=40){
+    stmts.push(env.DB.prepare("SELECT key,value FROM meta WHERE key IN (SELECT 'reqdb:school:' || value FROM json_each(?))").bind(JSON.stringify(unique.slice(i,i+40))));
+  }
+  const batches=stmts.length===1?[await stmts[0].all()]:await env.DB.batch(stmts);
+  const map=new Map();
+  for(const res of batches)for(const row of res?.results||[])map.set(row.key.slice(13),row.value);
+  return map;
+}
+async function fqInternalReqSnapshot(request,env){
+  if(request.method!=='GET')return D({error:'Method Not Allowed'},405,{Allow:'GET'});
+  const expected=env.REQ_API_TOKEN;
+  const auth=(request.headers.get('Authorization')||'').trim();
+  const bearer=auth.match(/^Bearer[ \t]+(\S+)$/i);
+  if(typeof expected!=='string'||!expected.trim()||!bearer||!(await fqTimingSafeEqual(bearer[1],expected))){
+    return D({error:'Unauthorized'},401,{'WWW-Authenticate':'Bearer'});
+  }
+  const head=await xe(env);
+  const emptyTax={levels:[],countries:[],groups:[],majors:[],cats:[],stages:[]};
+  if(!head)return D({exportedAt:j(),taxonomy:emptyTax,schools:[],records:[]},200,{'Cache-Control':'private, max-age=60'});
+  const rawTax=head.taxonomy&&typeof head.taxonomy==='object'&&!Array.isArray(head.taxonomy)?head.taxonomy:{};
+  const taxonomy={
+    ...rawTax,
+    levels:Array.isArray(rawTax.levels)?rawTax.levels:[],
+    countries:Array.isArray(rawTax.countries)?rawTax.countries:[],
+    groups:Array.isArray(rawTax.groups)?rawTax.groups:[],
+    majors:Array.isArray(rawTax.majors)?rawTax.majors:[],
+    cats:Array.isArray(rawTax.cats)?rawTax.cats:[],
+    stages:Array.isArray(rawTax.stages)?rawTax.stages:[]
+  };
+  const rawSchools=Array.isArray(head.schools)?head.schools.filter(s=>s&&typeof s==='object'&&typeof s.id==='string'&&s.id):[];
+  const schools=rawSchools.map(fqSnapshotSchool);
+  const blobs=await fqReqdbBlobsBatched(env,schools.map(s=>s.id));
+  const records=[];
+  for(const school of schools){
+    for(const rec of fqReqdbBlobRecords(blobs,school.id)){
+      if(!rec||typeof rec!=='object'||Array.isArray(rec))continue;
+      if(rec.school&&rec.school!==school.id)continue;
+      records.push(fqSnapshotRecord(rec,school));
+    }
+  }
+  return D({exportedAt:j(),taxonomy,schools,records},200,{'Cache-Control':'private, max-age=60'});
+}
+
