@@ -12,7 +12,7 @@
 .auth-shell{width:min(1020px,100%);display:grid;grid-template-columns:1.28fr 1fr;gap:22px;align-items:stretch}
 .hero-poster{position:relative;overflow:hidden;border-radius:22px;padding:30px 28px;background:linear-gradient(135deg,#2D1E4A 0%,#482B72 58%,#6B2D6C 100%);color:#fff;display:flex;flex-direction:column;justify-content:flex-start;gap:28px;box-shadow:0 14px 36px rgba(36,24,58,.22)}
 .hero-poster::before{content:"";position:absolute;top:-70px;right:-60px;width:230px;height:230px;border-radius:50%;background:radial-gradient(circle,rgba(246,165,74,.26),transparent 70%);pointer-events:none}
-.fq-wm{position:absolute;right:26px;bottom:58px;width:158px;max-width:40%;height:auto;filter:brightness(0) invert(1);opacity:.095;transform:none;pointer-events:none;user-select:none;z-index:0}
+.fq-wm{position:absolute;right:18px;bottom:48px;width:148px;max-width:38%;height:auto;color:#fff;opacity:.085;pointer-events:none;user-select:none;z-index:0}
 .hero-inner{position:relative;z-index:1}
 .hero-tags{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
 .hero-tag{display:inline-block;font-size:11.5px;font-weight:700;padding:4px 11px;border-radius:99px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22)}
@@ -31,7 +31,7 @@
 .hero-foot b{color:#FDE68A}
 .card{width:100%;background:#fff;border:1px solid var(--line);border-radius:22px;box-shadow:0 1px 2px rgba(36,27,51,.04),0 10px 30px rgba(36,27,51,.065);padding:26px;display:flex;flex-direction:column;justify-content:center}
 .brand{display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:16px}.brand img{width:52px;height:48px;object-fit:contain}
-.brand b{display:block;font-size:16px;color:var(--accent)}.brand i{font:italic 15px Georgia,serif;color:var(--muted)}
+.brand b{display:block;font-size:16px;color:var(--accent)}.brand i{font:italic 14px Georgia,serif;color:var(--muted)}
 h2{font-size:16px;color:var(--accent);margin:0 0 4px}p{margin:0 0 12px;color:var(--muted);font-size:12.5px}
 label{display:block;font-size:11.5px;font-weight:800;color:var(--muted);margin:9px 0 4px}
 input[type=text],input[type=password]{width:100%;border:1px solid var(--line2);border-radius:9px;padding:9px 11px;font:inherit;outline:none}
@@ -52,7 +52,7 @@ table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}td,th{bo
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
 select{width:100%;border:1px solid var(--line2);border-radius:9px;padding:9px 11px;font:inherit;background:#fff;outline:none}
 .agree{display:flex;gap:8px;align-items:flex-start;margin-top:11px;font-size:12px;color:var(--fg);line-height:1.5}
-@media (max-width:860px){.auth-shell{grid-template-columns:1fr;max-width:500px}.hero-poster{padding:22px 20px}.hero-poster h1{font-size:20px}.hero-perks{grid-template-columns:1fr}}
+@media (max-width:860px){.auth-shell{grid-template-columns:1fr;max-width:500px}.card{order:-1}.hero-poster{padding:22px 20px}.hero-poster h1{font-size:20px}.hero-perks{grid-template-columns:1fr}}
 .fq-setup .auth-shell,.fq-embedded .auth-shell{grid-template-columns:1fr;max-width:440px}
 .fq-setup .hero-poster,.fq-embedded .hero-poster{display:none!important}
 .fq-embedded .wrap{min-height:0;padding:12px}.fq-embedded .ribbon,.fq-embedded .back{display:none}.fq-embedded .card{width:100%;box-shadow:none;border-radius:18px}.fq-embedded{background:transparent}
@@ -61,30 +61,30 @@ select{width:100%;border:1px solid var(--line2);border-radius:9px;padding:9px 11
 </head><body><div class="ribbon"></div>
 <div class="wrap"><div class="auth-shell">
   <section class="hero-poster" aria-label="枫琴音乐学院申请工作站亮点">
-    <img class="fq-wm" src="/logo.png" alt="" aria-hidden="true">
+    <svg class="fq-wm" viewBox="0 0 120 120" fill="none" aria-hidden="true" focusable="false"><path d="M22 92C26 56 44 26 86 18C68 32 56 50 52 72C48 92 38 102 22 92Z" fill="currentColor"/><path d="M48 102C54 74 70 50 104 42C88 58 78 72 74 90C70 102 60 108 48 102Z" fill="currentColor" opacity=".72"/><circle cx="92" cy="28" r="5" fill="currentColor" opacity=".65"/></svg>
     <div class="hero-inner">
       <div class="hero-tags">
-        <span class="hero-tag">枫琴音乐留学教研团队出品 · 官方要求核实</span>
-        <span class="hero-tag gold">英 · 美 · 欧顶尖音乐学院专用</span>
+        <span class="hero-tag">曲目 · 预审 · 双通道截止，逐校核对</span>
+        <span class="hero-tag gold">英·美·欧·亚·澳 75+ 所顶尖音乐学院</span>
       </div>
-      <h1>集中整理你的音乐留学申请——<br><span>从第一所目标校开始建立申请档案</span></h1>
-      <p class="hero-sub">音乐留学和综合类申请完全不同：<b>伯克利实时试音与英皇双通道截止错位</b>、<b>预审四时期背谱曲号限制</b>、<b>多位教授网推催交跟进</b>，漏看一条就可能耽误整整一年。</p>
-      <div class="hero-perks-label">免费注册 · 立享 3 项首校建档权益</div>
+      <h1>申请音乐学院，别靠备忘录硬扛——<br><span>曲目、院校、截止日，枫琴申请助手管到底</span></h1>
+      <p class="hero-sub">伯克利现场 Audition 与 Acceptd 作品集提交错位？院校曲目要求版本众多？——<b>DIY 拒绝头脑爆炸。</b></p>
+      <div class="hero-perks-label">免费注册，申请助手先体验</div>
       <div class="hero-perks">
-        <div class="hero-perk"><strong>免费解锁 3 所</strong><b>英美名校官方要求</b><span>按你的主申专业智能推荐，曲目单、作品集、语言直录与单项线一目了然。</span></div>
-        <div class="hero-perk"><strong>完整建档 3 所</strong><b>算语言差 + 倒推排期</b><span>自动比对你的雅思/托福差距，一键生成录制时间轴与在线申请文书台。</span></div>
-        <div class="hero-perk"><strong>赠送 2 次 AI</strong><b>音乐留学避坑诊断</b><span>针对所选目标院校排查提交通道错位、曲目时期漏项与推荐信准备盲区。</span></div>
+        <div class="hero-perk"><strong>免费解锁 3 所</strong><b>全球音乐学院官方要求</b><span>自选 3 所你真想申的学校，曲目单、作品集、语言总分与单项线直接看全。</span></div>
+        <div class="hero-perk"><strong>首校排期表</strong><b>算清语言要求 + 截止日期</b><span>对照目标校直录线算出差几分，主网申与预审哪周该交，一张表倒推出来。</span></div>
+        <div class="hero-perk"><strong>送 2 次 AI 流程排雷</strong><b>逐校避坑检查</b><span>对着你的目标校清单，提前查出双通道漏交、曲目时期缺项与推荐信盲区。</span></div>
       </div>
-      <button type="button" class="hero-cta" id="heroGoReg" hidden>免费注册领 3 校解锁名额，开启首校建档向导 →</button>
+      <button type="button" class="hero-cta" id="heroGoReg" hidden>免费注册，先解锁 3 所目标校 →</button>
     </div>
     <div class="hero-foot">
-      <span>覆盖 Berklee · Juilliard · RCM · RAM · Curtis · NEC · MSM · Guildhall 等名校</span>
-      <b>支持导出申请报告 PDF · 签约枫琴全程服务可完整衔接档案</b>
+      <span>覆盖英·美·欧·加·澳·新·港 75+ 所（Berklee · Juilliard · RCM · RAM · Curtis · NEC · Guildhall 等）</span>
+      <b>支持导出进度报告 PDF · 后续转枫琴全程服务档案直接衔接</b>
     </div>
   </section>
 
   <div class="card">
-    <div class="brand"><img src="/logo.png" alt="Fantasme"><div><b>枫琴申请工作站</b><i>Admissions Workspace</i></div></div>
+    <div class="brand"><img src="/logo.png" alt="Fantasme"><div><b>枫琴申请工作站</b><i>Fantasme Application Center</i></div></div>
 
     <div class="seg" id="seg" hidden><button type="button" data-tab="login" class="on">已有账号登录</button><button type="button" data-tab="reg">免费注册体验</button></div>
     <form id="login">
@@ -96,14 +96,14 @@ select{width:100%;border:1px solid var(--line2);border-radius:9px;padding:9px 11
     </form>
 
     <form id="reg" hidden>
-      <div class="reg-perk-pill">🎁 <b>免费享 3 所名校自选解锁 + 2 次 AI 避坑诊断</b> · 注册后自动开启首校建档向导</div>
+      <div class="reg-perk-pill">🎁 <b>免费自选解锁 3 所目标校 + 2 次 AI 避坑检查</b> · 30 秒建好你的第 1 所申请档案</div>
       <div class="row2"><div><label for="rp">手机号（登录账号）</label><input id="rp" type="text" inputmode="numeric" autocomplete="tel" placeholder="11 位手机号" required></div><div><label for="rn">学生姓名 / 称呼</label><input id="rn" type="text" placeholder="如 林知音" required></div></div>
       <div class="row2"><div><label for="rwc">微信号（推荐填写，方便顾问联系）</label><input id="rwc" type="text" placeholder="微信号，或填“同手机号”"></div><div><label for="rm">主申专业方向</label><select id="rm"></select></div></div>
       <div class="row2"><div><label for="rl">申请层次</label><select id="rl"><option value="PG">研究生</option><option value="UG">本科</option></select></div><div><label for="rs">目标入学季</label><input id="rs" type="text" value="2027 Fall" placeholder="如 2027 Fall"></div></div>
       <div class="row2"><div><label for="rw">设置密码</label><input id="rw" type="password" autocomplete="new-password" placeholder="8 位以上，含字母和数字" required></div><div><label for="rw2">确认密码</label><input id="rw2" type="password" autocomplete="new-password" required></div></div>
       <label class="agree"><input type="checkbox" id="ra"> 同意枫琴规划老师就留学申请事宜与我联系</label>
-      <button type="submit">免费注册，立即挑选我的第 1 所梦校 →</button>
-      <div class="foot">⚡ 注册完成即自动登录进入首校建档向导，无需重复输入密码</div>
+      <button type="submit">免费注册，先选我的第 1 所目标校 →</button>
+      <div class="foot">注册后自动登录，直接选校看要求</div>
       <div class="msg" id="regMsg"></div>
     </form>
 

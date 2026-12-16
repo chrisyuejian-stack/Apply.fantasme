@@ -21,7 +21,7 @@ test('DIY 2.2 summary selects the next visible clause and preserves its watermar
  const html=render(3);assert.match(html,/共匹配 1 项/);assert.ok(html.includes(marked));assert.match(html,/✓ 教研核实/);assert.equal(ctx.records[0].zh,'\u200B\u200C');
 });
 test('DIY 2.2 final onboarding step has one workbench CTA and a highlighted membership link',()=>{
- const {render}=renderHarness(),html=render(5);assert.equal((html.match(/data-act="diy-ob-finish"/g)||[]).length,1);assert.match(html,/>进入工作台</);assert.match(html,/查看会员方案 · 主推联申进阶版 ¥899/);assert.doesNotMatch(html,/diy-tier-grid/);
+ const {render}=renderHarness(),html=render(5);assert.equal((html.match(/data-act="diy-ob-finish"/g)||[]).length,1);assert.match(html,/>进入工作台</);assert.match(html,/查看完整会员方案（多校联申主推 ¥899）/);assert.doesNotMatch(html,/diy-tier-grid/);
 });
 test('DIY 2.2 generated schedule carries provisional provenance until based on a verified date',()=>{
  const {ctx}=renderHarness();Object.assign(ctx,{Ys:[{id:'tpl',title:'准备材料',offset:-30}],l:()=> '2027-01-01',c:(date,offset)=>new Date(Date.parse(date)+offset*86400000).toISOString().slice(0,10)});ctx.ua.template=()=>true;

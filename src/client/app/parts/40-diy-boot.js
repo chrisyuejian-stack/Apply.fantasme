@@ -8,16 +8,16 @@
           rec: "starter_599",
           reqKind: "library",
           unlockTitle: `开通启航版 ¥599 立享：一校多通道独立倒计时 + 解锁名额升至 ${q.starter} 所`,
-          pts: ["一校自由添加 UCAS Conservatoires + Acceptd / 奖学金独立截止与核对标记", `英美音乐名校要求解锁名额由 ${q.free} 所扩容至 ${q.starter} 所（永久可查）`, "目标院校建档扩容至 30 所 + 全套 12 项时间线模板 + 纯净无水印汇报 PDF"]
+          pts: ["一校自由添加 UCAS Conservatoires + Acceptd / 奖学金独立截止与核对标记", `全球音乐学院解锁名额由 ${q.free} 所升至 ${q.starter} 所（永久可查）`, "目标院校建档扩容至 30 所 + 全套 12 项排期模板 + 纯净无水印汇报 PDF"]
         },
         library_quota: {
-          badge: `多校选校对比 · ${q.starter} 所 / ${q.pro} 所 / 全库畅查`,
-          title: "横向对比英美顶尖音乐学院的预审曲目、语言分数线与截止节点",
-          pain: `免费体验版含 ${q.free} 所名校解锁名额。当你需要横向对比 5–8 所冲刺、主申与保底音乐院校的曲目要求与语言豁免条件时，可按目标校数量升级对应方案。`,
+          badge: `多校选校对比 · ${q.starter} 所 / ${q.pro} 所 / 全库 75+ 所`,
+          title: "横向对比全球顶尖音乐学院的预审曲目、语言分数线与截止节点",
+          pain: `免费体验版含 ${q.free} 所院校解锁名额。当你需要横向对比 5–8 所冲刺、主申与保底音乐学院的曲目要求与语言豁免条件时，可按目标校数量升级对应方案。`,
           rec: "pro_899",
           reqKind: "school",
-          unlockTitle: `升级方案立享：名校解锁名额扩容（启航版 ${q.starter} 所 / 联申进阶版 ${q.pro} 所 / 尊享护航版全库）`,
-          pts: [`启航版 ¥599 解锁 ${q.starter} 所 · 联申进阶版 ¥899 解锁 ${q.pro} 所 · 尊享护航版 ¥1,299 全库无限畅查`, "全部院校均含教研核实中英文曲目要求、语言直录线与官网参考出处", "联申进阶版同步开放跨校曲目统筹、推荐信进度表与文书多版本恢复"]
+          unlockTitle: `升级方案立享：院校解锁名额扩容（启航版 ${q.starter} 所 / 联申进阶版 ${q.pro} 所 / 尊享护航版全库 75+ 所）`,
+          pts: [`启航版 ¥599 解锁 ${q.starter} 所 · 联申进阶版 ¥899 解锁 ${q.pro} 所 · 尊享护航版 ¥1,299 全库 75+ 所不限数`, "全部院校均含教研核实中英文曲目要求、语言直录线与官网参考出处", "联申进阶版同步开放跨校曲目统筹、推荐信进度表、文书逐句润色与多版本恢复"]
         },
         template: {
           badge: "专业申请排期 · 12 项完整节点模板",
@@ -25,8 +25,8 @@
           pain: "从曲目定稿、录音场地预约、预审录像检查到现场面试伴奏与签证确认，按目标截止日一键倒推全年准备计划。",
           rec: "starter_599",
           reqKind: "template",
-          unlockTitle: `开通启航版 ¥599 立享：12 项专业模板 + ${q.starter} 所名校解锁 + 双通道截止`,
-          pts: ["覆盖选曲、预审录制、推荐信跟进、网申递交、现场复试与录取确认全环节", `同步扩容至 ${q.starter} 所名校要求解锁与 30 所目标校管理容量`, "支持导出纯净无水印家长/专业老师进度汇报 PDF"]
+          unlockTitle: `开通启航版 ¥599 立享：12 项专业模板 + ${q.starter} 所院校解锁 + 多通道截止`,
+          pts: ["覆盖选曲、预审录制、推荐信跟进、网申递交、现场复试与录取确认全环节", `同步扩容至 ${q.starter} 所全球音乐学院解锁与 30 所目标校建档容量`, "支持导出纯净无水印家长/专业老师进度汇报 PDF"]
         },
         clean_pdf: {
           badge: "家长与导师汇报 · 纯净无水印 PDF",
@@ -34,8 +34,8 @@
           pain: "发给父母或主专业导师审阅选校梯度与时间规划时，纯净正式版汇报单更清晰得体。",
           rec: "starter_599",
           reqKind: "report",
-          unlockTitle: `开通启航版 ¥599+ 立即去除试用角标，同时扩容至 ${q.starter} 所名校解锁`,
-          pts: ["一键打印或另存为纯净无水印高清 PDF 申请汇报单", `同步扩容至 ${q.starter} 所名校要求解锁与 30 所目标校管理容量`, "开放一校多通道（UCAS + Acceptd）独立截止防漏追踪"]
+          unlockTitle: `开通启航版 ¥599 起立即去除试用角标，同时扩容至 ${q.starter} 所院校解锁`,
+          pts: ["一键打印或另存为纯净无水印高清 PDF 申请汇报单", `同步扩容至 ${q.starter} 所全球音乐学院解锁与 30 所目标校建档容量`, "开放一校多通道（UCAS + Acceptd）独立截止防漏追踪"]
         },
         fourth_school: {
           badge: `多校联申扩容 · 已用满免费 ${q.free} 校体验名额`,
@@ -43,8 +43,8 @@
           pain: "建议按「冲刺 2 所 + 主申 3–4 所 + 保底 2 所」建立选校梯队，并统一统筹各校预审曲目与推荐老师上传进度。",
           rec: "pro_899",
           reqKind: "library",
-          unlockTitle: `开通联申进阶版 ¥899 立享：${q.pro} 所名校解锁 + 跨校曲目统筹 + 推荐信进度表`,
-          pts: [`名校要求解锁名额升至 ${q.pro} 所，目标校建档上限由 3 所扩容至 30 所`, "同步开启「跨校曲目复用表 + AI 曲目合规核对 + 推荐信跨校进度表」", "支持文书多版本自动保存恢复与纯净无水印进度汇报单导出"]
+          unlockTitle: `开通联申进阶版 ¥899 立享：${q.pro} 所院校解锁 + 跨校曲目统筹 + 推荐信进度表`,
+          pts: [`院校解锁名额升至 ${q.pro} 所，目标校建档上限由 3 所扩容至 30 所`, "同步开启「跨校曲目复用表 + AI 逐校排查禁选曲号 + 推荐信跨校进度表」", "开放文书逐句润色、多版本恢复与纯净无水印进度汇报单导出"]
         },
         repertoire: {
           badge: "🔥 推荐多校联申",
@@ -52,8 +52,8 @@
           pain: "古典各时期覆盖与禁选曲号、现代流行/爵士自选风格曲目、背谱时长与录制机位……各校规定各不相同，靠记忆极易在录制前夕发现漏练一首！",
           rec: "pro_899",
           reqKind: "service",
-          unlockTitle: `开通联申进阶版 ¥899 立享：${q.pro} 所名校解锁 + 跨校曲目工作台 + 推荐信进度表`,
-          pts: ["统一维护跨校复用曲目单，清晰追踪每首曲目的排练、背谱与录像状态", "AI 逐条对照各目标校官方曲目要求，提前标出风格/时期缺漏与禁选曲号冲突", "同步开放「推荐信跨校进度表」「文书多版本恢复」与 80 次常规 + 20 次深度精修"]
+          unlockTitle: `开通联申进阶版 ¥899 立享：${q.pro} 所院校解锁 + 跨校曲目工作台 + 推荐信进度表`,
+          pts: ["统一维护跨校复用曲目单，清晰追踪每首曲目的排练、背谱与录像状态", "AI 逐条对照各目标校官方曲目要求，提前标出风格/时期缺漏与禁选曲号冲突", "同步开放「推荐信跨校进度表」「文书逐句润色与多版本」及 80 次常规 + 20 次深度精修"]
         },
         recommenders: {
           badge: "联申防漏利器 · 推荐信跨校进度表",
@@ -61,26 +61,26 @@
           pain: "英国音乐学院多走 UCAS Conservatoires 共用推荐信，而美国及独立院校每申一所都会给老师单独发上传链接，极易混淆哪位老师已传哪所。",
           rec: "pro_899",
           reqKind: "service",
-          unlockTitle: `开通联申进阶版 ¥899 立享：推荐信跨校进度表 + ${q.pro} 所名校解锁 + 得体催件草稿`,
-          pts: ["一张进度表看清每位推荐老师在共用通道与各独立院校的邀请/上传状态", "一键起草得体礼貌的中英文推荐信邀请与提醒邮件", "同步开放跨校曲目统筹、面试轮次管理、文书多版本恢复与 80 次常规 + 20 次深度精修"]
+          unlockTitle: `开通联申进阶版 ¥899 立享：推荐信跨校进度表 + ${q.pro} 所院校解锁 + 得体催件草稿`,
+          pts: ["一张进度表看清每位推荐老师在共用通道与各独立院校的邀请/上传状态", "一键起草得体礼貌的中英文推荐信邀请与提醒邮件", "同步开放跨校曲目统筹、面试轮次管理、文书逐句润色与 80 次常规 + 20 次深度精修"]
         },
         essay_versions: {
-          badge: "文书精修必备 · 历史版本保存与分校定制稿",
-          title: "改文书怕越改越乱？自动保存历史版本并一键生成分校定制稿",
-          pain: "不同音乐学院字数要求（500 / 800 / 1000 词）与意向导师方向不同，直接改同一份文档容易覆盖掉原本精彩的段落。",
+          badge: "文书精修必备 · 逐句润色与分校定制稿",
+          title: "开放 AI 逐句润色、历史版本随时恢复与分校定制稿",
+          pain: "不同音乐学院字数要求（500 / 800 / 1000 词）与意向导师方向不同；联申进阶版支持逐句打磨表达，并自动留存每版修改记录与分校定制稿。",
           rec: "pro_899",
           reqKind: "service",
-          unlockTitle: `开通联申进阶版 ¥899 立享：历史版本随时恢复 + 分校定制稿 + ${q.pro} 所名校解锁`,
-          pts: ["每次保存自动留存历史版本，随时查阅对比或一键恢复", "从通用主稿一键生成各目标音乐学院专属定制稿，互不覆盖", "开放文书深度润色建议与 80 次常规 + 20 次深度精修"]
+          unlockTitle: `开通联申进阶版 ¥899 立享：文书逐句润色 + 历史版本恢复 + 分校定制稿 + ${q.pro} 所院校解锁`,
+          pts: ["开放 AI 逐句润色，优化句式、衔接与地道表达（80 次常规 + 20 次深度精修）", "每次保存自动留存历史版本，随时查阅对比或一键恢复", "从通用主稿一键生成各目标音乐学院专属定制稿，互不覆盖"]
         },
         escort_voucher: {
-          badge: "🛡️ 零试错成本 · 18个月内签约全程服务 100% 全额抵扣",
-          title: "自主申请心里没底？让枫琴资深导师 1v1 把关一次，还能全额抵扣全程服务！",
-          pain: "选校冲刺梯度合不合理？预审曲目搭配稳不稳妥？个人陈述够不够打动招生官？尊享护航版既有全库畅查与真人导师把关，后续转全程服务一分钱不白花。",
+          badge: "🛡️ 18 个月内签约全程服务 · ¥1,299 全额抵扣",
+          title: "申请拿不准？约一次枫琴资深导师 1v1 把关，¥1,299 还能全额抵扣全程服务",
+          pain: "选校冲刺梯度合不合理？预审曲目搭配稳不稳妥？个人陈述够不够打动招生官？尊享护航版含全库 75+ 所不限数与真人导师把关，后续转全程服务一分钱不白花。",
           rec: "escort_1299",
           reqKind: "service",
-          unlockTitle: "开通尊享护航版 ¥1,299 立享：全库无限畅查 + 导师 1v1 把关 + 全额抵扣保障",
-          pts: [q.escort > 0 ? `名校要求解锁扩容至 ${q.escort} 所 + 200 次常规 + 60 次深度精修` : "全库英美顶尖音乐院校要求无限畅查（不限所数） + 200 次常规 + 60 次深度精修", "赠送 1 次【枫琴资深导师 1v1 选校曲目单 / 核心文书深度把关】", "18 个月内签约枫琴全程申请服务：已付 ¥1,299 100% 全额抵扣，已填档案完整同步至专属顾问！"]
+          unlockTitle: "开通尊享护航版 ¥1,299 立享：全库 75+ 所不限数 + 导师 1v1 把关 + 全额抵扣保障",
+          pts: [q.escort > 0 ? `院校要求解锁升至 ${q.escort} 所 + 200 次常规 + 60 次深度精修` : "全库 75+ 所全球音乐学院不限所数随时查 + 200 次常规 + 60 次深度精修", "赠送 1 次「枫琴资深导师 1v1 深度看稿」（选校曲目单或核心文书二选一）", "18 个月内签约枫琴全程申请服务：已付 ¥1,299 全额抵扣，已填档案直接同步至专属顾问"]
         }
       };
     return e[t] || e.repertoire;
@@ -100,29 +100,38 @@
     const n = ha();
     if (!n) return;
     const q = diyTierQuotas(),
+      ent = diyEnt(n),
       l_key = ["dual_platform", "library_quota", "template", "clean_pdf", "fourth_school", "repertoire", "recommenders", "essay_versions", "escort_voucher"].includes(e) ? e : diyPaywallAlias[e] || "repertoire",
       r = diyGetPaywallSpec(l_key),
-      c = o_tier || "pro_899";
+      tierOrder = ["free", "starter_599", "pro_899", "escort_1299"];
+    let c = o_tier;
+    if (!c) {
+      const recTier = r.rec || "pro_899",
+        curIdx = tierOrder.indexOf(ent.planEffective || "free"),
+        recIdx = tierOrder.indexOf(recTier);
+      c = curIdx >= recIdx && curIdx < tierOrder.length - 1 ? tierOrder[curIdx + 1] : recTier;
+    }
     diyPaywallState.key = l_key, diyPaywallState.ref = s, diyPaywallState.tier = c;
     const u_refName = ("school" === e || "library_quota" === l_key) && s ? dt(s)?.en || s : "template" === e && s ? Ys.find(t => t.id === s)?.title || "" : s,
       m_tiers = [
-        ["starter_599", "启航版", "¥599", `解锁 ${q.starter} 所名校 + 双平台截止`, `解锁 ${q.starter} 所名校 · 30校建档 · 多通道截止 · 15次AI · 无水印汇报单`],
-        ["pro_899", "联申进阶版", "¥899", `🔥 推荐多校联申 · 解锁 ${q.pro} 所`, `解锁 ${q.pro} 所名校 + 跨校曲目&AI核对 + 推荐信进度表 + 文书多版本 + 80 次常规 + 20 次深度精修`],
-        ["escort_1299", "尊享护航版", "¥1,299", "🛡️ 全库畅查 + 100%全额抵扣", `${q.escort > 0 ? "解锁 " + q.escort + " 所" : "全库名校无限畅查"} + 200 次常规 + 60 次深度精修+ 1次资深导师1v1把关 + 18个月全额抵扣全程服务`]
+        ["starter_599", "启航版", "¥599", `解锁 ${q.starter} 所院校 + 多通道截止`, `解锁 ${q.starter} 所全球音乐学院 · 30 校建档 · 多通道截止 · 15 次 AI 常规 · 无水印汇报单`],
+        ["pro_899", "联申进阶版", "¥899", `🔥 推荐多校联申 · 解锁 ${q.pro} 所`, `解锁 ${q.pro} 所全球音乐学院 + 跨校曲目&AI 核对 + 推荐信进度表 + 文书逐句润色与多版本 + 80 次常规 + 20 次深度精修`],
+        ["escort_1299", "尊享护航版", "¥1,299", "🛡️ 全库 75+ 所 + 全额抵扣", `${q.escort > 0 ? "解锁 " + q.escort + " 所" : "全库 75+ 所不限所数随时查"} + 200 次常规 + 60 次深度精修 + 1 次资深导师 1v1 把关 + 18 个月内 ¥1,299 全额抵扣全程服务`]
       ],
-      g_isGold = "escort_1299" === c,
+      selTier = m_tiers.find(t => t[0] === c) || m_tiers[1],
+      badgeCls = "escort_1299" === (r.rec || c) ? "vip" : "pro",
       p_shop = diyShopBtn("btn sm", "前往枫琴小红书 / 微店自助购码"),
       w_wxBtn = diyWxCopyBtn("btn sm");
     Oe({
-      title: u_refName && "library_quota" === l_key ? `解锁「${u_refName}」与更多英美音乐名校要求` : "升级枫琴音乐留学会员方案",
-      sub: "按需选择院校要求详查与申请管理工具",
+      title: u_refName && "library_quota" === l_key ? `解锁「${u_refName}」与更多全球音乐学院要求` : "升级枫琴音乐留学会员",
+      sub: r.unlockTitle || "按需选择院校要求与申请管理工具",
       wide: !0,
       cancelLabel: "稍后再看",
       submitLabel: "请顾问联系我",
       body: `<div class="diy-paywall stack">
-        <div><span class="diy-badge pro">推荐多校联申</span><h3>${a(r.title)}</h3><p class="small muted">${a(r.pts[0])}</p></div>
+        <div><span class="diy-badge ${badgeCls}">${a(r.badge || "多校联申推荐")}</span><h3>${a(r.title)}</h3>${r.pain ? `<p class="small muted" style="margin:4px 0 8px;line-height:1.65">${a(r.pain)}</p>` : ""}<div class="stack tight">${(r.pts || []).map(pt => `<div class="diy-check"><b>✓</b><span>${a(pt)}</span></div>`).join("")}</div></div>
         <div class="diy-tier-switch" role="group" aria-label="选择会员档位">${m_tiers.map(([key,name,price]) => `<button type="button" class="btn sm ${c === key ? "primary" : ""}" data-act="diy-pw-tier" data-tier="${key}" aria-pressed="${c === key}">${a(name)} ${a(price)}${key === "pro_899" ? " · 主推" : ""}</button>`).join("")}</div>
-        <section class="card diy-selected-tier"><b>${a(m_tiers.find(t => t[0] === c)?.[1] || "联申进阶版")} ${a(m_tiers.find(t => t[0] === c)?.[2] || "¥899")} / 365 天</b><p class="small">${a(m_tiers.find(t => t[0] === c)?.[4] || "")}</p></section>
+        <section class="card diy-selected-tier"><b>${a(selTier[1])} ${a(selTier[2])} / 365 天</b><p class="small">${a(selTier[4])}</p></section>
         <div><label for="diyModalRedeemInput" class="small">兑换码</label><div class="row mt8 diy-redeem-row"><input class="input" id="diyModalRedeemInput" autocomplete="off" placeholder="输入兑换码"><button type="button" class="btn sm primary" data-act="diy-modal-redeem">兑换</button></div><p class="tiny muted">兑换码输入后立即生效；顾问人工开通会在 24 小时内完成</p></div>
         <div class="diy-contact row">${ba()}<div class="stack tight"><span class="small">可向顾问咨询套餐或人工开通。</span><div class="row" style="flex-wrap:wrap">${w_wxBtn}${p_shop}</div></div></div>
       </div>`,
@@ -146,13 +155,14 @@
       }
     });
   }
+  if ("undefined" != typeof window) window.FQ_DIY_PAYWALL = (k, ref = "", tier = "") => diyOpenPaywall(k, ref, tier);
   const Nn_front = ["school", "template", "report", "library", "service"];
   function Oa(t, e = "") {
     diyOpenPaywall(t, e);
   }
   function diyAssertWritable(t) {
     if (!t) throw new Error("请先登录");
-    if (diyEnt(t).readOnly) throw new Error("会员已到期，当前处于安心只读保护状态；请先导出备份或续期恢复编辑权限");
+    if (diyEnt(t).readOnly) throw new Error("会员已到期，档案保留可查阅和导出；续期后即可恢复编辑");
   }
   function diySyncPrimaryAppFields(t, e) {
     const s = diyPartsOf(t, e);
@@ -182,7 +192,7 @@
       options: cs()
     })}${Le("system", "主申请通道（也可在概览添加多通道）", e.system)}${Le("deadline", "核心截止日期", e.deadline, "date")}${Le("note", "申请备注", e.note, "textarea", {
       full: !0
-    })}</div>` : `<div class="tiny muted2" style="font-weight:800">从英美名校要求库选择（已按「${a(ot(t.majorId))}」智能排序 · 已解锁 ${ua.openSchools(t).length} 所${d.allSchools ? "" : ` / 当前档位可解锁 ${d.schoolQuota} 所`}）</div>
+    })}</div>` : `<div class="tiny muted2" style="font-weight:800">从全球音乐学院要求库选择（已按「${a(ot(t.majorId))}」智能排序 · 已解锁 ${ua.openSchools(t).length} 所${d.allSchools ? "" : ` / 当前档位可解锁 ${d.schoolQuota} 所`}）</div>
     <div style="max-height:300px;overflow:auto;padding-right:4px">${i.filter(e => ua.school(t, e.id)).map(l).join("")}${i.filter(e => !ua.school(t, e.id)).map(l).join("")}</div>
     <label class="diy-pick ${n ? "" : "sel"}"><input type="radio" name="schoolId" value="" ${n ? "" : "checked"}><span class="abbr" style="background:#8E8798">＋</span><span style="flex:1"><b>自主添加其他音乐院校</b><br><span class="tiny muted2">如德国/奥地利国立音乐学院或综合大学音乐学院，不占用名校库解锁名额</span></span></label>
     <div class="form-grid mt16">${Le("name", "自主添加时：院校名称", "", "text", {
@@ -354,7 +364,7 @@
       if (ea.of("apps", e.id).length >= s.appLimit) return void diyOpenPaywall("fourth_school");
       Oe({
         title: "添加目标音乐院校",
-        sub: `当前已建档 ${ea.of("apps", e.id).length} / ${s.appLimit} 所 · 可从英美名校库导入或自主添加`,
+        sub: `当前已建档 ${ea.of("apps", e.id).length} / ${s.appLimit} 所 · 可从全球院校库导入或自主添加`,
         wide: !0,
         body: Ca(e, null, t.dataset.school),
         submitLabel: "✓ 添加目标院校",
@@ -764,48 +774,122 @@
         }) : s.slice(0, 15).map(t => ({ school: t, abbr: t.abbr || t.en.slice(0, 4), name: t.en, country: t.country || "", tag: "目标调研" }))).slice(0, 15);
       Oe({
         title: "我的音乐留学目标选校卡",
-        sub: "仅展示学校名称、国家地区与当前申请阶段，自动隐藏个人手机号与文书隐私，适合保存或分享至小红书 / 朋友圈打卡",
+        sub: "生成一张可直接发小红书 / 朋友圈的选校打卡图（自动隐藏手机号与文书）",
         wide: !0,
         cancelLabel: "关闭",
         footExtra: `<button type="button" class="btn primary" data-act="diy-share-download">${I("download")} 保存高清选校卡图片</button>`,
         body: `<div class="diy-xhs-preview" id="diySharePreview">
           ${diyWmLogo()}
           <div class="fq-grad-inner">
-            <div class="tiny" style="opacity:.8;letter-spacing:.1em">FANTASME MUSIC APPLY · 音乐留学选校清单</div>
-            <h3 style="margin:6px 0 2px;font-size:20px;color:#fff">${a(t.season || "2027 Fall")} · ${a(ot(t.majorId))} ${a(wa(t.level))}选校单</h3>
-            <div class="tiny" style="opacity:.85;margin-bottom:12px">申请者：${a(t.name)} · 共规划 ${i.length} 所目标音乐院校</div>
-            <div class="stack tight">${i.map(t => `<div style="background:rgba(255,255,255,.13);border-radius:10px;padding:8px 11px;display:flex;align-items:center;gap:10px">${fqSchoolLogo(t.school, 28)}<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${a(t.name)}</div><div style="font-size:11px;opacity:.78">${a(t.country)}</div></div><span style="font-size:11px;background:rgba(255,255,255,.18);padding:2px 8px;border-radius:99px">${a(t.tag)}</span></div>`).join("") || '<div class="small">先添加目标院校或解锁名校要求后再生成选校卡效果更佳</div>'}</div>
-            <div class="tiny" style="opacity:.75;margin-top:14px;text-align:center">枫琴申请工作站 · 英美音乐名校申请规划</div>
+            <div class="tiny" style="opacity:.82;letter-spacing:.1em;font-weight:700">FANTASME APPLICATION CENTER · 选校打卡</div>
+            <h3 style="margin:6px 0 2px;font-size:20px;color:#fff">${a(t.season || "2027 Fall")} · ${a(ot(t.majorId))} ${a(wa(t.level))} 选校单</h3>
+            <div class="tiny" style="opacity:.85;margin-bottom:12px">${a(t.name)} · 共规划 ${i.length} 所目标音乐学院</div>
+            <div class="stack tight">${i.map(t => `<div style="background:rgba(255,255,255,.13);border-radius:10px;padding:8px 11px;display:flex;align-items:center;gap:10px">${fqSchoolLogo(t.school, 28)}<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${a(t.name)}</div><div style="font-size:11px;opacity:.78">${a(t.country)}</div></div><span style="font-size:11px;background:rgba(255,255,255,.18);padding:2px 8px;border-radius:99px;flex:none">${a(t.tag)}</span></div>`).join("") || '<div style="background:rgba(255,255,255,.11);border-radius:10px;padding:14px;font-size:12.5px;opacity:.9">先添加目标院校或解锁院校要求后再生成选校卡效果更佳</div>'}</div>
+            <div class="tiny" style="opacity:.75;margin-top:14px;text-align:center">枫琴申请工作站 · 全球音乐学院申请规划</div>
           </div>
         </div>`
       });
     },
-    "diy-share-download"() {
+    async "diy-share-download"() {
       const t = ha();
       if (!t) return;
       const e = ea.of("apps", t.id),
         s = ua.openSchools(t),
-        i = (e.length ? e.map(t => {
+        items = (e.length ? e.map(t => {
           const e = t.schoolId ? dt(t.schoolId) : null;
-          return { abbr: e?.abbr || (t.name || "SCH").slice(0, 4).toUpperCase(), name: t.name, country: e?.country || "目标院校", tag: Js[t.stage || 0] };
-        }) : s.slice(0, 15).map(t => ({ abbr: t.abbr || t.en.slice(0, 4), name: t.en, country: t.country || "", tag: "目标调研" }))).slice(0, 15),
-        d = document.createElement("canvas"),
+          return { school: e || t, logo: e?.logo || "", logoBg: e?.logoBg || "", abbr: e?.abbr || (t.name || "SCH").slice(0, 4).toUpperCase(), name: t.name, country: e?.country || "目标院校", tag: Js[t.stage || 0] };
+        }) : s.slice(0, 15).map(t => ({ school: t, logo: t.logo || "", logoBg: t.logoBg || "", abbr: t.abbr || t.en.slice(0, 4), name: t.en, country: t.country || "", tag: "目标调研" }))).slice(0, 15);
+      const loadImg = url => new Promise(res => {
+        if (!url || !/^\/(?:school-logos|api\/reqdb\/logo)\//.test(url)) return res(null);
+        const img = new Image();
+        let settled = !1;
+        const done = v => { if (!settled) { settled = !0; res(v); } };
+        const timer = setTimeout(() => done(null), 2500);
+        img.onload = () => { clearTimeout(timer); done(img); };
+        img.onerror = () => { clearTimeout(timer); done(null); };
+        img.src = url;
+      });
+      const logos = await Promise.all(items.map(it => loadImg(it.logo)));
+      const d = document.createElement("canvas"),
         n = 750,
-        o = Math.max(640, 250 + 54 * i.length);
+        rowH = 66,
+        rowGap = 10,
+        bodyH = items.length ? items.length * (rowH + rowGap) - rowGap : 84,
+        o = Math.max(520, 224 + bodyH + 74);
       d.width = n, d.height = o;
       const r = d.getContext("2d"),
-        c = r.createLinearGradient(0, 0, n, o);
-      c.addColorStop(0, "#2E1F47"), c.addColorStop(.55, "#51306E"), c.addColorStop(1, "#8E2F8C"), r.fillStyle = c, r.fillRect(0, 0, n, o);
-      r.fillStyle = "rgba(255,255,255,0.75)", r.font = "bold 18px sans-serif", r.fillText("FANTASME MUSIC APPLY · 音乐留学选校清单", 44, 58);
-      r.fillStyle = "#FFFFFF", r.font = "bold 32px sans-serif", r.fillText(`${t.season || "2027 Fall"} · ${ot(t.majorId)} ${wa(t.level)}选校清单`, 44, 104);
-      r.fillStyle = "rgba(255,255,255,0.82)", r.font = "20px sans-serif", r.fillText(`${t.name} · 共 ${i.length} 所目标音乐院校`, 44, 140);
-      i.forEach((t, e) => {
-        const s = 172 + 52 * e;
-        r.fillStyle = "rgba(255,255,255,0.14)", r.fillRect(44, s, n - 88, 42);
-        r.fillStyle = "#FFFFFF", r.font = "bold 18px sans-serif", r.fillText(`[${t.abbr}]  ${String(t.name).slice(0, 34)}`, 60, s + 27);
-        r.fillStyle = "rgba(255,255,255,0.8)", r.font = "16px sans-serif", r.fillText(`${t.country} · ${t.tag}`, n - 210, s + 27);
-      });
-      r.fillStyle = "rgba(255,255,255,0.7)", r.font = "17px sans-serif", r.fillText("枫琴申请工作站 · 英美音乐名校申请规划", 44, o - 34);
+        rrect = (x, y, w, h, rad) => {
+          r.beginPath();
+          if ("function" == typeof r.roundRect) r.roundRect(x, y, w, h, rad);
+          else {
+            const k = Math.min(rad, w / 2, h / 2);
+            r.moveTo(x + k, y), r.arcTo(x + w, y, x + w, y + h, k), r.arcTo(x + w, y + h, x, y + h, k), r.arcTo(x, y + h, x, y, k), r.arcTo(x, y, x + w, y, k), r.closePath();
+          }
+        },
+        cutText = (txt, maxW) => {
+          const str = String(txt || "");
+          if (r.measureText(str).width <= maxW) return str;
+          let lo = 0, hi = str.length;
+          while (lo < hi) {
+            const mid = Math.ceil((lo + hi) / 2);
+            r.measureText(str.slice(0, mid) + "…").width <= maxW ? lo = mid : hi = mid - 1;
+          }
+          return str.slice(0, Math.max(1, lo)) + "…";
+        };
+      // Unified purple gradient matching .fq-grad-plum & .diy-xhs-preview
+      const g = r.createLinearGradient(0, 0, n, o);
+      g.addColorStop(0, "#2D1E4A"), g.addColorStop(.58, "#482B72"), g.addColorStop(1, "#6B2D6C"), r.fillStyle = g, r.fillRect(0, 0, n, o);
+      // Warm corner highlight
+      const glow = r.createRadialGradient(n - 60, 40, 10, n - 60, 40, 260);
+      glow.addColorStop(0, "rgba(246,165,74,0.22)"), glow.addColorStop(1, "rgba(246,165,74,0)"), r.fillStyle = glow, r.fillRect(0, 0, n, o);
+      // Pure-graphic dual-ribbon monochrome watermark (top-right)
+      if ("function" == typeof Path2D) {
+        r.save(), r.translate(n - 196, -12), r.scale(1.8, 1.8);
+        r.fillStyle = "rgba(255,255,255,0.09)", r.fill(new Path2D("M22 92C26 56 44 26 86 18C68 32 56 50 52 72C48 92 38 102 22 92Z"));
+        r.fillStyle = "rgba(255,255,255,0.065)", r.fill(new Path2D("M48 102C54 74 70 50 104 42C88 58 78 72 74 90C70 102 60 108 48 102Z"));
+        r.beginPath(), r.arc(92, 28, 5, 0, Math.PI * 2), r.fillStyle = "rgba(255,255,255,0.06)", r.fill();
+        r.restore();
+      }
+      const fontSans = '"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif';
+      r.fillStyle = "rgba(255,255,255,0.82)", r.font = `700 17px ${fontSans}`, r.fillText("FANTASME APPLICATION CENTER · 选校打卡", 44, 62);
+      r.fillStyle = "#FFFFFF", r.font = `800 32px ${fontSans}`, r.fillText(cutText(`${t.season || "2027 Fall"} · ${ot(t.majorId)} ${wa(t.level)} 选校单`, n - 88), 44, 112);
+      r.fillStyle = "rgba(255,255,255,0.85)", r.font = `500 20px ${fontSans}`, r.fillText(`${t.name} · 共规划 ${items.length} 所目标音乐学院`, 44, 150);
+      if (!items.length) {
+        rrect(44, 184, n - 88, 84, 14), r.fillStyle = "rgba(255,255,255,0.12)", r.fill();
+        r.fillStyle = "rgba(255,255,255,0.9)", r.font = `500 20px ${fontSans}`, r.fillText("先添加目标院校或解锁院校要求后再生成选校卡效果更佳", 68, 234);
+      } else {
+        items.forEach((it, idx) => {
+          const y = 184 + idx * (rowH + rowGap);
+          rrect(44, y, n - 88, rowH, 14), r.fillStyle = "rgba(255,255,255,0.13)", r.fill();
+          // School logo box (44x44)
+          const lx = 58, ly = y + 11, ls = 44, img = logos[idx];
+          rrect(lx, ly, ls, ls, 10), r.fillStyle = it.logoBg || (img ? "#FFFFFF" : "rgba(255,255,255,0.2)"), r.fill();
+          if (img) {
+            r.save(), rrect(lx, ly, ls, ls, 10), r.clip();
+            const pad = 4, box = ls - pad * 2, ratio = Math.min(box / (img.naturalWidth || img.width || 1), box / (img.naturalHeight || img.height || 1));
+            const dw = (img.naturalWidth || img.width) * ratio, dh = (img.naturalHeight || img.height) * ratio;
+            r.drawImage(img, lx + (ls - dw) / 2, ly + (ls - dh) / 2, dw, dh);
+            r.restore();
+          } else {
+            r.fillStyle = "#FFFFFF", r.font = `800 13px ${fontSans}`, r.textAlign = "center";
+            r.fillText(String(it.abbr || "SCH").slice(0, 4), lx + ls / 2, ly + 27);
+            r.textAlign = "left";
+          }
+          // Right stage pill (measured dynamically to prevent collision)
+          const tagText = String(it.tag || "目标调研");
+          r.font = `700 15px ${fontSans}`;
+          const pillW = Math.ceil(r.measureText(tagText).width) + 28, pillH = 28, pillX = n - 58 - pillW, pillY = y + (rowH - pillH) / 2;
+          rrect(pillX, pillY, pillW, pillH, 14), r.fillStyle = "rgba(255,255,255,0.2)", r.fill();
+          r.fillStyle = "#FFFFFF", r.textAlign = "center", r.fillText(tagText, pillX + pillW / 2, pillY + 19), r.textAlign = "left";
+          // School name & country with collision-safe truncation
+          const textX = lx + ls + 14, maxTextW = Math.max(120, pillX - textX - 16);
+          r.fillStyle = "#FFFFFF", r.font = `700 20px ${fontSans}`, r.fillText(cutText(it.name, maxTextW), textX, y + 30);
+          r.fillStyle = "rgba(255,255,255,0.78)", r.font = `500 15px ${fontSans}`, r.fillText(cutText(it.country, maxTextW), textX, y + 52);
+        });
+      }
+      // Footer
+      r.strokeStyle = "rgba(255,255,255,0.16)", r.lineWidth = 1, r.beginPath(), r.moveTo(44, o - 60), r.lineTo(n - 44, o - 60), r.stroke();
+      r.fillStyle = "rgba(255,255,255,0.75)", r.font = `500 17px ${fontSans}`, r.textAlign = "center", r.fillText("枫琴申请工作站 · 全球音乐学院申请规划", n / 2, o - 28), r.textAlign = "left";
       const u = d.toDataURL("image/png"),
         p = document.createElement("a");
       p.href = u, p.download = `fantasme-schools-${l()}.png`, document.body.appendChild(p), p.click(), p.remove(), Ae("✓ 高清选校卡已保存至本地", { ok: !0 });
@@ -892,15 +976,6 @@
     },
     "diy-auth-tab"(t) {
       Na = t.dataset.tab, Vs();
-    },
-    "diy-shot"() {
-      Oe({
-        title: "枫琴申请工作站 · 申请规划总览示例",
-        sub: "示例预览",
-        wide: !0,
-        cancelLabel: "关闭",
-        body: `<img src="${s}" alt="申请规划总览" style="width:100%;border-radius:10px;border:1px solid var(--line)">`
-      });
     },
     "diy-login-as"(t) {
       va.login(t.dataset.id), se.logout(), location.hash = "#/home", Vs();
@@ -1053,7 +1128,7 @@
       o = new Set(e?.applicationIds || (s ? [s] : [])),
       l = w(e?.text || "");
     Oe({
-      title: e ? (d ? "文书写作与智能润色 · " + e.title : "查看文书 · " + e.title) : "新建申请文书（支持 5,000 词在线写作 + AI 智能润色）",
+      title: e ? (d ? (i.hasEssayVersions ? "文书写作与逐句润色 · " : "文书写作与语法检查 · ") + e.title : "查看文书 · " + e.title) : (i.hasEssayVersions ? "新建申请文书（5,000 词在线写作 + AI 逐句润色）" : "新建申请文书（5,000 词在线写作 + AI 语法与结构检查）"),
       wide: !0,
       submitLabel: d ? "保存文书" : "",
       cancelLabel: d ? "取消" : "关闭",
@@ -1069,7 +1144,7 @@
         full: !0,
         placeholder: "如：补充目标院校导师与现代曲目段落"
       }) : ""}
-      <div class="field full"><div class="row between"><label>在线正文（上限 ${x} 词）</label><span class="tiny muted2 ${l > x ? "over" : ""}" id="verCount">${l} / ${x} words</span></div><textarea class="textarea" id="verTextArea" data-diy-doc="${a(e?.id || "__draft__")}" name="text" rows="14" ${d ? "" : "readonly"} placeholder="在此粘贴或撰写英文/中文申请文书草稿；上方智能文书工具栏可逐句检查语法、结构与目标院校契合度（严守学术诚信，不代写整篇）…">${a(e?.text || "")}</textarea></div></div>
+      <div class="field full"><div class="row between"><label>在线正文（上限 ${x} 词）</label><span class="tiny muted2 ${l > x ? "over" : ""}" id="verCount">${l} / ${x} words</span></div><textarea class="textarea" id="verTextArea" data-diy-doc="${a(e?.id || "__draft__")}" name="text" rows="14" ${d ? "" : "readonly"} placeholder="${i.hasEssayVersions ? "在此粘贴或撰写英文/中文申请文书草稿；上方 AI 文书助手支持语法/结构检查与逐句润色（不代写整篇）…" : "在此粘贴或撰写英文/中文申请文书草稿；上方 AI 文书助手支持语法、结构与篇幅检查（联申进阶版开放逐句润色）…"}">${a(e?.text || "")}</textarea></div></div>
       <div class="form-section">关联目标院校（不勾选则为各校通用主稿）</div>
       <div class="diy-grants">${n.map(t => `<label class="small" style="display:flex;gap:7px;align-items:center"><input type="checkbox" name="applicationIds" value="${a(t.id)}" ${o.has(t.id) ? "checked" : ""} ${d ? "" : "disabled"}> ${a(t.name)}</label>`).join("") || '<span class="tiny muted2">通用主稿</span>'}</div>`,
       footExtra: e && d ? `<button type="button" class="btn danger" data-act="diy-doc-del" data-id="${a(e.id)}">删除</button>` : "",
@@ -2001,7 +2076,7 @@
         proSchoolQuota: Math.max(1, Math.min(100, Math.floor(Number(a.proSchoolQuota)) || 8)),
         escortSchoolQuota: Math.max(0, Math.min(500, Math.floor(Number(a.escortSchoolQuota) || 0))),
         majorSchools: o_mjs,
-        serviceTitle: a.serviceTitle || "枫琴英美音乐留学全程服务",
+        serviceTitle: a.serviceTitle || "枫琴音乐留学全程服务",
         serviceText: a.serviceText || "",
         shopUrl: n,
         shopLabel: (a.shopLabel || "").trim().slice(0, 40),
@@ -2036,7 +2111,7 @@
     if (s < 0) return e;
     if ("reg" === Na) {
       const t = e.lastIndexOf("</div></div>");
-      return e.slice(0, s) + Pa() + (ea.cfg.openRegister ? `<form id="diyRegForm" class="stack tight"><div class="tiny muted2">免费自助注册 · 赠 ${q.free} 所英美音乐名校要求自选解锁 + 5,000 词在线文书 + 2 次 AI 体验</div>
+      return e.slice(0, s) + Pa() + (ea.cfg.openRegister ? `<form id="diyRegForm" class="stack tight"><div class="tiny muted2">免费自助注册 · 赠 ${q.free} 所全球音乐学院官方要求自选解锁 + 5,000 词在线文书 + 2 次 AI 体验</div>
       <div class="form-grid">${Le("phone", "手机号（登录账号）", "", "text", {
         required: !0,
         placeholder: "11 位手机号"
@@ -2101,7 +2176,7 @@
               ${Le("note", "批次备注（如：12月小红书流行演唱/钢琴专题）", "", "text", { full: !0 })}
             </div></div>
           </form>
-          <section class="panel"><div class="panel-head"><div><h3>${I("user")} 顾问微信二维码</h3><p>展示在学生端首校引导第 1 步、会员中心与升级咨询窗</p></div></div><div class="panel-body"><div class="row" style="gap:16px;align-items:center">${ba("lg")}<div class="stack tight"><label class="btn">${I("upload")} 上传二维码图片<input type="file" accept="image/png,image/jpeg,image/webp" data-act="diy-qr-file" style="display:none"></label>${s.qr ? '<button class="btn danger sm" data-act="diy-qr-clear">移除二维码</button>' : ""}<div class="tiny muted2">PNG / JPG / WebP，小于 400 KB；下方全局设置可同时配置顾问微信号供学生一键复制</div></div></div></div></section>
+          <section class="panel"><div class="panel-head"><div><h3>${I("user")} 顾问微信二维码</h3><p>展示在学生端首校引导第 1 步、会员与兑换码页及升级咨询窗</p></div></div><div class="panel-body"><div class="row" style="gap:16px;align-items:center">${ba("lg")}<div class="stack tight"><label class="btn">${I("upload")} 上传二维码图片<input type="file" accept="image/png,image/jpeg,image/webp" data-act="diy-qr-file" style="display:none"></label>${s.qr ? '<button class="btn danger sm" data-act="diy-qr-clear">移除二维码</button>' : ""}<div class="tiny muted2">PNG / JPG / WebP，小于 400 KB；下方全局设置可同时配置顾问微信号供学生一键复制</div></div></div></div></section>
         </div>
         <section class="panel mt16"><div class="panel-head"><div><h3>${I("shield")} 兑换码脱敏台账（最近 ${n.length} 条${d.unused != null ? ` · 未核销 ${d.unused} / 已核销 ${d.redeemed || 0}` : ""}）</h3><p>数据库不保存明文码，仅展示前后缀脱敏指纹与核销归属</p></div><button class="btn sm" data-act="diy-codes-refresh">刷新台账</button></div>
           <div class="table-wrap"><table><thead><tr><th>脱敏兑换码</th><th>渠道</th><th>档位 / 天数</th><th>状态</th><th>核销账号 / 时间</th><th>批次备注</th><th></th></tr></thead><tbody>${n.map(t => {
@@ -2121,7 +2196,7 @@
             ${Le("shopLabel", "自助购码按钮文案（选填）", s.shopLabel || "", "text", { placeholder: "前往小红书 / 微店自助购码" })}
             ${Le("serviceText", "全程服务介绍", s.serviceText, "textarea", { full: !0 })}
           </div>
-          <details class="card mt16"><summary style="cursor:pointer;font-weight:800;color:var(--accent)">🎯 各专业首校引导优先推荐院校顺序（点击展开按专业配置，支持英美 15 所名校 ID）</summary>
+          <details class="card mt16"><summary style="cursor:pointer;font-weight:800;color:var(--accent)">🎯 各专业首校引导优先推荐院校顺序（点击展开按专业配置，支持全球院校库 ID）</summary>
             <div class="tiny muted2 mt8">可用院校 ID：${i.map(t => `<code>${a(t.id)}</code>(${a(t.zh || t.abbr)})`).join(" · ")}。按优先级用英文逗号分隔，如流行演唱默认优先推荐 <code>berklee, leeds, rncm, trinity, guildhall, rbc</code>。</div>
             <div class="form-grid mt8">${cs().map(([t, e]) => Le("mjs_" + t, `${e} (${t})`, ((s.majorSchools && s.majorSchools[t]) || DIY_DEFAULT_MAJOR_SCHOOLS[t] || []).join(", "), "text")).join("")}</div>
           </details>

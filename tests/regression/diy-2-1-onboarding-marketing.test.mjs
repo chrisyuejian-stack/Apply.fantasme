@@ -273,7 +273,7 @@ test('DIY 2.1 新手首校向导、原子注册自动登录、店铺链接配置
       assert.equal(loginPage.status, 200);
       assert.ok(loginPage.text.includes('<body>'), '/login must retain literal <body> tag');
       assert.ok(loginPage.text.includes('hero-poster'), '/login must render left marketing hero poster');
-      assert.ok(loginPage.text.includes('class="fq-wm" src="/logo.png"'), '/login hero must render Fantasme logo watermark');
+      assert.ok(loginPage.text.includes('<svg class="fq-wm"'), '/login hero must render inline pure-graphic Fantasme SVG watermark');
       assert.ok(loginPage.text.includes('id="heroGoReg"'), '/login hero must include direct register CTA');
 
       const embedPage = await h.call('/embed-login');

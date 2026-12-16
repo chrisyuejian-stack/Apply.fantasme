@@ -624,6 +624,6 @@
       full: !0
     })}${Le("username", "学生登录名", "", "text", {
       placeholder: "如 lin.yuxi",
-      hint: "阶段二接入服务器后由系统生成初始密码"
+      hint: "创建后由系统自动生成初始密码"
     })}` : ""}\n  </div>`;
   }

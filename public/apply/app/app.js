@@ -2997,7 +2997,7 @@
       full: !0
     })}${Le("username", "学生登录名", "", "text", {
       placeholder: "如 lin.yuxi",
-      hint: "阶段二接入服务器后由系统生成初始密码"
+      hint: "创建后由系统自动生成初始密码"
     })}` : ""}\n  </div>`;
   }
   // M2：浏览器给 .pages/.md 等的 File.type 常为空，按扩展名给出服务端白名单中的 Content-Type。
@@ -5458,7 +5458,7 @@
   function Vs() {
     const s = document.getElementById("app");
     if (!se.user) return s.innerHTML = t ? "" : Us(), void (t && (location.href = "/login"));
-    if (t && ae().mustChange) return void (s.innerHTML = (!0, `<div class="login"><div class="login-card"><div class="brand"><img src="${e}" alt="Fantasme"><div><div class="brand-title">枫琴申请工作站</div><div class="brand-en">Admissions Workspace</div></div></div>\n    <h3 style="margin:4px 0 4px;color:var(--accent)">首次登录，请设置新密码</h3><p class="small muted" style="margin-top:0">${a(ae()?.name || "")}，新密码至少 8 位，需同时包含字母和数字。</p>\n    <form id="pwForm" class="stack tight">${Le("old", "初始密码", "", "password", {
+    if (t && ae().mustChange) return void (s.innerHTML = (!0, `<div class="login"><div class="login-card"><div class="brand"><img src="${e}" alt="Fantasme"><div><div class="brand-title">枫琴申请工作站</div><div class="brand-en">Fantasme Application Center</div></div></div>\n    <h3 style="margin:4px 0 4px;color:var(--accent)">首次登录，请设置新密码</h3><p class="small muted" style="margin-top:0">${a(ae()?.name || "")}，新密码至少 8 位，需同时包含字母和数字。</p>\n    <form id="pwForm" class="stack tight">${Le("old", "初始密码", "", "password", {
       required: !0
     })}${Le("new", "新密码", "", "password", {
       required: !0
@@ -5994,7 +5994,7 @@
               d = s.flatMap(t => Et(t).map(e => Object.assign({
                 app: t
               }, e))).filter(t => u(t.date) >= 0).sort((t, e) => $(t.date, e.date));
-            return `<div class="row no-print" style="justify-content:space-between;margin-bottom:14px"><button class="btn" data-act="go" data-href="#/student/${t}">${I("back")} 返回学生</button><button class="btn primary" data-act="print">${I("download")} 打印 / 存为 PDF</button></div>\n  <div class="report">\n    <div class="row between"><div><div style="font:italic 15px var(--display);color:var(--focus)">Fantasme · Admissions</div><h1>${a(e.name)} · 申请进度报告</h1><div class="small muted">${a(e.englishName || "")} · ${a(e.season)} · ${"PG" === e.level ? "研究生" : "本科"} · ${a(ot(e.majorId))}</div></div><div class="small muted" style="text-align:right">生成日期 ${p(l())}<br>负责顾问 ${a($t(e.advisorId))}</div></div>\n    <h3>各院校申请进度</h3>\n    <table><thead><tr><th>院校 / 项目</th><th>当前阶段</th><th>申请提交</th><th>考试 / 录像</th><th>录取结果</th></tr></thead><tbody>${s.map(t => `<tr><td><b>${a(ft(t))}</b> ${a(t.program || "")}<div class="td-sub">${a(gt(t))}</div></td><td>${a(Dt(t).label)}</td><td class="small">${St(t).map(t => a(It(t.sub)) + "：" + (jt(t) ? "已提交" + (t.sub.submittedAt ? " " + p(t.sub.submittedAt) : "") : a(X(_, t.sub?.status || "not_started")))).join("<br>") || "—"}</td><td class="small">${bt.roundsOf(t.id).map(t => a(X(L, t.kind)) + "：" + a(X(M(t.kind), t.status)) + (t.date ? " " + p(t.date) : "")).join("<br>") || "—"}</td><td>${a(X(B, t.outcome?.type || "pending"))}${t.outcome?.conditions ? '<div class="td-sub">' + a(t.outcome.conditions) + "</div>" : ""}</td></tr>`).join("")}</tbody></table>\n    <h3>接下来的关键日期</h3>\n    ${d.length ? `<table><thead><tr><th>日期</th><th>院校</th><th>事项</th></tr></thead><tbody>${d.map(t => `<tr><td>${p(t.date)}</td><td>${a(ft(t.app))}</td><td>${a(t.label)}</td></tr>`).join("")}</tbody></table>` : '<p class="small muted">暂无</p>'}\n    <h3>文书进度</h3>\n    <table><thead><tr><th>文书</th><th>用于</th><th>状态</th></tr></thead><tbody>${i.map(t => `<tr><td>${a(t.title)}</td><td class="small">${a(Ut(t))}</td><td>${zt(t) ? "已定稿并提交" : a(X(U, t.status))}</td></tr>`).join("") || '<tr><td colspan="3" class="muted">暂无</td></tr>'}</tbody></table>\n    <p class="tiny muted2" style="margin-top:22px">日期以院校官方通知为准。本报告不含内部备注与账号信息。</p>\n  </div>`;
+            return `<div class="row no-print" style="justify-content:space-between;margin-bottom:14px"><button class="btn" data-act="go" data-href="#/student/${t}">${I("back")} 返回学生</button><button class="btn primary" data-act="print">${I("download")} 打印 / 存为 PDF</button></div>\n  <div class="report">\n    <div class="row between"><div class="row" style="gap:12px;align-items:center"><img src="/logo.png" alt="Fantasme" style="width:44px;height:40px;object-fit:contain"><div><div style="font:italic 14px var(--display);color:var(--focus)">Fantasme Application Center</div><h1>${a(e.name)} · 申请进度报告</h1><div class="small muted">${a(e.englishName || "")} · ${a(e.season)} · ${"PG" === e.level ? "研究生" : "本科"} · ${a(ot(e.majorId))}</div></div></div><div class="small muted" style="text-align:right">生成日期 ${p(l())}<br>负责顾问 ${a($t(e.advisorId))}</div></div>\n    <h3>各院校申请进度</h3>\n    <table><thead><tr><th>院校 / 项目</th><th>当前阶段</th><th>申请提交</th><th>考试 / 录像</th><th>录取结果</th></tr></thead><tbody>${s.map(t => `<tr><td><b>${a(ft(t))}</b> ${a(t.program || "")}<div class="td-sub">${a(gt(t))}</div></td><td>${a(Dt(t).label)}</td><td class="small">${St(t).map(t => a(It(t.sub)) + "：" + (jt(t) ? "已提交" + (t.sub.submittedAt ? " " + p(t.sub.submittedAt) : "") : a(X(_, t.sub?.status || "not_started")))).join("<br>") || "—"}</td><td class="small">${bt.roundsOf(t.id).map(t => a(X(L, t.kind)) + "：" + a(X(M(t.kind), t.status)) + (t.date ? " " + p(t.date) : "")).join("<br>") || "—"}</td><td>${a(X(B, t.outcome?.type || "pending"))}${t.outcome?.conditions ? '<div class="td-sub">' + a(t.outcome.conditions) + "</div>" : ""}</td></tr>`).join("")}</tbody></table>\n    <h3>接下来的关键日期</h3>\n    ${d.length ? `<table><thead><tr><th>日期</th><th>院校</th><th>事项</th></tr></thead><tbody>${d.map(t => `<tr><td>${p(t.date)}</td><td>${a(ft(t.app))}</td><td>${a(t.label)}</td></tr>`).join("")}</tbody></table>` : '<p class="small muted">暂无</p>'}\n    <h3>文书进度</h3>\n    <table><thead><tr><th>文书</th><th>用于</th><th>状态</th></tr></thead><tbody>${i.map(t => `<tr><td>${a(t.title)}</td><td class="small">${a(Ut(t))}</td><td>${zt(t) ? "已定稿并提交" : a(X(U, t.status))}</td></tr>`).join("") || '<tr><td colspan="3" class="muted">暂无</td></tr>'}</tbody></table>\n    <p class="tiny muted2" style="margin-top:22px">日期以院校官方通知为准。本报告不含内部备注与账号信息。</p>\n  </div>`;
           }(i.a);
           break;
         case "library":
@@ -6016,7 +6016,7 @@
       o = Fs(),
       r = ["student", "app", "report", "preview"].includes(i.name) || "intake" === i.name && !le() ? "students" : "doc" === i.name ? (le() ? "home" : "docs") : i.name,
       isStudentShell = le();
-    s.innerHTML = `<div class="shell${isStudentShell ? " has-student-nav" : ""}">\n    <div class="sidebar-backdrop" data-act="close-nav"></div>\n    <aside class="sidebar">\n      <div class="brand"><img src="${e}" alt="Fantasme"><div><div class="brand-title">枫琴申请工作站</div><div class="brand-en">Admissions Workspace</div></div></div>\n      <nav class="nav">${o.map(([t, e, s, i]) => `<button class="nav-btn ${r === t ? "active" : ""}" data-act="go" data-href="#/${t}">${I(e)}${a(s)}${i ? `<span class="nav-count ${i.hot ? "hot" : ""}">${i.n}</span>` : ""}</button>`).join("")}</nav>\n      <div class="side-bottom">\n        <div class="me">${Ve(n.name)}<div><b>${a(n.name)}</b><span>${A[n.role].label}</span></div><span class="spacer"></span><button class="btn icon ghost" data-act="logout" title="退出登录">${I("logout")}</button></div>\n        ${t ? `<button class="btn sm" data-act="pw-change">${I("shield")} 修改密码</button><div class="tiny muted2"><span id="syncState">已保存到服务器</span> · ${j}${le() ? "" : ' · <a href="/__portal" style="color:inherit">枫琴官网</a>'}</div>` : `<div class="tiny muted2">${j} · 数据暂存本浏览器</div>`}\n      </div>\n    </aside>\n    <main class="main">\n      <header class="topbar"><div class="row" style="gap:10px;min-width:0"><button class="btn icon mobile-toggle" data-act="toggle-nav" aria-label="菜单">☰</button><div class="crumbs">${function (t) {
+    s.innerHTML = `<div class="shell${isStudentShell ? " has-student-nav" : ""}">\n    <div class="sidebar-backdrop" data-act="close-nav"></div>\n    <aside class="sidebar">\n      <div class="brand"><img src="${e}" alt="Fantasme"><div><div class="brand-title">枫琴申请工作站</div><div class="brand-en">Fantasme Application Center</div></div></div>\n      <nav class="nav">${o.map(([t, e, s, i]) => `<button class="nav-btn ${r === t ? "active" : ""}" data-act="go" data-href="#/${t}">${I(e)}${a(s)}${i ? `<span class="nav-count ${i.hot ? "hot" : ""}">${i.n}</span>` : ""}</button>`).join("")}</nav>\n      <div class="side-bottom">\n        <div class="me">${Ve(n.name)}<div><b>${a(n.name)}</b><span>${A[n.role].label}</span></div><span class="spacer"></span><button class="btn icon ghost" data-act="logout" title="退出登录">${I("logout")}</button></div>\n        ${t ? `<button class="btn sm" data-act="pw-change">${I("shield")} 修改密码</button><div class="tiny muted2"><span id="syncState">已保存到服务器</span> · ${j}${le() ? "" : ' · <a href="/__portal" style="color:inherit">枫琴官网</a>'}</div>` : `<div class="tiny muted2">${j} · 数据暂存本浏览器</div>`}\n      </div>\n    </aside>\n    <main class="main">\n      <header class="topbar"><div class="row" style="gap:10px;min-width:0"><button class="btn icon mobile-toggle" data-act="toggle-nav" aria-label="菜单">☰</button><div class="crumbs">${function (t) {
       const e = [],
         s = (t, e) => `<button data-act="go" data-href="${t}">${a(e)}</button>`,
         i = I("arrow").replace("ui-icon", 'ui-icon" style="width:11px;height:11px;opacity:.5');
@@ -6049,13 +6049,13 @@
         e.push(`<span class="cur">${a(s ? s[2] : "")}</span>`);
       }
       return e.join(i);
-    }(i)}</div>${"library" === i.name && typeof fqReqTopbarStatusHTML === "function" ? `<span id="fqreqTopStatus">${fqReqTopbarStatusHTML(isStudentShell ? "student" : "staff", null)}</span>` : ""}</div>\n        <div class="top-actions">${"library" === i.name && typeof fqReqTopbarActionsHTML === "function" ? `<span id="fqreqTopActions" class="fqreq-top-act">${fqReqTopbarActionsHTML(isStudentShell ? "student" : "staff", null)}</span>` : (re() ? '<input class="input" placeholder="搜索学生 / 院校，回车" data-act="global-search">' : "")}${t ? "" : `<label class="demo-switch" title="阶段一演示：切换身份查看不同角色的界面"><span>演示身份</span><select data-act="switch-user">${["supervisor", "advisor", "writer", "student"].map(t => `<optgroup label="${A[t].label}">${st.where("users", e => e.role === t && e.active).map(t => `<option value="${t.id}" ${t.id === ae().id ? "selected" : ""}>${a(t.name)}</option>`).join("")}</optgroup>`).join("")}</select></label>`}</div></header>\n      <div class="content">${d}</div>\n    </main>${isStudentShell ? `<nav class="student-bottom-nav" aria-label="底部导航">${o.map(([k, ic, lb, bg]) => `<button type="button" class="${r === k ? "active" : ""}" data-act="go" data-href="#/${k}">${I(ic)}<span>${a(lb)}</span>${bg ? `<span class="sbn-badge ${bg.hot ? "hot" : ""}">${bg.n}</span>` : ""}</button>`).join("")}<button type="button" data-act="toggle-nav">${I("more")}<span>账号</span></button></nav>` : ""}</div>`, document.body.classList.remove("nav-open"), "library" === i.name && typeof fqReqSyncTopOffset === "function" && fqReqSyncTopOffset();
+    }(i)}</div>${"library" === i.name && typeof fqReqTopbarStatusHTML === "function" ? `<span id="fqreqTopStatus">${fqReqTopbarStatusHTML(isStudentShell ? "student" : "staff", null)}</span>` : ""}</div>\n        <div class="top-actions">${"library" === i.name && typeof fqReqTopbarActionsHTML === "function" ? `<span id="fqreqTopActions" class="fqreq-top-act">${fqReqTopbarActionsHTML(isStudentShell ? "student" : "staff", null)}</span>` : (re() ? '<input class="input" placeholder="搜索学生 / 院校，回车" data-act="global-search">' : "")}${t ? "" : `<label class="demo-switch" title="本地预览：切换身份查看不同角色的界面"><span>预览身份</span><select data-act="switch-user">${["supervisor", "advisor", "writer", "student"].map(t => `<optgroup label="${A[t].label}">${st.where("users", e => e.role === t && e.active).map(t => `<option value="${t.id}" ${t.id === ae().id ? "selected" : ""}>${a(t.name)}</option>`).join("")}</optgroup>`).join("")}</select></label>`}</div></header>\n      <div class="content">${d}</div>\n    </main>${isStudentShell ? `<nav class="student-bottom-nav" aria-label="底部导航">${o.map(([k, ic, lb, bg]) => `<button type="button" class="${r === k ? "active" : ""}" data-act="go" data-href="#/${k}">${I(ic)}<span>${a(lb)}</span>${bg ? `<span class="sbn-badge ${bg.hot ? "hot" : ""}">${bg.n}</span>` : ""}</button>`).join("")}<button type="button" data-act="toggle-nav">${I("more")}<span>账号</span></button></nav>` : ""}</div>`, document.body.classList.remove("nav-open"), "library" === i.name && typeof fqReqSyncTopOffset === "function" && fqReqSyncTopOffset();
   }
   function Us() {
-    return `<div class="login"><div class="login-card">\n    <div class="brand"><img src="${e}" alt="Fantasme"><div><div class="brand-title">枫琴申请工作站</div><div class="brand-en">Admissions Workspace</div></div></div>\n    <form id="loginForm" class="stack tight">\n      ${Le("username", "登录名", "", "text", {
+    return `<div class="login"><div class="login-card">\n    <div class="brand"><img src="${e}" alt="Fantasme"><div><div class="brand-title">枫琴申请工作站</div><div class="brand-en">Fantasme Application Center</div></div></div>\n    <form id="loginForm" class="stack tight">\n      ${Le("username", "登录名", "", "text", {
       placeholder: "如 wang"
     })}\n      ${Le("password", "密码", "", "password", {
-      hint: "阶段一预览不校验密码；阶段二接入服务器后启用"
+      hint: "本地预览模式下不校验密码"
     })}\n      <button class="btn primary" type="submit" style="padding:10px">登录</button>\n    </form>\n    <div class="mt16"><div class="tiny muted2">演示账号（点击直接登录）</div><div class="demo-accounts">${["supervisor", "advisor", "writer", "student"].flatMap(t => st.where("users", e => e.role === t && e.active).map(e => `<button data-act="login-as" data-id="${e.id}"><b>${a(e.name)}</b><span>${A[t].label} · ${a(e.username)}</span></button>`)).join("")}</div></div>\n  </div></div>`;
   }
   Object.assign(ms, {
@@ -6423,16 +6423,12 @@
     const t = document.createElement("style");
     t.textContent = `
 .diy-ph{display:inline-block;height:9px;border-radius:4px;background:#CFC8D8}
-.diy-shot{display:block;width:100%;margin-top:14px;padding:0;border:0;border-radius:10px;overflow:hidden;background:#fff;cursor:zoom-in;box-shadow:0 8px 24px rgba(0,0,0,.25)}
-.diy-shot img{display:block;width:100%;height:auto}
-.diy-promo .cap{font-size:11.5px;opacity:.75;margin-top:8px}
 .diy-seg{display:flex;gap:4px;background:#F1EEF4;border-radius:10px;padding:4px;margin-bottom:12px}
 .diy-seg button{flex:1;border:0;background:transparent;border-radius:8px;padding:8px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
 .diy-seg button.on{background:#fff;color:var(--accent);font-weight:800;box-shadow:0 1px 2px rgba(0,0,0,.06)}
 .nav-sec{margin:14px 10px 4px;font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--focus)}
 .nav-btn.diy-locked{color:#9A93A6}
 .diy-lockico{display:inline-flex;margin-left:auto;opacity:.75}.diy-lockico .ui-icon{width:13px;height:13px}
-.nav-btn.diy-service{background:linear-gradient(135deg,#F6EEF7,#EFE6F7);color:var(--focus);font-weight:800;margin-top:8px;border:1px solid #E5D4EC}
 .diy-badge{display:inline-block;font-size:11px;font-weight:800;color:var(--focus);background:#F6EEF7;border-radius:99px;padding:2px 9px;vertical-align:middle}
 .diy-badge.pro{background:#EDE9FE;color:#5B21B6}.diy-badge.vip{background:#FEF3C7;color:#92400E}.diy-badge.ro{background:#FEE2E2;color:#991B1B}
 .toast.ok{background:#065F46!important;color:#ECFDF5!important;border:1px solid #34D399!important}
@@ -6441,11 +6437,11 @@
 .btn.ok-done:hover{background:#D1FAE5!important}
 .fq-grad-plum{position:relative;overflow:hidden;flex-shrink:0;background:linear-gradient(135deg,#2D1E4A 0%,#482B72 58%,#6B2D6C 100%);color:#fff;border-radius:18px;box-shadow:0 10px 28px rgba(45,30,74,.18)}
 .fq-grad-gold{position:relative;overflow:hidden;flex-shrink:0;background:linear-gradient(135deg,#3E2611 0%,#6A4218 55%,#8B5A23 100%);color:#FEF3C7;border-radius:16px;box-shadow:0 10px 26px rgba(62,38,17,.18)}
-.fq-wm-logo{position:absolute;right:24px;bottom:18px;width:136px;max-width:30%;height:auto;filter:brightness(0) invert(1);opacity:.095;transform:none;pointer-events:none;user-select:none;z-index:0}
-.fq-grad-plum>.fq-wm-logo{top:24px;bottom:auto;right:28px;width:136px;transform:none}
-.diy-promo>.fq-wm-logo{right:132px;bottom:14px;top:auto;width:104px;transform:none}
-.diy-tier-card.vip>.fq-wm-logo{right:18px;bottom:18px;width:112px}
-.side-bottom .fq-grad-gold>.fq-wm-logo{right:12px;bottom:10px;width:76px;opacity:.08}
+.fq-wm-logo{position:absolute;right:18px;bottom:-14px;width:132px;max-width:30%;height:auto;color:#fff;opacity:.085;pointer-events:none;user-select:none;z-index:0}
+.fq-grad-plum>.fq-wm-logo{right:20px;bottom:-18px;top:auto;width:138px}
+.diy-promo>.fq-wm-logo{right:14px;top:-14px;bottom:auto;width:108px;opacity:.08}
+.diy-tier-card.vip>.fq-wm-logo{right:-12px;top:-12px;bottom:auto;width:116px;opacity:.09}
+.diy-xhs-preview>.fq-wm-logo{right:-10px;top:-10px;bottom:auto;width:120px;opacity:.09}
 .fq-grad-inner{position:relative;z-index:1}
 .fq-gold-btn{background:#FCD34D!important;color:#3B1F0B!important;border-color:#FCD34D!important;font-weight:800!important}
 .fq-gold-btn:hover{background:#FDE68A!important}
@@ -6470,9 +6466,6 @@
 .diy-tpl{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
 .diy-tpl button{border:1px solid var(--line2);background:#fff;border-radius:10px;padding:9px 11px;font:inherit;font-size:12.5px;text-align:left;cursor:pointer;display:flex;gap:6px;align-items:center}
 .diy-tpl button.locked{background:#F6F4F8;color:#8A8394;border-color:#E6E2EA}
-.diy-modal-grid{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
-.diy-modal-grid>.l{flex:7 1 340px;min-width:0}
-.diy-modal-grid>.r{flex:5 1 260px;min-width:0;background:#F8F6FB;border:1px solid var(--line);border-radius:14px;padding:15px}
 .diy-check{display:flex;gap:8px;font-size:12.5px;line-height:1.6;margin-top:6px}.diy-check b{color:var(--ok)}
 .diy-req{font-size:12.5px;line-height:1.7}.diy-req h4{margin:12px 0 4px;font-size:12.5px;color:var(--accent)}
 .diy-kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #F1EEF4;font-size:13px}.diy-kv span{color:var(--muted)}.diy-kv b{text-align:right}
@@ -6487,8 +6480,6 @@
 .diy-tier-card.vip .diy-tier-price{color:#FCD34D}.diy-tier-card.vip .diy-tier-price small{color:rgba(254,243,199,.8)}
 .diy-tier-card.vip .diy-check b{color:#FCD34D}
 .diy-tier-price{font-size:26px;font-weight:800;color:var(--accent)}.diy-tier-price small{font-size:12px;font-weight:500;color:var(--muted)}
-.diy-pw-opt{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;transition:border-color .15s}
-.diy-pw-opt.on{border-color:#10B981;background:#F0FDF4;box-shadow:0 0 0 3px rgba(16,185,129,.1)}
 .diy-ob-shell{min-height:100vh;background:var(--bg);padding:20px 16px 40px}
 .diy-ob-box{max-width:960px;margin:0 auto}
 .diy-ob-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:12px}
@@ -6510,10 +6501,10 @@
 .diy-ai-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
 .diy-ai-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;text-align:left;cursor:pointer;font:inherit;transition:border-color .15s,box-shadow .15s}
 .diy-ai-card:hover{border-color:var(--focus);box-shadow:0 4px 14px rgba(59,42,94,.08)}
-.diy-xhs-preview{position:relative;overflow:hidden;background:linear-gradient(145deg,#2E1F47 0%,#51306E 55%,#8E2F8C 100%);color:#fff;border-radius:16px;padding:22px;max-width:420px;margin:0 auto}
+.diy-xhs-preview{position:relative;overflow:hidden;background:linear-gradient(135deg,#2D1E4A 0%,#482B72 58%,#6B2D6C 100%);color:#fff;border-radius:16px;padding:22px;max-width:420px;margin:0 auto}
 .diy-faq-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
 .diy-print-wm{display:none}
-@media (max-width:680px){.diy-ob-steps{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.diy-ob-step span{display:none}.fq-wm-logo:not(.side-bottom .fq-wm-logo){width:104px;right:14px}.diy-promo>.fq-wm-logo{display:none}}
+@media (max-width:680px){.diy-ob-steps{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.diy-ob-step span{display:none}.fq-wm-logo{width:96px;right:10px}.diy-promo>.fq-wm-logo{display:none}}
 @media print{.sidebar,.topbar,.diy-noprint{display:none!important}.main{margin:0!important}.diy-print-wm.on{display:block!important;position:fixed;bottom:10px;right:16px;font-size:11px;color:#9A93A6}}
 `, document.head.appendChild(t);
   }();
@@ -6831,7 +6822,7 @@
       escortSchoolQuota: 0,
       majorSchools: JSON.parse(JSON.stringify(DIY_DEFAULT_MAJOR_SCHOOLS)),
       openRegister: !0,
-      serviceTitle: "枫琴英美音乐留学全程服务",
+      serviceTitle: "枫琴音乐留学全程服务",
       serviceText: "专属规划顾问 + 名校文书导师全程护航：选校定位、文书逐稿精修、曲目与预审录像指导、面试模拟。"
     };
   }
@@ -6853,22 +6844,22 @@
       s = t?.planEffective || "free";
     return "starter_599" === s ? {
       tier: "pro_899",
-      btn: `升级联申进阶版 ¥899（扩容至 ${e.pro} 所名校）`,
-      short: `升级扩容至 ${e.pro} 所`,
-      desc: `升级联申进阶版 ¥899 可扩容至 ${e.pro} 所名校要求，或选尊享护航版 ¥1,299 开放全库无限畅查`
+      btn: `升级联申进阶版 ¥899（解锁升至 ${e.pro} 所）`,
+      short: `升级至 ${e.pro} 所`,
+      desc: `升级联申进阶版 ¥899 可解锁 ${e.pro} 所全球音乐学院，或选尊享护航版 ¥1,299 全库 75+ 所不限数`
     } : "pro_899" === s ? {
       tier: "escort_1299",
-      btn: "升级尊享护航版 ¥1,299（开放全库无限畅查）",
-      short: "升级全库畅查",
-      desc: "升级尊享护航版 ¥1,299 即可开放全库英美名校要求无限畅查，并赠 1 次资深导师 1v1 把关"
+      btn: "升级尊享护航版 ¥1,299（全库 75+ 所不限数）",
+      short: "升级全库不限数",
+      desc: "升级尊享护航版 ¥1,299 开放全库 75+ 所全球音乐学院不限数查阅，并赠 1 次资深导师 1v1 把关"
     } : {
       tier: "pro_899",
       btn: "查看解锁名额方案",
       short: "升级扩容名额",
-      desc: `升级启航版 ¥599 可解锁 ${e.starter} 所，联申进阶版 ¥899 可解锁 ${e.pro} 所，尊享护航版 ¥1,299 全库无限畅查`
+      desc: `启航版 ¥599 可解锁 ${e.starter} 所，联申进阶版 ¥899 可解锁 ${e.pro} 所，尊享护航版 ¥1,299 全库 75+ 所不限数`
     };
   }
-  const diyWmLogo = () => `<img class="fq-wm-logo" src="${a(e)}" alt="" aria-hidden="true">`;
+  const diyWmLogo = () => '<svg class="fq-wm-logo" viewBox="0 0 120 120" fill="none" aria-hidden="true" focusable="false"><path d="M22 92C26 56 44 26 86 18C68 32 56 50 52 72C48 92 38 102 22 92Z" fill="currentColor"/><path d="M48 102C54 74 70 50 104 42C88 58 78 72 74 90C70 102 60 108 48 102Z" fill="currentColor" opacity=".72"/><circle cx="92" cy="28" r="5" fill="currentColor" opacity=".65"/></svg>';
   function diyShopBtn(t = "btn sm", e = "") {
     const s = S(ea.d?.config?.shopUrl || "");
     if (!s) return "";
@@ -7265,7 +7256,7 @@
   }
   function diyLangCheck(t, e, s) {
     const a = s || e?.reqConfirmed?.lang || diyLangOptsOf(t, e)[0] || null;
-    if (!a) return { status: "info", text: t.lang ? `已登记 ${t.lang}（本校语言条款无固定结构化分档，请对照英文原文核实）` : "尚未登记语言成绩（可在「我的资料」填写）" };
+    if (!a) return { status: "info", text: t.lang ? `已登记 ${t.lang}（本校语言条款无固定结构化分档，请对照英文原文核实）` : "尚未登记语言成绩（可在「我的档案」填写）" };
     if (!t.lang) return { status: "warn", text: `目标档位 ${a.label}（IELTS ${a.o} / 单项 ${a.m}），你尚未登记语言成绩` };
     const i = diyParseIelts(t.lang);
     if (!i) return { status: "info", text: `已登记「${t.lang}」· 目标 ${a.label}（IELTS ${a.o} / 单项 ${a.m}），非雅思成绩请对照院校换算表核实` };
@@ -7352,7 +7343,7 @@
       level: "warn",
       cert: "check",
       text: "语言成绩未登记",
-      meta: "在「我的资料」填写后可自动比对已选语言档位",
+      meta: "在「我的档案」填写后可自动比对已选语言档位",
       href: "#/profile"
     });
     const i = { err: 0, warn: 1, info: 2 };
@@ -7427,8 +7418,9 @@
         </form>`;
       } else if (c && !l) {
         const e = n.unlockedSchoolIds.length,
-          s = !n.readOnly && !n.allSchools && e < n.schoolQuota;
-        body = `<div class="panel-body stack"><div class="diy-cover"><div class="diy-blur diy-req" style="padding:12px"><h4>预审与现场面试曲目要求（中英双语核实）</h4><div>巴洛克复调、古典奏鸣曲指定乐章、现代流行/爵士风格曲目及时长背谱要求……</div><h4>多通道网申与作品集截止</h4><div>主网申平台与 Acceptd / 学院作品集端口分别截止，推荐信网推链接……</div><h4>语言直录线与最晚补交节点</h4><div>各学位层次总分、单项要求及面试通过后补交语言成绩最后期限……</div></div><div class="diy-cover-msg"><div><span class="diy-badge">名校要求库已收录</span><h4 style="margin:6px 0 4px;color:var(--accent);font-size:15px">解锁「${a(c.en)}」官方完整要求</h4><div class="small muted">${s ? `当前档位可自选永久解锁 ${n.schoolQuota} 所名校要求（已用 ${e} / ${n.schoolQuota} 所，解锁后永久可查）` : n.readOnly ? "当前处于到期只读保护状态，仅可查阅历史已解锁院校" : `当前档位的 ${n.schoolQuota} 所名校解锁名额已用满；${upHint.desc}`}</div><div class="row mt8" style="justify-content:center;gap:8px;flex-wrap:wrap">${s ? `<button class="btn sm primary" data-act="diy-unlock-school" data-school="${a(c.id)}" data-app="${a(d.id)}">使用名额永久解锁本校（剩 ${n.schoolQuota - e} 所）</button>` : `<button class="btn sm primary" data-act="diy-paywall" data-key="library_quota" data-tier="${a(upHint.tier)}" data-ref="${a(c.id)}">${a(upHint.btn)}</button>`}</div></div></div></div></div>`;
+          s = !n.readOnly && !n.allSchools && e < n.schoolQuota,
+          blurTxt = typeof fqReqLockedBlurCopy === "function" ? fqReqLockedBlurCopy(d.majorId || t.majorId) : "预审曲目时期与时长要求、背谱规定及录像机位说明……";
+        body = `<div class="panel-body stack"><div class="diy-cover"><div class="diy-blur diy-req" style="padding:12px"><h4>预审与现场面试要求（中英双语核实）</h4><div>${a(blurTxt)}</div><h4>多通道网申与作品集截止</h4><div>主网申平台与 Acceptd / 学院作品集端口分别截止，推荐信网推链接……</div><h4>语言直录线与最晚补交节点</h4><div>各学位层次总分、单项要求及面试通过后补交语言成绩最后期限……</div></div><div class="diy-cover-msg"><div><span class="diy-badge">全球音乐学院要求库已收录</span><h4 style="margin:6px 0 4px;color:var(--accent);font-size:15px">解锁「${a(c.en)}」官方完整要求</h4><div class="small muted">${s ? `当前档位可自选解锁 ${n.schoolQuota} 所目标音乐学院（已用 ${e} / ${n.schoolQuota} 所，同一所学校只占 1 个名额，本科和研究生都能反复看）` : n.readOnly ? "会员已到期，目前保留查看已解锁院校；续期后可继续解锁" : `当前档位的 ${n.schoolQuota} 所名额已用满；${upHint.desc}`}</div><div class="row mt8" style="justify-content:center;gap:8px;flex-wrap:wrap">${s ? `<button class="btn sm primary" data-act="diy-unlock-school" data-school="${a(c.id)}" data-app="${a(d.id)}">解锁本校（剩 ${n.schoolQuota - e} 所）</button>` : `<button class="btn sm primary" data-act="diy-paywall" data-key="library_quota" data-tier="${a(upHint.tier)}" data-ref="${a(c.id)}">${a(upHint.btn)}</button>`}</div></div></div></div></div>`;
       } else {
         body = `<div class="panel-body stack">
           <div class="notice info">${I("book")}<div><strong>自主添加院校 · 官网要求核对笔记</strong>你可以在下方集中保存该院校的官网招生链接与曲目/材料要求摘录，或将学校官网英文说明粘贴给 AI 助手一键拆解为准备任务。</div></div>
@@ -7442,7 +7434,7 @@
     } else if ("audition" === curTab) {
       if (!n.hasRepertoire && !w_rounds.length && !w_reps.length) {
         body = `<div class="panel-body"><div class="diy-cover" style="min-height:310px"><div class="diy-blur stack tight" style="padding:10px">
-          <div class="row between small"><b>跨校预审/终审曲目复用统筹表（共 5 首 · 合计 42'15"）</b><span class="pill err">智能提醒：美系院校缺 1 首 Post-1950 现当代作品</span></div>
+          <div class="row between small"><b>跨校预审/终审曲目复用统筹表（共 5 首 · 合计 42'15"）</b><span class="pill err">对照目标校要求：还缺 1 首现当代作品（Post-1950），建议预审录制前补齐</span></div>
           <div class="card" style="padding:10px 12px"><b>J.S. Bach</b> · Prelude &amp; Fugue in B-flat minor, BWV 867（巴洛克 · 6'30"） · <span style="color:#065F46;font-weight:700">✓ 已背谱 · 同时复用 RCM / RAM / Juilliard / NEC</span></div>
           <div class="card" style="padding:10px 12px"><b>L.v. Beethoven</b> · Sonata No.23 in F minor, Op.57 "Appassionata"（古典全乐章 · 23'00"） · <span style="color:#065F46;font-weight:700">✓ 已录制 · 符合曲号要求</span></div>
           <div class="card" style="padding:10px 12px"><b>F. Chopin</b> · Etude in C-sharp minor, Op.10 No.4（浪漫派练习曲 · 2'15"） · <span style="color:var(--focus);font-weight:700">打磨中 · 预审+终审</span></div>
@@ -7450,10 +7442,10 @@
         </div><div class="diy-cover-msg"><div>
           <span class="diy-badge pro">🔥 推荐多校联申</span>
           <h4 style="margin:8px 0 5px;color:var(--accent);font-size:15.5px">开通「跨校曲目统筹表 + 面试轮次管理 + AI 曲目核对」</h4>
-          <div class="small muted" style="line-height:1.65">多校联申最怕曲目混用漏时期或撞上禁选曲号！升级联申进阶版 ¥899 即可扩容至 ${diyTierQuotas().pro} 所名校解锁，统计每首曲目复用了哪几所学校、背谱与录制进度，并逐条对照官方曲目要求排雷。</div>
+          <div class="small muted" style="line-height:1.65">多校联申最怕曲目混用漏时期或撞上禁选曲号！升级联申进阶版 ¥899 解锁升至 ${diyTierQuotas().pro} 所全球音乐学院，统计每首曲目复用了哪几所学校、背谱与录制进度，并逐条对照官方要求排雷。</div>
           <div class="row mt16" style="justify-content:center;gap:8px;flex-wrap:wrap">
             <button class="btn sm primary" data-act="diy-paywall" data-key="repertoire">输入兑换码 / 开通联申进阶版 ¥899 →</button>
-            <button class="btn sm" data-act="diy-paywall" data-key="escort_voucher">或选 ¥1,299 尊享护航版（含导师 1v1 审曲目单 · 可全额抵扣）</button>
+            <button class="btn sm" data-act="diy-paywall" data-key="escort_voucher">或选 ¥1,299 尊享护航版（含导师 1v1 把关 · 可全额抵扣）</button>
           </div>
         </div></div></div></div>`;
       } else {
@@ -7588,10 +7580,11 @@
     function diyDocsPage(t) {
     const e = diyEnt(t),
       s = !e.readOnly,
+      isEscort = "escort_1299" === e.planEffective,
       i = ea.of("docs", t.id),
       d = ea.of("apps", t.id),
       n = ea.of("versions", t.id);
-    return `<div class="page-head"><div><h2>文书工作台<em>Essays</em></h2><p>全档支持 5,000 词长文在线写作 + AI 智能润色 + 云盘链接管理；联申进阶版支持历史版本随时恢复与一键生成分校定制稿</p></div>
+    return `<div class="page-head"><div><h2>文书工作台<em>Essays</em></h2><p>5,000 词在线写作 + AI 语法 / 结构 / 篇幅检查 + 云盘管理；联申进阶版开放逐句润色 + 分校定制稿</p></div>
       <div class="page-actions">${s ? `<button class="btn primary" data-act="diy-doc-new">${I("plus")} 新建文书</button>` : ""}</div></div>
       <div class="grid cols-main">
         <section class="panel"><div class="panel-head"><div><h3>我的文书（${i.length}）</h3></div></div>
@@ -7608,14 +7601,14 @@
                 ${S(t.link) ? `<a class="btn sm" href="${a(S(t.link))}" target="_blank" rel="noopener">云盘</a>` : ""}
                 ${e.hasEssayVersions || o.length ? `<button class="btn sm" data-act="diy-doc-versions" data-id="${a(t.id)}">历史稿 (${o.length})</button>` : `<button class="btn sm ghost" data-act="diy-paywall" data-key="essay_versions" title="联申进阶版支持多版本保存与随时恢复">历史稿 🔒</button>`}
                 ${s ? e.hasEssayVersions ? `<button class="btn sm" data-act="diy-doc-derive" data-id="${a(t.id)}">生成分校稿</button>` : "" : ""}
-                <button class="btn sm primary" data-act="diy-doc-edit" data-id="${a(t.id)}">${s ? "写作 / 智能润色" : "查看"}</button>
+                <button class="btn sm primary" data-act="diy-doc-edit" data-id="${a(t.id)}">${s ? (e.hasEssayVersions ? "写作 / 逐句润色" : "写作 / 语法检查") : "查看"}</button>
               </div>
             </div>`;
-          }).join("") || `<div class="panel-body">${Me("还没有文书", "点击右上角「新建文书」，打开编辑器即可使用内嵌语法、结构与目标院校契合度检查")}</div>`}</div>
+          }).join("") || `<div class="panel-body">${Me("还没有文书", "点击右上角「新建文书」，打开编辑器即可使用内嵌语法、结构与篇幅检查")}</div>`}</div>
         </section>
         <div class="stack">
-          ${e.hasVoucher && "available" === e.voucherState?.status ? `<div class="fq-grad-gold" style="padding:16px 18px">${diyWmLogo()}<div class="fq-grad-inner"><span class="diy-badge vip">尊享护航版专属权益</span><h3 style="margin:8px 0 4px;color:#fff">你有 1 次资深导师 1v1 把关权益可用</h3><p class="small" style="color:rgba(254,243,199,.9);margin:0">初稿完成后，可预约枫琴资深导师对你的核心文书（或选校曲目单）做 1 次 1v1 深度指导。</p><button class="btn sm fq-gold-btn mt8" data-act="diy-voucher-modal">立即预约导师 1v1 把关 →</button></div></div>` : ""}
-          <div class="diy-promo">${diyWmLogo()}<div class="fq-grad-inner row" style="gap:14px;align-items:center;flex-wrap:wrap;width:100%"><div style="flex:1 1 200px"><b>担心个人陈述不够打动音乐学院招生官？</b><p>枫琴严守学术诚信绝不代写；升级尊享护航版 ¥1,299 立享 <b>1 次枫琴资深导师 1v1 人工把关</b>，且 <b>18 个月内签约枫琴全程申请服务可 100% 全额抵扣 ¥1,299</b>，已写文书与选校档案完整同步至专属顾问！</p><button class="btn sm fq-gold-btn" style="margin-top:10px" data-act="diy-paywall" data-key="escort_voucher">了解导师把关与 ¥1,299 全额抵扣 →</button></div>${ba()}</div></div>
+          ${e.hasVoucher && "available" === e.voucherState?.status ? `<div class="fq-grad-gold" style="padding:16px 18px">${diyWmLogo()}<div class="fq-grad-inner"><span class="diy-badge vip">尊享护航版专属权益</span><h3 style="margin:8px 0 4px;color:#fff">你有 1 次资深导师 1v1 把关权益可用</h3><p class="small" style="color:rgba(254,243,199,.9);margin:0">初稿完成后，可预约枫琴资深导师对你的核心文书（或选校曲目单）做 1 次 1v1 深度看稿。</p><button class="btn sm fq-gold-btn mt8" data-act="diy-voucher-modal">立即预约导师 1v1 把关 →</button></div></div>` : ""}
+          ${isEscort ? "" : `<div class="diy-promo">${diyWmLogo()}<div class="fq-grad-inner row" style="gap:14px;align-items:center;flex-wrap:wrap;width:100%"><div style="flex:1 1 200px"><b>个人陈述写完拿不准？让枫琴导师 1v1 帮你把一次关</b><p>尊享护航版 享 <b>1 次资深导师 1v1 深度看稿</b>；<b>18 个月内签约枫琴全程服务，¥1,299 全额抵扣</b>。</p><button class="btn sm fq-gold-btn" style="margin-top:10px" data-act="diy-paywall" data-key="escort_voucher">了解导师把关与 ¥1,299 全额抵扣 →</button><div class="tiny" style="margin-top:8px;color:rgba(255,255,255,.72)">AI 与导师仅提供结构反馈与修改建议，不代写。</div></div>${ba()}</div></div>`}
         </div>
       </div>`;
   }
@@ -7624,25 +7617,26 @@
   }
   function diyAiPage(t) {
     const e = diyEnt(t),
+      isFree = "free" === e.planEffective,
       s = [
-        { act: "check", title: "全流程漏项与截止期体检", desc: "一键扫描逾期隐患、提交前漏项与时间冲突，并生成可执行待办建议卡片，点击「采纳」即可加入清单并支持随时撤销。", badge: "免费体检 / 智能生成建议" },
+        { act: "check", title: "全流程漏项与截止期体检", desc: "一键扫描逾期隐患、提交前漏项与时间冲突，并生成可执行待办建议卡片，点击「采纳」即可加入清单并支持随时撤销。", badge: "免费体检" },
         { act: "repertoire", title: "曲目单对照各校时期与背谱要求", desc: "把你的准备曲目与已解锁目标院校的预审录像、现场终审要求逐校核对，提前标出时期缺漏与曲号冲突。", badge: "联申曲目排雷" },
         { act: "schools", title: "基于专业与语言的选校梯度规划", desc: "结合你的专业方向、学位层次、当前语言成绩与准备时间，在已解锁院校范围内梳理冲刺、主申与保底梯度。", badge: "选校定位参考" },
         { act: "paste", title: "粘贴学校英文邮件 / 通知拆解待办", desc: "收到招生办面试邀请、补件邮件或官网英文通知？粘贴原文即可拆解为带建议截止日期的中文行动清单。", badge: "英文邮件拆解" },
         { act: "draft", title: "起草推荐老师沟通 / 招生办问询邮件", desc: "一键生成得体的推荐信邀请与礼貌提醒邮件、考试改期问询信或阶段申请进度小结。", badge: "中英沟通草稿" },
         { act: "chat", title: "院校申请要求一对一答疑", desc: "随时针对已解锁音乐院校的曲目、语言豁免与提交细节提问；每条回答均附官方依据出处，杜绝无据猜测。", badge: "官方依据答疑" }
       ];
-    return `<div class="page-head"><div><h2>AI 音乐留学助手<em>AI Copilot</em></h2><p>专为英美音乐院校申请定制：所有规划建议均由你确认点击「采纳」后才会更新到申请表，并支持一键撤销</p></div>
+    return `<div class="page-head"><div><h2>AI 音乐留学助手<em>AI Copilot</em></h2><p>所有规划建议需点击「采纳」后才会写入，支持一键撤销。</p></div>
       <div class="page-actions"><button class="btn primary" data-act="diy-ai-open">打开右侧 AI 助手面板</button></div></div>
       <div class="grid stats">
         ${Je("当前会员身份", diyPlanMeta(e).short, e.expiresAt ? `有效期至 ${p(e.expiresAt)}` : "永久免费体验", { href: "#/membership" })}
-        ${Je("本周期常规辅导额度", e.readOnly ? "到期暂停" : `${e.aiFlashLimit} 次`, "涵盖条款答疑、邮件拆解与申请体检")}
+        ${Je(isFree ? "体验额度：避坑检查" : "本周期常规额度", e.readOnly ? "到期暂停" : `${e.aiFlashLimit} 次`, "涵盖条款答疑、邮件拆解与申请体检")}
         ${Je("本周期深度精修额度", e.readOnly ? "到期暂停" : `${e.aiProLimit} 次`, e.aiProLimit ? "适合跨校曲目与核心文书深度精修" : "联申进阶版 ¥899+ 开放深度精修额度")}
-        ${Je("文书智能润色工具栏", "已启用", "在「文书」打开任意文书即可使用", { href: "#/docs" })}
+        ${Je("文书 AI 助手", e.hasEssayVersions ? "润色已启用" : "语法与结构检查", e.hasEssayVersions ? "在「文书写作」打开任意文书即可使用" : "逐句润色需进阶版", { href: "#/docs" })}
       </div>
       <section class="panel"><div class="panel-head"><div><h3>六大音乐申请高频助手</h3><p>点击任一场景将自动打开右侧助手面板并带入你当前的申请进度</p></div></div>
         <div class="panel-body"><div class="diy-ai-grid">${s.map(t => `<button type="button" class="diy-ai-card" data-act="diy-ai-card" data-kind="${t.act}"><div class="row between"><b style="color:var(--accent)">${a(t.title)}</b><span class="tag">${a(t.badge)}</span></div><p class="small muted mt8" style="margin-bottom:0;line-height:1.65">${a(t.desc)}</p></button>`).join("")}</div>
-          <div class="notice info mt16">${I("shield")}<div><strong>学术诚信与隐私保护承诺</strong>枫琴智能助手仅基于你的申请进度与已解锁院校要求提供核对、规划、沟通草稿与文书润色建议，<b>绝不代写整篇个人陈述或推荐信</b>，且严格保护你的个人联系方式与作品隐私。</div></div>
+          <div class="notice info mt16">${I("shield")}<div><strong>隐私与使用说明</strong>助手仅基于你的申请进度与已解锁院校要求提供核对、规划与文字修改建议，不代写整篇个人陈述或推荐信，全程保护你的手机号与作品隐私。</div></div>
         </div>
       </section>`;
   }
@@ -7655,35 +7649,37 @@
       shopLink = diyShopBtn("btn sm fq-gold-btn", "前往小红书 / 微店自助购码"),
       wxBtn = diyWxCopyBtn("btn sm"),
       n = [
-        { key: "free", badge: "新手首校体验", name: "免费体验版", price: "¥0", unit: "永久免费体验", cls: "", pts: [`自选永久解锁 ${qCfg.free} 所英美音乐名校要求详查`, "最多建档管理 3 所目标院校与基础排期清单", "5,000 词在线文书工作台 + 云盘材料链接管理", "赠送 2 次 AI 智能诊断 + 免费截止期漏项体检", "带枫琴品牌角标的选校分享卡与进度预览"] },
-        { key: "starter_599", badge: "主申扩校 + 双平台防漏", name: "启航版", price: "¥599", unit: "/ 365 天", cls: "", pts: [`解锁名额扩容至 ${qCfg.starter} 所音乐院校官方要求（中英双语）`, "扩容至 30 所目标院校/方向建档 + 全套 12 项专业时间线模板", "一校双平台（UCAS + Acceptd 预录像）独立截止倒计时防漏交", "15 次 AI 智能辅导 + 纯净无水印家长/导师汇报 PDF", "到期后档案永久保留可查阅 + 支持随时导出个人备份"] },
-        { key: "pro_899", badge: "🔥 推荐多校联申", name: "联申进阶版", price: "¥899", unit: "/ 365 天 · 主推", cls: "hot", pts: [`解锁名额扩容至 ${qCfg.pro} 所音乐名校（完整覆盖冲刺/主申/保底梯队）`, "包含启航版 ¥599 全部双平台截止追踪与无水印报告权益", "跨校曲目单复用统筹 + 多轮次预审录像/现场面试跟进", "AI 逐校核对曲目时期覆盖、背谱时长与禁选曲号要求", "推荐老师跨校网推状态跟踪表 + 一键起草得体催交邮件", "文书多版本随时恢复 + 一键改写分校稿 + 80 次常规 + 20 次深度精修"] },
-        { key: "escort_1299", badge: "🛡️ 100% 全额抵扣全程服务", name: "尊享护航版", price: "¥1,299", unit: "/ 365 天 · 含导师把关", cls: "vip", pts: [qCfg.escort > 0 ? `解锁名额扩容至 ${qCfg.escort} 所顶尖音乐院校` : "全库英美顶尖音乐院校要求无限畅查（不限所数）", "包含联申进阶版 ¥899 全部联申管理功能 + 200 次常规 + 60 次深度精修", "赠送 1 次「枫琴资深导师 1v1 人工把关」（选校曲目单或核心文书深度诊断）", "18 个月内签约枫琴全程申请服务：已付 ¥1,299 100% 全额抵扣合同款", "转入全程服务时，已填选校、曲目、推荐信与文书草稿完整同步至专属顾问"] }
+        { key: "free", badge: "新手首校体验", name: "免费体验版", price: "¥0", unit: "永久免费体验", cls: "", pts: [`自选 ${qCfg.free} 所目标音乐学院，永久看全官方曲目与截止要求`, "建档管理 3 所目标校 + 基础倒推清单", "5,000 词在线文书台（支持语法、结构与篇幅检查）", "赠送 2 次 AI 避坑体验 + 截止期漏项体检", "选校打卡分享卡与进度预览"] },
+        { key: "starter_599", badge: "主申扩校 + 双平台防漏", name: "启航版", price: "¥599", unit: "/ 365 天", cls: "", pts: [`解锁名额升至 ${qCfg.starter} 所全球音乐学院（中英双语永久可查）`, "建档扩容至 30 所 + 全套 12 项专业排期模板", "一校多通道（UCAS + Acceptd 预审录像）独立截止倒计时", "15 次 AI 常规辅导 + 纯净无水印家长/导师汇报 PDF", "到期档案永久保留可查阅与导出"] },
+        { key: "pro_899", badge: "🔥 推荐多校联申", name: "联申进阶版", price: "¥899", unit: "/ 365 天 · 主推", cls: "hot", pts: [`冲刺 + 主申 + 保底 ${qCfg.pro} 所一起管（解锁升至 ${qCfg.pro} 所）`, "含启航版全部双通道截止与无水印汇报单", "跨校曲目单复用统筹 + 预审/面试多轮跟进", "AI 逐校排查禁选曲号、时期缺漏与背谱时长", "推荐信跨校进度表 + 得体中英催交邮件草稿", "文书历史版本恢复 + 分校定制稿 + 逐句润色（80 次常规 + 20 次深度精修）"] },
+        { key: "escort_1299", badge: "🛡️ 100% 全额抵扣全程服务", name: "尊享护航版", price: "¥1,299", unit: "/ 365 天 · 含导师把关", cls: "vip", pts: [qCfg.escort > 0 ? `解锁名额升至 ${qCfg.escort} 所全球音乐学院` : "全库 75+ 所音乐学院不限所数，随时查阅", "含联申进阶版全部功能 + 200 次常规 + 60 次深度精修", "送 1 次枫琴资深导师 1v1 把关（选校曲目单或核心文书二选一）", "18 个月内签约枫琴全程服务：¥1,299 全额抵扣合同款", "转全程时选校、曲目、推荐信与文书稿直接同步至专属顾问"] }
       ],
       cmpRows = [
-        ["英美音乐院校官方要求详查名额", `自选 ${qCfg.free} 所（永久可查）`, `自选 ${qCfg.starter} 所（永久可查）`, `自选 ${qCfg.pro} 所（覆盖联申梯队）`, qCfg.escort > 0 ? `自选 ${qCfg.escort} 所` : "✓ 全库无限畅查"],
+        ["全球音乐学院官方要求解锁名额", `自选 ${qCfg.free} 所（永久可查）`, `自选 ${qCfg.starter} 所（永久可查）`, `自选 ${qCfg.pro} 所（覆盖联申梯队）`, qCfg.escort > 0 ? `自选 ${qCfg.escort} 所` : "✓ 全库 75+ 所不限数"],
         ["目标院校 / 专业方向建档上限", "3 所", "30 所", "30 所", "30 所"],
-        ["一校双平台独立截止（UCAS + Acceptd）", "单截止日", "✓ 多平台独立倒计时", "✓ 多平台独立倒计时", "✓ 多平台独立倒计时"],
+        ["一校多通道独立截止（UCAS + Acceptd）", "单截止日", "✓ 多通道独立倒计时", "✓ 多通道独立倒计时", "✓ 多通道独立倒计时"],
         ["音乐专业申请时间线模板", "基础 3 项", "全套 12 项专业模板", "全套 12 项专业模板", "全套 12 项专业模板"],
         ["跨校曲目单统筹 & 面试轮次管理", "示例预览", "示例预览", "✓ 完整开放", "✓ 完整开放"],
-        ["AI 曲目时期 / 禁选曲号合规核对", "—", "—", "✓ 完整开放", "✓ 完整开放"],
+        ["AI 逐校核对禁选曲号与时期覆盖", "—", "—", "✓ 完整开放", "✓ 完整开放"],
         ["推荐信跨校投递与催交进度表", "示例预览", "示例预览", "✓ 完整开放", "✓ 完整开放"],
+        ["文书语法 / 结构 / 篇幅检查", "✓ 完整开放", "✓ 完整开放", "✓ 完整开放", "✓ 完整开放"],
+        ["文书 AI 逐句润色", "—（进阶版起）", "—（进阶版起）", "✓ 完整开放", "✓ 完整开放"],
         ["文书历史版本保存 & 分校定制改写", "单篇 5,000 词当前稿", "单篇 5,000 词当前稿", "✓ 历史版本恢复 + 分校稿", "✓ 历史版本恢复 + 分校稿"],
         ["AI 留学助手周期额度", "2 次体验", "15 次常规辅导", "80 次常规 + 20 次深度精修", "200 次常规 + 60 次深度精修"],
         ["申请进度与选校汇报 PDF 导出", "带试用角标", "✓ 纯净无水印汇报版", "✓ 纯净无水印汇报版", "✓ 纯净无水印汇报版"],
         ["枫琴资深导师 1v1 选校/曲目/文书把关", "—", "—", "—", "✓ 赠送 1 次真人导师 1v1 把关"],
-        ["签约枫琴全程服务 100% 全额抵扣", "可随时升级咨询", "可随时升级咨询", "可随时升级咨询", "✓ 18个月内 ¥1,299 全额抵扣"]
+        ["签约枫琴全程服务 100% 全额抵扣", "可随时升级咨询", "可随时升级咨询", "可随时升级咨询", "✓ 18 个月内 ¥1,299 全额抵扣"]
       ];
     return `<div class="fq-grad-plum" style="padding:26px 28px;margin-bottom:16px">
         ${diyWmLogo()}
         <div class="fq-grad-inner stack">
           <div class="row between" style="flex-wrap:wrap;gap:8px">
-            <span class="diy-badge" style="background:rgba(255,255,255,.16);color:#fff">枫琴音乐留学会员中心 · 专为英美音乐学院联申打造</span>
+            <span class="diy-badge" style="background:rgba(255,255,255,.16);color:#fff">枫琴申请会员 · 覆盖英·美·欧·亚·澳 75+ 所音乐学院</span>
             <div class="row" style="gap:8px"><span class="small" style="color:#FDE68A;font-weight:700">当前身份：${a(s.name)}${ent.expiresAt ? `（有效期至 ${p(ent.expiresAt)}）` : ""}</span><button class="btn sm" style="background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.25)" data-act="diy-export">${I("download")} 导出个人备份</button></div>
           </div>
           <div style="max-width:740px">
-            <h2 style="margin:2px 0 8px;font-size:24px;line-height:1.35;color:#fff">按目标院校数量选择工具，<br><span style="color:#FCD34D">集中管理院校要求、截止日期与申请材料</span></h2>
-            <p class="small" style="color:rgba(255,255,255,.88);margin:0;line-height:1.7">所有付费方案均享 <b>365 天完整申请季有效期</b>，支持兑换码即时激活；若申请途中决定交由枫琴导师团队全程护航，<b>尊享护航版 ¥1,299 可在 18 个月内 100% 全额抵扣全程服务费，已建档案完整同步至专属顾问，无需重填</b>。</p>
+            <h2 style="margin:2px 0 8px;font-size:24px;line-height:1.35;color:#fff">多所音乐学院联申，<br><span style="color:#FCD34D">曲目要求、面试、语言管理没问题！</span></h2>
+            <p class="small" style="color:rgba(255,255,255,.88);margin:0;line-height:1.7">所有付费方案均享 <b>365 天完整申请季有效期</b>，兑换码输入即生效。拿不准选校或文书？选 <b>尊享护航版 ¥1,299</b> 含真人导师 1v1 把关——<b>18 个月内签约枫琴全程服务，¥1,299 全额抵扣，档案直接同步顾问不用重填。</b></p>
           </div>
           <form id="diyRedeemForm" style="background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.22);border-radius:14px;padding:12px 14px">
             <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center">
@@ -7699,7 +7695,7 @@
       ${"escort_1299" === ent.plan || i || d ? `<section class="panel" style="margin-bottom:16px"><div class="panel-head"><div><h3>${I("shield")} 尊享护航版专属权益：资深导师 1v1 把关 &amp; ¥1,299 全程服务抵扣凭证</h3></div></div>
         <div class="panel-body"><div class="grid cols-main">
           <div class="card"><b style="color:var(--accent)">1 次资深导师 1v1 人工把关</b><div class="small mt8">${!i ? "开通尊享护航版 ¥1,299 后自动生效" : "available" === i.status ? ent.readOnly ? "会员已到期，预约权益已暂停" : "状态：<span class='pill ok'>✓ 可预约</span> · 建议在确定选校曲目单或写完第一篇核心文书初稿时预约" : "booked" === i.status ? `状态：<span class='pill warn'>已提交预约，顾问将尽快联系排期</span>（方向：${"essay" === i.choice ? "核心文书深度诊断" : "选校与曲目单把关"} · ${p(i.bookedAt)}）` : `状态：<span class='pill ok'>✓ 已完成导师把关</span>（${p(i.usedAt)}）`}</div>${i && "available" === i.status && !ent.readOnly ? `<button class="btn sm primary mt8" data-act="diy-voucher-modal">立即预约导师把关</button>` : ""}</div>
-          <div class="card"><b style="color:var(--accent)">¥1,299 签约全程服务 100% 全额抵扣凭证</b><div class="small mt8">${d ? `凭证编号：<code>${a(d.orderId || "—")}</code> · 抵扣金额：<b>¥${a(d.amount || 1299)}</b> · 状态：${"applied" === d.status ? '<span class="pill ok">✓ 已全额抵扣</span>' : '<span class="pill ok">✓ 有效可抵扣</span>'}（有效期至 ${p(d.expiresAt)}）` : "开通尊享护航版后自动生成 18 个月有效的全额抵扣凭证"}</div><div class="tiny muted2 mt8">无缝升级保障：升级枫琴全程申请服务时，你已整理的院校清单、各平台截止日、考试轮次、曲目单、推荐人记录与全部文书版本将完整同步至专属顾问。</div></div>
+          <div class="card"><b style="color:var(--accent)">¥1,299 签约全程服务 100% 全额抵扣凭证</b><div class="small mt8">${d ? `凭证编号：<code>${a(d.orderId || "—")}</code> · 抵扣金额：<b>¥${Number(d.amount || 1299).toLocaleString("en-US")}</b> · 状态：${"applied" === d.status ? '<span class="pill ok">✓ 已全额抵扣</span>' : '<span class="pill ok">✓ 有效可抵扣</span>'}（有效期至 ${p(d.expiresAt)}）` : "开通尊享护航版后自动生成 18 个月有效的全额抵扣凭证"}</div><div class="tiny muted2 mt8">无缝升级保障：升级枫琴全程申请服务时，你已整理的院校清单、各平台截止日、考试轮次、曲目单、推荐人记录与全部文书版本将完整同步至专属顾问。</div></div>
         </div></div></section>` : ""}
 
       <div class="diy-tier-grid">${n.map(t => {
@@ -7712,13 +7708,13 @@
             <b style="font-size:16px;color:${isVip ? "#fff" : "var(--accent)"}">${a(t.name)}</b>
             <div class="diy-tier-price">${a(t.price)} <small>${a(t.unit)}</small></div>
             <div class="stack tight" style="flex:1">${t.pts.map(t => `<div class="diy-check"><b>✓</b><span>${a(t)}</span></div>`).join("")}</div>
-            ${"free" === t.key ? `<button class="btn sm mt8" data-act="go" data-href="#/onboarding">体验首校 5 步建档向导</button>` : isCur ? `<button class="btn sm ok-done mt8" data-act="diy-paywall" data-key="${isVip ? "escort_voucher" : "pro_899" === t.key ? "repertoire" : "dual_platform"}" data-tier="${t.key}">✓ 已开通 · 续期顺延 +365 天</button>` : `<button class="btn ${isVip ? "fq-gold-btn" : "pro_899" === t.key ? "primary" : ""} sm mt8" data-act="diy-paywall" data-key="${isVip ? "escort_voucher" : "pro_899" === t.key ? "repertoire" : "dual_platform"}" data-tier="${t.key}">${isVip ? "开通尊享护航版 / 咨询全额抵扣 →" : "pro_899" === t.key ? "立即开通联申进阶版 ¥899 →" : "开通启航版 ¥599（解锁 " + qCfg.starter + " 校）"}</button>`}
+            ${"free" === t.key ? `<button class="btn sm mt8" data-act="go" data-href="#/onboarding">体验首校 5 步建档</button>` : isCur ? `<button class="btn sm ok-done mt8" data-act="diy-paywall" data-key="${isVip ? "escort_voucher" : "pro_899" === t.key ? "repertoire" : "dual_platform"}" data-tier="${t.key}">✓ 已开通 · 续期顺延 +365 天</button>` : `<button class="btn ${isVip ? "fq-gold-btn" : "pro_899" === t.key ? "primary" : ""} sm mt8" data-act="diy-paywall" data-key="${isVip ? "escort_voucher" : "pro_899" === t.key ? "repertoire" : "dual_platform"}" data-tier="${t.key}">${isVip ? "开通尊享护航版 ¥1,299 / 咨询抵扣 →" : "pro_899" === t.key ? "立即开通联申进阶版 ¥899 →" : "开通启航版 ¥599（解锁 " + qCfg.starter + " 校）"}</button>`}
           </div>
         </div>`;
       }).join("")}</div>
 
       <section class="panel mt16"><div class="panel-head"><div><h3>${I("user")} 枫琴规划顾问微信购码 &amp; 全程服务抵扣咨询</h3><p>添加顾问微信可咨询申请问题、会员开通或全程服务抵扣</p></div>${shopLink}</div>
-        <div class="panel-body"><div class="row" style="gap:16px;align-items:center;flex-wrap:wrap">${ba("lg")}<div class="small" style="flex:1 1 260px;line-height:1.75">微信添加枫琴规划顾问，发送你的注册手机号 <b>${a(diyMaskPhone(t))}</b> 及意向方案（如「<b>联申进阶版 899</b>」或「<b>咨询 1299 尊享护航版抵扣</b>」），即可快速获取兑换码或由顾问协助开通。<div class="row mt8" style="gap:8px;flex-wrap:wrap">${wxBtn}<button class="btn sm primary" data-act="diy-paywall" data-key="repertoire">输入兑换码 / 选择升级方案</button><button class="btn sm ${t.wechatAdded ? "ok-done" : ""}" data-act="diy-request-direct" data-feature="service">${t.wechatAdded ? "✓ 已登记顾问微信对接" : "我已添加顾问微信，请优先跟进"}</button></div></div></div></div>
+        <div class="panel-body"><div class="row" style="gap:16px;align-items:center;flex-wrap:wrap">${ba("lg")}<div class="small" style="flex:1 1 260px;line-height:1.75">微信添加枫琴规划顾问，发送你的注册手机号 <b>${a(diyMaskPhone(t))}</b> 及意向方案（如「<b>联申进阶版 ¥899</b>」或「<b>咨询尊享护航版 ¥1,299 抵扣</b>」），即可快速获取兑换码或由顾问协助开通。<div class="row mt8" style="gap:8px;flex-wrap:wrap">${wxBtn}<button class="btn sm primary" data-act="diy-paywall" data-key="repertoire">输入兑换码 / 选择升级方案</button><button class="btn sm ${t.wechatAdded ? "ok-done" : ""}" data-act="diy-request-direct" data-feature="service">${t.wechatAdded ? "✓ 已登记顾问微信对接" : "我已添加顾问微信，请优先跟进"}</button></div></div></div></div>
       </section>
 
       <section class="panel mt16"><div class="panel-head"><div><h3>四档会员权益详细对比</h3></div></div>
@@ -7729,10 +7725,10 @@
 
       <section class="panel mt16"><div class="panel-head"><div><h3>常见问题与服务保障</h3></div></div>
         <div class="panel-body"><div class="diy-faq-grid">
-          <div class="card"><b class="small" style="color:var(--accent)">Q1：365 天会员到期后，我整理的文书、曲目单和选校记录会丢失吗？</b><p class="small muted mt8" style="margin-bottom:0;line-height:1.65"><b>绝不删除！</b>到期后账号自动转为安心只读保护状态，你录入的全部院校、曲目、文书历史版本与申请记录永久保留可随时查看与导出备份，续期即可立即恢复编辑。</p></div>
+          <div class="card"><b class="small" style="color:var(--accent)">Q1：365 天会员到期后，我整理的文书、曲目单和选校记录会丢失吗？</b><p class="small muted mt8" style="margin-bottom:0;line-height:1.65">到期后不会清空你的档案：已录的院校、曲目、文书版本和申请记录都会保留，可随时查看和导出备份；续期后立刻恢复编辑。</p></div>
           <div class="card"><b class="small" style="color:var(--accent)">Q2：¥1,299 尊享护航版如何 100% 全额抵扣全程服务？已有档案要重填吗？</b><p class="small muted mt8" style="margin-bottom:0;line-height:1.65">自开通尊享护航版起 <b>18 个月内</b>，若你决定签约枫琴全程申请服务，已付 ¥1,299 直接 100% 抵扣合同费用；同时你已整理的选校、曲目与文书草稿将<b>完整同步至专属顾问工作台，无需重复填写</b>。</p></div>
           <div class="card"><b class="small" style="color:var(--accent)">Q3：兑换码在哪里获取？输入后多久生效？</b><p class="small muted mt8" style="margin-bottom:0;line-height:1.65">可在枫琴小红书/微店官方店铺自助购买获取兑换码，或添加上方枫琴顾问微信咨询购码。在本页顶部或任意升级窗口输入兑换码，<b>即刻自动激活全部对应权益</b>。</p></div>
-          <div class="card"><b class="small" style="color:var(--accent)">Q4：院校要求解锁名额（${qCfg.free} 所 / ${qCfg.starter} 所 / ${qCfg.pro} 所 / 全库）如何计算？</b><p class="small muted mt8" style="margin-bottom:0;line-height:1.65"><b>全部由你自选解锁，同一所音乐院校永久只占 1 个名额！</b>一旦解锁，该校本科与研究生的曲目、语言及截止要求均可无限次查阅；后续升级更高档位时，已解锁院校全部保留并叠加新名额。</p></div>
+          <div class="card"><b class="small" style="color:var(--accent)">Q4：院校要求解锁名额（${qCfg.free} 所 / ${qCfg.starter} 所 / ${qCfg.pro} 所 / 全库）如何计算？</b><p class="small muted mt8" style="margin-bottom:0;line-height:1.65">全部由你自选解锁，同一所音乐学院只占 1 个名额——解锁后本科和研究生要求都可以反复查。升级更高档位时，已解锁院校全部保留，可解锁总数提升到新档位上限（启航 ${qCfg.starter} 所 / 联申 ${qCfg.pro} 所 / 护航全库不限）。</p></div>
         </div></div>
       </section>`;
   }
@@ -7797,12 +7793,14 @@
         focusPresets = ["官方曲目单与预审要求", "语言冲刺与时间规划", "文书与推荐信准备", "了解导师1v1把关 / 全程申请"],
         curFocus = acct.budgetNote || "",
         wxDone = !!acct.wechatAdded,
-        advWx = (ea.cfg?.advisorWechat || "").trim();
+        advQr = ea.cfg?.qr,
+        advWx = (ea.cfg?.advisorWechat || "").trim(),
+        hasAdvContact = !!(advQr || advWx);
       body = `<form id="diyObStep1Form" class="stack">
         <div>
-          <span class="diy-badge">第 1 步 / 共 5 步 · 约 30 秒定制专属方案</span>
-          <h2 style="margin:8px 0 4px;color:var(--accent)">你好，${a(acct.name)}！先完善你的音乐留学申请档案</h2>
-          <p class="small muted" style="margin:0">系统将根据你的主申专业、意向国家与目前阶段，智能推荐开设该专业的英美顶尖音乐名校（如伯克利、茱莉亚、英皇等）并自动核算语言差距。</p>
+          <span class="diy-badge">第 1 步 / 共 5 步 · 30 秒填好基础方向</span>
+          <h2 style="margin:8px 0 4px;color:var(--accent)">你好，${a(acct.name)}！先定下你的专业和目标国家</h2>
+          <p class="small muted" style="margin:0">填完专业、意向国家和当前语言成绩，下一步直接挑开设你这个方向的音乐学院（覆盖英·美·欧·亚·澳 75+ 所），顺手算清语言还差几分。</p>
         </div>
         <div class="card stack tight">
           <b class="small" style="color:var(--accent)">1. 意向留学国家 / 地区（点击即可选中，支持多选）</b>
@@ -7825,7 +7823,7 @@
             return `<button type="button" class="diy-ob-chip ${on ? "on" : ""}" data-act="diy-ob-grade" data-val="${a(t)}">${on ? "✓ " : ""}${a(t)}</button>`;
           }).join("")}</div>
           <input type="hidden" name="grade" value="${a(curGrade)}">
-          <div class="tiny muted2 mt8">当前语言分数（第 3 步将自动对照梦校直录线算差；还没考可点「暂未出分」）：</div>
+          <div class="tiny muted2 mt8">当前语言分数（第 3 步对照目标校直录线算分差；还没考可点「暂未出分」）：</div>
           <div class="row" style="gap:8px;flex-wrap:wrap">${langPresets.map(t => {
             const on = "暂未出分" === t ? !langVal : langVal === t;
             return `<button type="button" class="diy-ob-chip ${on ? "on" : ""}" data-act="diy-ob-lang" data-val="${a("暂未出分" === t ? "" : t)}">${on ? "✓ " : ""}${a(t)}</button>`;
@@ -7838,7 +7836,7 @@
               <div class="row" style="gap:8px;flex-wrap:wrap">
                 <span class="diy-badge ${wxDone ? "" : "pro"}" style="${wxDone ? "background:#D1FAE5;color:#065F46" : ""}">${wxDone ? "✓ 已登记顾问微信对接" : "顾问联系方式 · 按需沟通申请问题"}</span>
               </div>
-              <b style="color:var(--accent);font-size:14.5px">留下微信号，方便枫琴规划老师联系并了解你的申请需求</b>
+              <b style="color:var(--accent);font-size:14.5px">留下微信号，选校拿不准时直接问枫琴顾问</b>
               <div class="form-grid mt8">
                 <div class="field"><label>你的微信号（填写「同手机号」可自动填入）</label><input class="input" name="wechat" value="${a(acct.wechat || "")}" placeholder="输入微信号，方便顾问联系"></div>
                 <div class="field"><label>你目前最关注的申请问题（可点选下方标签）</label><input class="input" name="budgetNote" value="${a(curFocus)}" placeholder="如 伯克利/英皇选校梯度、曲目单审核、全程辅导了解"></div>
@@ -7849,7 +7847,7 @@
               }).join("")}</div>
               <div class="row mt8" style="gap:8px;flex-wrap:wrap">
                 ${advWx ? `<button type="button" class="btn sm" data-act="diy-copy-wx">复制顾问微信号：${a(advWx)}</button>` : ""}
-                <button type="button" class="btn sm ${wxDone ? "ok-done" : ""}" data-act="diy-ob-wx-added">${wxDone ? "✓ 我已添加顾问微信" : "＋ 我已扫码 / 搜索添加顾问微信"}</button>
+                <button type="button" class="btn sm ${wxDone ? "ok-done" : ""}" data-act="diy-ob-wx-added">${hasAdvContact ? (wxDone ? "✓ 已添加顾问微信" : "＋ 我已扫码 / 搜索添加顾问微信") : (wxDone ? "✓ 已登记，请顾问联系我" : "留下微信号，请顾问联系我")}</button>
                 <input type="hidden" name="wechatAdded" value="${wxDone ? "1" : ""}">
               </div>
             </div>
@@ -7857,8 +7855,8 @@
           </div>
         </div>
         <div class="notice ok" style="align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
-          <div>${I("check")}<div><strong>已按「${a(ot(acct.majorId))}」匹配英美名校库（共 ${schools.length} 所）</strong>免费体验版赠送 <b>${ent.allSchools ? "全库不限" : ent.schoolQuota + " 个自选永久解锁名额"}</b>，下一步去挑选你的第 1 所梦校！</div></div>
-          <button class="btn primary" type="submit">保存档案，下一步挑选第 1 所梦校 →</button>
+          <div>${I("check")}<div><strong>已按「${a(ot(acct.majorId))}」筛出全球音乐学院库（当前共 ${schools.length} 所）</strong>免费体验版赠送 <b>${ent.allSchools ? "全库不限" : ent.schoolQuota + " 个自选永久解锁名额"}</b>，下一步挑你的第 1 所目标校！</div></div>
+          <button class="btn primary" type="submit">保存档案，下一步选第 1 所目标校 →</button>
         </div>
       </form>`;
     } else if (2 === curStep) {
@@ -7877,15 +7875,15 @@
         <div class="row between" style="flex-wrap:wrap;gap:10px;align-items:flex-end">
           <div>
             <span class="diy-badge">第 2 步 / 共 5 步 · 自选解锁名额（已用 ${openCnt} / ${ent.allSchools ? "全库" : ent.schoolQuota} 所）</span>
-            <h2 style="margin:8px 0 4px;color:var(--accent)">为「${a(ot(acct.majorId))}」智能推荐的首选梦校</h2>
-            <p class="small muted" style="margin:0">已为你优先排列开设 <b>${a(ot(acct.majorId))}（${a(wa(acct.level))}）</b> 的目标国家名校；选定 1 所即刻解锁官方中英要求并设为首校样板。</p>
+            <h2 style="margin:8px 0 4px;color:var(--accent)">「${a(ot(acct.majorId))}」方向，先挑你的第 1 所目标校</h2>
+            <p class="small muted" style="margin:0">已优先把开设 <b>${a(ot(acct.majorId))}（${a(wa(acct.level))}）</b> 的意向国家院校排在前面；选好 1 所立刻解锁中英官方要求，顺手搭好首校排期。</p>
           </div>
           <input class="input" style="max-width:260px" data-act="diy-ob-sch-q" value="${a(diyObSchoolQ)}" placeholder="搜索中英文校名">
         </div>
         <div style="max-height:360px;overflow:auto;padding-right:4px">
           ${recList.length ? recList.map(renderPick).join("") : `<div class="small muted" style="padding:10px 4px">没有找到匹配「${a(diyObSchoolQ)}」的本专业推荐院校，可查看下方全部院校或自主填写。</div>`}
           ${otherList.length ? `<details class="mt8" ${!recList.length && diyObSchoolQ ? "open" : ""}><summary class="tiny" style="cursor:pointer;color:var(--muted);font-weight:700;padding:6px 4px">展开其余 ${otherList.length} 所院校（未开设「${a(ot(acct.majorId))}」直属方向或其他地区院校）</summary>${otherList.map(renderPick).join("")}</details>` : ""}
-          <label class="diy-pick ${!defSchoolId ? "sel" : ""}"><input type="radio" name="schoolId" value="" ${!defSchoolId ? "checked" : ""}><span class="abbr" style="background:#8E8798">＋</span><span style="flex:1"><b>自主输入其他音乐院校</b><br><span class="tiny muted2">如德国/奥地利国立音乐学院或综合大学音乐学院，不占用名校库解锁名额</span></span></label>
+          <label class="diy-pick ${!defSchoolId ? "sel" : ""}"><input type="radio" name="schoolId" value="" ${!defSchoolId ? "checked" : ""}><span class="abbr" style="background:#8E8798">＋</span><span style="flex:1"><b>自主输入其他音乐院校</b><br><span class="tiny muted2">如德国/奥地利国立音乐学院或综合大学音乐学院，不占用院校库解锁名额</span></span></label>
         </div>
         <div class="form-grid">
           ${Le("customName", "若选自主输入：院校名称", firstApp && !firstApp.schoolId ? firstApp.name : "", "text", { placeholder: "如 Universität Mozarteum Salzburg" })}
@@ -7914,15 +7912,15 @@
           <div class="fq-sch-cell" style="align-items:flex-start">
             ${stepLogoHtml}
             <div>
-              <span class="diy-badge" style="background:#ECFDF5;color:#065F46;border:1px solid #6EE7B7">✓ 已解锁首校 · 第 3 步 / 共 5 步：语言自动算差 + 一键生成倒推排期</span>
+              <span class="diy-badge" style="background:#ECFDF5;color:#065F46;border:1px solid #6EE7B7">✓ 已解锁首校 · 第 3 步 / 共 5 步：看清门槛并生成倒推排期</span>
               <h2 style="margin:8px 0 4px;color:var(--accent)">「${a(firstApp.name)}」核心门槛与准备排期已为你对齐</h2>
-              <p class="small muted" style="margin:0">无需自己啃几十页英文招生简章，语言差距、曲目/作品集要点和准备时间表已自动整理就绪。</p>
+              <p class="small muted" style="margin:0">不用自己啃几十页英文招生简章，语言差距、曲目/作品集要点和准备时间表已整理就绪。</p>
             </div>
           </div>
           <div class="grid cols-main">
             <div class="stack tight">
               <div class="card" style="border-color:${"gap" === langRes.status ? "#F59E0B" : "ok" === langRes.status ? "#34D399" : "var(--line)"};background:${"gap" === langRes.status ? "#FFFBEB" : "ok" === langRes.status ? "#ECFDF5" : "#fff"}">
-                <div class="row between"><b class="small" style="color:${"ok" === langRes.status ? "#065F46" : "var(--accent)"}">${"gap" === langRes.status ? "⚠️ 语言分差自动提醒" : "ok" === langRes.status ? "✓ 语言成绩已达直录要求" : "ℹ️ 语言成绩比对结果"}</b><span class="tag">${"ok" === langRes.status ? "已达标" : "智能核算"}</span></div>
+                <div class="row between"><b class="small" style="color:${"ok" === langRes.status ? "#065F46" : "var(--accent)"}">${"gap" === langRes.status ? "⚠️ 语言分差提醒" : "ok" === langRes.status ? "✓ 语言成绩已达直录要求" : "ℹ️ 语言成绩比对结果"}</b><span class="tag">${"ok" === langRes.status ? "已达标" : "已对照直录线"}</span></div>
                 <div class="small mt8" style="line-height:1.65">${a(langRes.text)}</div>
               </div>
               <div class="card stack tight">
@@ -7931,7 +7929,7 @@
                 ${stepPortalStrip ? `<div style="border-top:1px solid var(--line);padding-top:8px"><div class="tiny muted2">🔗 本校官方网申直达入口：</div>${stepPortalStrip}</div>` : ""}
                 <div style="border-top:1px solid var(--line);padding-top:8px" class="small">
                   <b>📅 申请截止参考：</b>${dls.length ? dls.map(t => `<span class="tag" style="margin:2px 4px 2px 0">${a(t.p || "主申请")}：<b>${t.d ? a(p(t.d)) : "待公布"}</b></span>`).join("") : `主通道 ${a(firstApp.system || "学校官网网申")} ${diySafeDate(firstApp.deadline) ? a(p(firstApp.deadline)) : "未填写"}`}${!diyPrimaryDeadline(acct, firstApp).verified ? ' <span class="pill warn">待官网核对 · 按待核对日期暂排</span>' : ""}
-                  <div class="tiny muted2 mt8">提示：英美音乐学院常有「主网申 + 预审作品集/视频」两个不同截止日；启航版 ¥599+ 支持一校多通道独立倒计时防漏交。</div>
+                  <div class="tiny muted2 mt8">提醒：很多音乐学院会把「主网申」和「预审录像/作品集」分成两个截止日；启航版 ¥599 起支持一校多通道独立倒计时防漏交。</div>
                 </div>
               </div>
             </div>
@@ -7982,6 +7980,7 @@
         appTasksCnt = firstApp ? diyAppTasks(acct, firstApp.id).length : ea.of("tasks", acct.id).length,
         remUnlock = ent.allSchools ? "全库不限" : Math.max(0, ent.schoolQuota - openCnt) + " 所",
         isPaidNow = "free" !== ent.planEffective,
+        isEscortNow = "escort_1299" === ent.planEffective,
         doneSch = firstApp?.schoolId ? schools.find(x => x.id === firstApp.schoolId) || null : null,
         doneLogoHtml = "function" == typeof fqSchoolLogo ? fqSchoolLogo(doneSch || firstApp, 36, "ok") : "",
         donePortals = doneSch && ua.school(acct, doneSch.id) && "function" == typeof fqPortalStripHtml ? fqPortalStripHtml(doneSch, firstApp.level || acct.level, { max: 3 }) : "";
@@ -7999,7 +7998,7 @@
         </div>
         ${donePortals ? `<div class="card"><div class="fq-sch-cell">${doneLogoHtml}<div><b class="small" style="color:var(--accent)">「${a(appName)}」申请平台一键直达</b><div class="tiny muted2">后续也可在工作台首页、院校详情页随时直达官方网申入口</div></div></div>${donePortals}</div>` : ""}
 
-        <div class="small"><a class="diy-membership-link" href="#/membership">查看会员方案 · 主推联申进阶版 ¥899</a></div>
+        <div class="small"><a class="diy-membership-link" href="#/membership">${isEscortNow ? "查看我的尊享护航权益与导师 1v1 预约 →" : "查看完整会员方案（多校联申主推 ¥899）→"}</a></div>
       </div>`;
     }
 
@@ -8055,7 +8054,7 @@
                 <td>${s ? '<span class="pill ok">✓ 名校库</span>' : '<span class="pill plain">自主添加/待解锁</span>'}</td></tr>`;
               }).join("");
             return `<div class="page-head"><div><h2>我的申请院校<em>Applications</em></h2><p>已建档 ${e.length} / ${ro ? "只读保留" : ent.appLimit} 所 · ${a(t.season || "")} · ${a(wa(t.level))} · ${a(ot(t.majorId))}</p></div><div class="page-actions"><button class="btn" data-act="diy-share-card">生成选校清单卡</button>${!ro ? `<button class="btn primary" data-act="diy-app-new">${I("plus")} 添加目标院校</button>` : ""}</div></div>
-            <section class="panel"><div class="table-wrap"><table><thead><tr><th>院校 · 项目</th><th>申请通道</th><th>当前阶段</th><th>核心截止日</th><th>准备事项</th><th>语言比对</th><th>要求库</th></tr></thead><tbody>${s || `<tr><td colspan="7">${Me("还没有添加目标院校", "点击右上角「添加目标院校」从英美名校库导入或自主填写")}</td></tr>`}</tbody></table></div></section>`;
+            <section class="panel"><div class="table-wrap"><table><thead><tr><th>院校 · 项目</th><th>申请通道</th><th>当前阶段</th><th>核心截止日</th><th>准备事项</th><th>语言比对</th><th>要求库</th></tr></thead><tbody>${s || `<tr><td colspan="7">${Me("还没有添加目标院校", "点击右上角「添加目标院校」从全球音乐学院库导入或自主填写")}</td></tr>`}</tbody></table></div></section>`;
           }(s);
           break;
         case "app":
@@ -8141,7 +8140,7 @@
             <div class="stack">
               <section class="panel"><div class="panel-head"><div><h3>${I("shield")} 会员权益概览</h3></div><span class="diy-badge ${pm.cls}">${a(pm.name)}</span></div><div class="panel-body small" style="line-height:1.9">
                 有效期：<b>${ent.expiresAt ? p(ent.expiresAt) + (ent.readOnly ? "（已到期 · 只读保护）" : `（剩余 ${ent.daysLeft} 天）`) : "永久免费体验"}</b><br>
-                目标院校建档上限：<b>${ro ? "只读保留" : ent.appLimit + " 所"}</b> · 名校要求解锁名额：<b>${ent.allSchools ? "全库无限畅查" : `${ua.openSchools(t).length} / ${ent.schoolQuota} 所`}</b><br>
+                目标院校建档上限：<b>${ro ? "只读保留" : ent.appLimit + " 所"}</b> · 名校要求解锁名额：<b>${ent.allSchools ? "全库畅查" : `${ua.openSchools(t).length} / ${ent.schoolQuota} 所`}</b><br>
                 跨校曲目 / 推荐信进度 / 文书历史稿：<b>${ent.hasRepertoire ? "✓ 已全部开放" : "联申进阶版 ¥899+ 开放"}</b><br>
                 AI 留学助手额度：<b>常规辅导 ${ent.aiFlashLimit} 次 / 深度精修 ${ent.aiProLimit} 次</b>
                 ${e.length ? `<div class="mt16" style="color:#065F46;background:#ECFDF5;border:1px solid #A7F3D0;border-radius:10px;padding:8px 10px">✓ 已提交顾问跟进事项：${e.map(t => a(reqMap[t.kind] || "顾问咨询跟进")).join("、")}</div>` : ""}
@@ -8176,7 +8175,7 @@
     d.innerHTML = `<div class="shell diy-workbench">
     <div class="sidebar-backdrop" data-act="close-nav"></div>
     <aside class="sidebar">
-      <div class="brand"><img src="${e}" alt="Fantasme"><div><div class="brand-title">枫琴申请工作站</div><div class="brand-en">Fantasme Music Apply</div></div></div>
+      <div class="brand"><img src="${e}" alt="Fantasme"><div><div class="brand-title">枫琴申请工作站</div><div class="brand-en">Fantasme Application Center</div></div></div>
       <nav class="nav">${r.map(([t, e, s, i]) => `<button class="nav-btn ${o === t ? "active" : ""}" data-act="go" data-href="#/${t}">${I(e)}${a(s)}${i ? `<span class="nav-count">${a(i)}</span>` : ""}</button>`).join("")}
       </nav>
       <div class="side-bottom">
@@ -8186,7 +8185,7 @@
     </aside>
     <main class="main">
       <header class="topbar"><div class="row" style="gap:10px;min-width:0"><button class="btn icon mobile-toggle" data-act="toggle-nav" aria-label="菜单">☰</button><div class="crumbs"><span class="cur">${a("app" === i.name ? "院校申请详情" : c)}</span></div>${"library" === i.name && typeof fqReqTopbarStatusHTML === "function" ? `<span id="fqreqTopStatus">${fqReqTopbarStatusHTML("diy", s)}</span>` : ""}</div>
-        <div class="top-actions">${"library" !== i.name && !ro && "free" === ent.planEffective ? `<button class="btn sm" data-act="go" data-href="#/onboarding">首校5步向导</button>` : ""}<button class="btn sm" data-act="diy-ai-open">AI 留学助手</button><button class="diy-badge ${pm.cls}" style="border:0;cursor:pointer" data-act="go" data-href="#/membership">${a(pm.name)}</button></div></header>
+        <div class="top-actions">${"library" !== i.name && !ro && "free" === ent.planEffective ? `<button class="btn sm" data-act="go" data-href="#/onboarding">首校 5 步引导</button>` : ""}<button class="btn sm" data-act="diy-ai-open">AI 留学助手</button><button class="diy-badge ${pm.cls}" style="border:0;cursor:pointer" data-act="go" data-href="#/membership">${a(pm.name)}</button></div></header>
       <div class="content"><div id="diyStatus" role="status" aria-live="polite"></div>${diyTopBanner(s, ent)}${n}</div>
     </main></div>`, document.body.classList.remove("nav-open"), "library" === i.name && typeof fqReqSyncTopOffset === "function" && fqReqSyncTopOffset();
   }
@@ -8225,13 +8224,13 @@
     if (showVoucherPrompt) {
       stagePromo = `<aside class="card"><b>导师 1v1 把关</b><p class="small muted">你有 1 次可预约的导师把关权益。</p><button class="btn sm" data-act="diy-voucher-modal">预约导师把关</button></aside>`;
     } else if (ob.completedAt && apps.length && "escort_1299" !== s.planEffective && !s.readOnly) {
-      stagePromo = `<aside class="diy-membership-note card"><b>多校申请管理</b><p class="small muted">联申进阶版 ¥899：自选解锁 ${qCfg.pro} 所院校要求详查，最多建档 30 所目标院校，支持曲目、推荐信与文书版本管理。</p><a href="#/membership">查看会员方案</a></aside>`;
+      stagePromo = `<aside class="diy-membership-note card"><b>多校申请管理</b><p class="small muted">联申进阶版 ¥899：解锁升至 ${qCfg.pro} 所全球音乐学院，建档 30 所，含曲目统筹、推荐信进度与文书逐句润色。</p><a href="#/membership">查看会员方案</a></aside>`;
     }
 
     return `${showQuestBar ? `<div class="diy-quest-bar">
       <div style="flex:1 1 320px;min-width:0">
-        <div class="row" style="gap:8px;flex-wrap:wrap"><span class="diy-badge pro">新手首校引导 · 已完成 ${doneSteps} / 5 步</span><span class="tiny muted2">还差约 1 分钟即可建好你的第一所目标院校</span></div>
-        <b style="display:block;margin-top:5px;color:var(--accent)">${0 === apps.length ? `从本专业推荐名校中挑选第 1 所梦校解锁（免费体验含 ${s.schoolQuota} 所名额），自动核算语言分差并生成排期` : `继续完成「${a(apps[0].name)}」倒推排期与首校避坑排雷`}</b>
+        <div class="row" style="gap:8px;flex-wrap:wrap"><span class="diy-badge pro">新手首校引导 · 已完成 ${doneSteps} / 5 步</span><span class="tiny muted2">还差约 1 分钟即可建好你的第 1 所目标院校</span></div>
+        <b style="display:block;margin-top:5px;color:var(--accent)">${0 === apps.length ? `先挑你的第 1 所目标音乐学院解锁（免费含 ${s.schoolQuota} 所名额），顺手算清语言要求与截止排期` : `继续完成「${a(apps[0].name)}」倒推排期与首校避坑检查`}</b>
         <div class="diy-quest-prog"><i style="width:${Math.max(15, 20 * doneSteps)}%"></i></div>
       </div>
       <div class="row" style="gap:8px">
@@ -9507,15 +9506,24 @@
     </div>`;
   }
 
+  function fqReqLockedBlurCopy(majorId) {
+    const m = String(majorId || "");
+    if (/(voice|vocal|opera|sing)/i.test(m)) return "歌剧咏叹调与艺术歌曲语言配比、背谱与钢伴说明……";
+    if (/(pop|jazz|prod|tech|song|film|audio|contemp|comm|modern)/i.test(m)) return "自选曲风格范围、原创作品集格式与伴奏轨要求……";
+    if (/(comp|cond|theory)/i.test(m)) return "总谱 PDF 与音频提交规格、面试视奏/试听环节……";
+    return "预审曲目时期与时长要求、背谱规定及录像机位说明……";
+  }
+
   function fqReqLockedSchoolHTML(x, account) {
     const s = x.s,
       ent = account && typeof diyEnt === "function" ? diyEnt(account) : { schoolQuota: 3, unlockedSchoolIds: [], readOnly: false, allSchools: false },
       used = (ent.unlockedSchoolIds || []).length,
       canUnlock = !ent.readOnly && !ent.allSchools && used < ent.schoolQuota,
-      upHint = typeof diyNextQuotaHint === "function" ? diyNextQuotaHint(ent) : { tier: "starter_599", btn: "升级解锁更多名校", desc: "升级档位即可扩展名校解锁名额" },
+      upHint = typeof diyNextQuotaHint === "function" ? diyNextQuotaHint(ent) : { tier: "starter_599", btn: "升级解锁更多院校", desc: "升级档位即可扩展院校解锁名额" },
       pCnt = Number(s.portalCount) || 0,
       focused = fqReqState.focusedSchoolId === s.id,
-      stOut = fqReqIsOut(x.st);
+      stOut = fqReqIsOut(x.st),
+      curMajor = fqReqState?.ui?.major || account?.majorId || "";
     return `<section class="fqreq-sch is-locked${focused ? " is-focused" : ""}" data-sid="${a(s.id)}">
       <div class="fqreq-sch-h no-cb">
         <div class="fqreq-sch-logo-wrap">${fqSchoolLogo(s, 40, "locked")}</div>
@@ -9533,8 +9541,8 @@
       <div class="fqreq-locked-body">
         <div class="diy-cover">
           <div class="diy-blur diy-req" style="padding:12px" aria-hidden="true">
-            <h4>预审录像与现场面试曲目要求（中英双语官方核实）</h4>
-            <div>各时期代表作品、背谱时长限制、钢琴伴奏与视奏/即兴环节细分标准……</div>
+            <h4>预审录像与现场面试要求（中英双语官方核实）</h4>
+            <div>${a(fqReqLockedBlurCopy(curMajor))}</div>
             <h4>学术成绩、雅思总分与单项直录线</h4>
             <div>本科/研究生分档语言分数要求、最晚补交时间与官方豁免条件……</div>
             <h4>多平台网申入口与预审/主申请截止日</h4>
@@ -9542,11 +9550,11 @@
           </div>
           <div class="diy-cover-msg">
             <div>
-              <span class="diy-badge">${stOut ? "当前方向" + (FQREQ_ST_LABEL[x.st] || "未开设") : "名校要求库已收录"}</span>
+              <span class="diy-badge">${stOut ? "当前方向" + (FQREQ_ST_LABEL[x.st] || "未开设") : "全球音乐学院要求库已收录"}</span>
               <h4 style="margin:6px 0 4px;color:var(--accent);font-size:15px">解锁「${a(s.zh || s.en)}」官方完整要求</h4>
-              <div class="small muted">${stOut ? "提示：本校在当前所选专业/级别下标记为「" + (FQREQ_ST_LABEL[x.st] || "未开设") + "」，建议优先解锁开设目标专业的院校。" : canUnlock ? `当前档位可自选永久解锁 ${ent.schoolQuota} 所名校要求（已用 ${used} / ${ent.schoolQuota} 所，解锁后永久在线可查）` : ent.readOnly ? "当前处于到期只读保护状态，仅可查阅历史已解锁院校" : `当前档位的 ${ent.schoolQuota} 所名校解锁名额已用满；${upHint.desc}`}</div>
+              <div class="small muted">${stOut ? "提示：本校在当前所选专业/级别下标记为「" + (FQREQ_ST_LABEL[x.st] || "未开设") + "」，建议优先解锁开设目标专业的院校。" : canUnlock ? `当前档位可自选解锁 ${ent.schoolQuota} 所目标音乐学院（已用 ${used} / ${ent.schoolQuota} 所，同一所学校只占 1 个名额，本科和研究生都可反复查）` : ent.readOnly ? "会员已到期，目前保留查看已解锁院校；续期后可继续解锁" : `当前档位的 ${ent.schoolQuota} 所名额已用满；${upHint.desc}`}</div>
               <div class="row mt8" style="justify-content:center;gap:8px;flex-wrap:wrap">
-                ${canUnlock ? `<button type="button" class="fqreq-btn sm pri" data-act="diy-unlock-school" data-school="${a(s.id)}">使用名额永久解锁本校（剩 ${ent.schoolQuota - used} 所）</button>` : `<button type="button" class="fqreq-btn sm pri" data-act="diy-paywall" data-key="library_quota" data-tier="${a(upHint.tier)}" data-ref="${a(s.id)}">${a(upHint.btn)}</button>`}
+                ${canUnlock ? `<button type="button" class="fqreq-btn sm pri" data-act="diy-unlock-school" data-school="${a(s.id)}">解锁本校（剩 ${ent.schoolQuota - used} 所）</button>` : `<button type="button" class="fqreq-btn sm pri" data-act="diy-paywall" data-key="library_quota" data-tier="${a(upHint.tier)}" data-ref="${a(s.id)}">${a(upHint.btn)}</button>`}
               </div>
             </div>
           </div>
@@ -9630,7 +9638,7 @@
         h += `<div class="fqreq-mx-s"><div class="fqreq-mx-s-in">${fqSchoolLogo(x.s, 28, "locked")}<div><b>${a(x.s.abbr)}</b><span class="zh-sub">${a(x.s.zh)}</span><div><span class="fqreq-st ${x.st}">${FQREQ_ST_LABEL[x.st] || x.st}</span> <span class="fqreq-st locked">未解锁</span></div></div></div></div>`;
         h += `<div class="fqreq-mx-c fqreq-mx-locked" style="grid-column: span ${cats.length}">
           <div class="fqreq-mx-lock-bar">
-            <span class="small muted">未解锁该校官方要求（已隐藏具体条款以保护授权内容）</span>
+            <span class="small muted">完整曲目单、语言分数线与截止日，解锁后立即可查<span class="tiny muted2" style="margin-left:8px">同一所学校只占 1 个名额，本科和研究生都能反复看</span></span>
             ${canUnlock ? `<button type="button" class="fqreq-btn sm pri" data-act="diy-unlock-school" data-school="${a(x.s.id)}">解锁本校（剩 ${ent.schoolQuota - used} 所）</button>` : `<button type="button" class="fqreq-btn sm pri" data-act="diy-paywall" data-key="library_quota" data-tier="${a(upHint.tier)}" data-ref="${a(x.s.id)}">${a(upHint.btn)}</button>`}
           </div>
         </div>`;
@@ -11594,16 +11602,16 @@
           rec: "starter_599",
           reqKind: "library",
           unlockTitle: `开通启航版 ¥599 立享：一校多通道独立倒计时 + 解锁名额升至 ${q.starter} 所`,
-          pts: ["一校自由添加 UCAS Conservatoires + Acceptd / 奖学金独立截止与核对标记", `英美音乐名校要求解锁名额由 ${q.free} 所扩容至 ${q.starter} 所（永久可查）`, "目标院校建档扩容至 30 所 + 全套 12 项时间线模板 + 纯净无水印汇报 PDF"]
+          pts: ["一校自由添加 UCAS Conservatoires + Acceptd / 奖学金独立截止与核对标记", `全球音乐学院解锁名额由 ${q.free} 所升至 ${q.starter} 所（永久可查）`, "目标院校建档扩容至 30 所 + 全套 12 项排期模板 + 纯净无水印汇报 PDF"]
         },
         library_quota: {
-          badge: `多校选校对比 · ${q.starter} 所 / ${q.pro} 所 / 全库畅查`,
-          title: "横向对比英美顶尖音乐学院的预审曲目、语言分数线与截止节点",
-          pain: `免费体验版含 ${q.free} 所名校解锁名额。当你需要横向对比 5–8 所冲刺、主申与保底音乐院校的曲目要求与语言豁免条件时，可按目标校数量升级对应方案。`,
+          badge: `多校选校对比 · ${q.starter} 所 / ${q.pro} 所 / 全库 75+ 所`,
+          title: "横向对比全球顶尖音乐学院的预审曲目、语言分数线与截止节点",
+          pain: `免费体验版含 ${q.free} 所院校解锁名额。当你需要横向对比 5–8 所冲刺、主申与保底音乐学院的曲目要求与语言豁免条件时，可按目标校数量升级对应方案。`,
           rec: "pro_899",
           reqKind: "school",
-          unlockTitle: `升级方案立享：名校解锁名额扩容（启航版 ${q.starter} 所 / 联申进阶版 ${q.pro} 所 / 尊享护航版全库）`,
-          pts: [`启航版 ¥599 解锁 ${q.starter} 所 · 联申进阶版 ¥899 解锁 ${q.pro} 所 · 尊享护航版 ¥1,299 全库无限畅查`, "全部院校均含教研核实中英文曲目要求、语言直录线与官网参考出处", "联申进阶版同步开放跨校曲目统筹、推荐信进度表与文书多版本恢复"]
+          unlockTitle: `升级方案立享：院校解锁名额扩容（启航版 ${q.starter} 所 / 联申进阶版 ${q.pro} 所 / 尊享护航版全库 75+ 所）`,
+          pts: [`启航版 ¥599 解锁 ${q.starter} 所 · 联申进阶版 ¥899 解锁 ${q.pro} 所 · 尊享护航版 ¥1,299 全库 75+ 所不限数`, "全部院校均含教研核实中英文曲目要求、语言直录线与官网参考出处", "联申进阶版同步开放跨校曲目统筹、推荐信进度表、文书逐句润色与多版本恢复"]
         },
         template: {
           badge: "专业申请排期 · 12 项完整节点模板",
@@ -11611,8 +11619,8 @@
           pain: "从曲目定稿、录音场地预约、预审录像检查到现场面试伴奏与签证确认，按目标截止日一键倒推全年准备计划。",
           rec: "starter_599",
           reqKind: "template",
-          unlockTitle: `开通启航版 ¥599 立享：12 项专业模板 + ${q.starter} 所名校解锁 + 双通道截止`,
-          pts: ["覆盖选曲、预审录制、推荐信跟进、网申递交、现场复试与录取确认全环节", `同步扩容至 ${q.starter} 所名校要求解锁与 30 所目标校管理容量`, "支持导出纯净无水印家长/专业老师进度汇报 PDF"]
+          unlockTitle: `开通启航版 ¥599 立享：12 项专业模板 + ${q.starter} 所院校解锁 + 多通道截止`,
+          pts: ["覆盖选曲、预审录制、推荐信跟进、网申递交、现场复试与录取确认全环节", `同步扩容至 ${q.starter} 所全球音乐学院解锁与 30 所目标校建档容量`, "支持导出纯净无水印家长/专业老师进度汇报 PDF"]
         },
         clean_pdf: {
           badge: "家长与导师汇报 · 纯净无水印 PDF",
@@ -11620,8 +11628,8 @@
           pain: "发给父母或主专业导师审阅选校梯度与时间规划时，纯净正式版汇报单更清晰得体。",
           rec: "starter_599",
           reqKind: "report",
-          unlockTitle: `开通启航版 ¥599+ 立即去除试用角标，同时扩容至 ${q.starter} 所名校解锁`,
-          pts: ["一键打印或另存为纯净无水印高清 PDF 申请汇报单", `同步扩容至 ${q.starter} 所名校要求解锁与 30 所目标校管理容量`, "开放一校多通道（UCAS + Acceptd）独立截止防漏追踪"]
+          unlockTitle: `开通启航版 ¥599 起立即去除试用角标，同时扩容至 ${q.starter} 所院校解锁`,
+          pts: ["一键打印或另存为纯净无水印高清 PDF 申请汇报单", `同步扩容至 ${q.starter} 所全球音乐学院解锁与 30 所目标校建档容量`, "开放一校多通道（UCAS + Acceptd）独立截止防漏追踪"]
         },
         fourth_school: {
           badge: `多校联申扩容 · 已用满免费 ${q.free} 校体验名额`,
@@ -11629,8 +11637,8 @@
           pain: "建议按「冲刺 2 所 + 主申 3–4 所 + 保底 2 所」建立选校梯队，并统一统筹各校预审曲目与推荐老师上传进度。",
           rec: "pro_899",
           reqKind: "library",
-          unlockTitle: `开通联申进阶版 ¥899 立享：${q.pro} 所名校解锁 + 跨校曲目统筹 + 推荐信进度表`,
-          pts: [`名校要求解锁名额升至 ${q.pro} 所，目标校建档上限由 3 所扩容至 30 所`, "同步开启「跨校曲目复用表 + AI 曲目合规核对 + 推荐信跨校进度表」", "支持文书多版本自动保存恢复与纯净无水印进度汇报单导出"]
+          unlockTitle: `开通联申进阶版 ¥899 立享：${q.pro} 所院校解锁 + 跨校曲目统筹 + 推荐信进度表`,
+          pts: [`院校解锁名额升至 ${q.pro} 所，目标校建档上限由 3 所扩容至 30 所`, "同步开启「跨校曲目复用表 + AI 逐校排查禁选曲号 + 推荐信跨校进度表」", "开放文书逐句润色、多版本恢复与纯净无水印进度汇报单导出"]
         },
         repertoire: {
           badge: "🔥 推荐多校联申",
@@ -11638,8 +11646,8 @@
           pain: "古典各时期覆盖与禁选曲号、现代流行/爵士自选风格曲目、背谱时长与录制机位……各校规定各不相同，靠记忆极易在录制前夕发现漏练一首！",
           rec: "pro_899",
           reqKind: "service",
-          unlockTitle: `开通联申进阶版 ¥899 立享：${q.pro} 所名校解锁 + 跨校曲目工作台 + 推荐信进度表`,
-          pts: ["统一维护跨校复用曲目单，清晰追踪每首曲目的排练、背谱与录像状态", "AI 逐条对照各目标校官方曲目要求，提前标出风格/时期缺漏与禁选曲号冲突", "同步开放「推荐信跨校进度表」「文书多版本恢复」与 80 次常规 + 20 次深度精修"]
+          unlockTitle: `开通联申进阶版 ¥899 立享：${q.pro} 所院校解锁 + 跨校曲目工作台 + 推荐信进度表`,
+          pts: ["统一维护跨校复用曲目单，清晰追踪每首曲目的排练、背谱与录像状态", "AI 逐条对照各目标校官方曲目要求，提前标出风格/时期缺漏与禁选曲号冲突", "同步开放「推荐信跨校进度表」「文书逐句润色与多版本」及 80 次常规 + 20 次深度精修"]
         },
         recommenders: {
           badge: "联申防漏利器 · 推荐信跨校进度表",
@@ -11647,26 +11655,26 @@
           pain: "英国音乐学院多走 UCAS Conservatoires 共用推荐信，而美国及独立院校每申一所都会给老师单独发上传链接，极易混淆哪位老师已传哪所。",
           rec: "pro_899",
           reqKind: "service",
-          unlockTitle: `开通联申进阶版 ¥899 立享：推荐信跨校进度表 + ${q.pro} 所名校解锁 + 得体催件草稿`,
-          pts: ["一张进度表看清每位推荐老师在共用通道与各独立院校的邀请/上传状态", "一键起草得体礼貌的中英文推荐信邀请与提醒邮件", "同步开放跨校曲目统筹、面试轮次管理、文书多版本恢复与 80 次常规 + 20 次深度精修"]
+          unlockTitle: `开通联申进阶版 ¥899 立享：推荐信跨校进度表 + ${q.pro} 所院校解锁 + 得体催件草稿`,
+          pts: ["一张进度表看清每位推荐老师在共用通道与各独立院校的邀请/上传状态", "一键起草得体礼貌的中英文推荐信邀请与提醒邮件", "同步开放跨校曲目统筹、面试轮次管理、文书逐句润色与 80 次常规 + 20 次深度精修"]
         },
         essay_versions: {
-          badge: "文书精修必备 · 历史版本保存与分校定制稿",
-          title: "改文书怕越改越乱？自动保存历史版本并一键生成分校定制稿",
-          pain: "不同音乐学院字数要求（500 / 800 / 1000 词）与意向导师方向不同，直接改同一份文档容易覆盖掉原本精彩的段落。",
+          badge: "文书精修必备 · 逐句润色与分校定制稿",
+          title: "开放 AI 逐句润色、历史版本随时恢复与分校定制稿",
+          pain: "不同音乐学院字数要求（500 / 800 / 1000 词）与意向导师方向不同；联申进阶版支持逐句打磨表达，并自动留存每版修改记录与分校定制稿。",
           rec: "pro_899",
           reqKind: "service",
-          unlockTitle: `开通联申进阶版 ¥899 立享：历史版本随时恢复 + 分校定制稿 + ${q.pro} 所名校解锁`,
-          pts: ["每次保存自动留存历史版本，随时查阅对比或一键恢复", "从通用主稿一键生成各目标音乐学院专属定制稿，互不覆盖", "开放文书深度润色建议与 80 次常规 + 20 次深度精修"]
+          unlockTitle: `开通联申进阶版 ¥899 立享：文书逐句润色 + 历史版本恢复 + 分校定制稿 + ${q.pro} 所院校解锁`,
+          pts: ["开放 AI 逐句润色，优化句式、衔接与地道表达（80 次常规 + 20 次深度精修）", "每次保存自动留存历史版本，随时查阅对比或一键恢复", "从通用主稿一键生成各目标音乐学院专属定制稿，互不覆盖"]
         },
         escort_voucher: {
-          badge: "🛡️ 零试错成本 · 18个月内签约全程服务 100% 全额抵扣",
-          title: "自主申请心里没底？让枫琴资深导师 1v1 把关一次，还能全额抵扣全程服务！",
-          pain: "选校冲刺梯度合不合理？预审曲目搭配稳不稳妥？个人陈述够不够打动招生官？尊享护航版既有全库畅查与真人导师把关，后续转全程服务一分钱不白花。",
+          badge: "🛡️ 18 个月内签约全程服务 · ¥1,299 全额抵扣",
+          title: "申请拿不准？约一次枫琴资深导师 1v1 把关，¥1,299 还能全额抵扣全程服务",
+          pain: "选校冲刺梯度合不合理？预审曲目搭配稳不稳妥？个人陈述够不够打动招生官？尊享护航版含全库 75+ 所不限数与真人导师把关，后续转全程服务一分钱不白花。",
           rec: "escort_1299",
           reqKind: "service",
-          unlockTitle: "开通尊享护航版 ¥1,299 立享：全库无限畅查 + 导师 1v1 把关 + 全额抵扣保障",
-          pts: [q.escort > 0 ? `名校要求解锁扩容至 ${q.escort} 所 + 200 次常规 + 60 次深度精修` : "全库英美顶尖音乐院校要求无限畅查（不限所数） + 200 次常规 + 60 次深度精修", "赠送 1 次【枫琴资深导师 1v1 选校曲目单 / 核心文书深度把关】", "18 个月内签约枫琴全程申请服务：已付 ¥1,299 100% 全额抵扣，已填档案完整同步至专属顾问！"]
+          unlockTitle: "开通尊享护航版 ¥1,299 立享：全库 75+ 所不限数 + 导师 1v1 把关 + 全额抵扣保障",
+          pts: [q.escort > 0 ? `院校要求解锁升至 ${q.escort} 所 + 200 次常规 + 60 次深度精修` : "全库 75+ 所全球音乐学院不限所数随时查 + 200 次常规 + 60 次深度精修", "赠送 1 次「枫琴资深导师 1v1 深度看稿」（选校曲目单或核心文书二选一）", "18 个月内签约枫琴全程申请服务：已付 ¥1,299 全额抵扣，已填档案直接同步至专属顾问"]
         }
       };
     return e[t] || e.repertoire;
@@ -11686,29 +11694,38 @@
     const n = ha();
     if (!n) return;
     const q = diyTierQuotas(),
+      ent = diyEnt(n),
       l_key = ["dual_platform", "library_quota", "template", "clean_pdf", "fourth_school", "repertoire", "recommenders", "essay_versions", "escort_voucher"].includes(e) ? e : diyPaywallAlias[e] || "repertoire",
       r = diyGetPaywallSpec(l_key),
-      c = o_tier || "pro_899";
+      tierOrder = ["free", "starter_599", "pro_899", "escort_1299"];
+    let c = o_tier;
+    if (!c) {
+      const recTier = r.rec || "pro_899",
+        curIdx = tierOrder.indexOf(ent.planEffective || "free"),
+        recIdx = tierOrder.indexOf(recTier);
+      c = curIdx >= recIdx && curIdx < tierOrder.length - 1 ? tierOrder[curIdx + 1] : recTier;
+    }
     diyPaywallState.key = l_key, diyPaywallState.ref = s, diyPaywallState.tier = c;
     const u_refName = ("school" === e || "library_quota" === l_key) && s ? dt(s)?.en || s : "template" === e && s ? Ys.find(t => t.id === s)?.title || "" : s,
       m_tiers = [
-        ["starter_599", "启航版", "¥599", `解锁 ${q.starter} 所名校 + 双平台截止`, `解锁 ${q.starter} 所名校 · 30校建档 · 多通道截止 · 15次AI · 无水印汇报单`],
-        ["pro_899", "联申进阶版", "¥899", `🔥 推荐多校联申 · 解锁 ${q.pro} 所`, `解锁 ${q.pro} 所名校 + 跨校曲目&AI核对 + 推荐信进度表 + 文书多版本 + 80 次常规 + 20 次深度精修`],
-        ["escort_1299", "尊享护航版", "¥1,299", "🛡️ 全库畅查 + 100%全额抵扣", `${q.escort > 0 ? "解锁 " + q.escort + " 所" : "全库名校无限畅查"} + 200 次常规 + 60 次深度精修+ 1次资深导师1v1把关 + 18个月全额抵扣全程服务`]
+        ["starter_599", "启航版", "¥599", `解锁 ${q.starter} 所院校 + 多通道截止`, `解锁 ${q.starter} 所全球音乐学院 · 30 校建档 · 多通道截止 · 15 次 AI 常规 · 无水印汇报单`],
+        ["pro_899", "联申进阶版", "¥899", `🔥 推荐多校联申 · 解锁 ${q.pro} 所`, `解锁 ${q.pro} 所全球音乐学院 + 跨校曲目&AI 核对 + 推荐信进度表 + 文书逐句润色与多版本 + 80 次常规 + 20 次深度精修`],
+        ["escort_1299", "尊享护航版", "¥1,299", "🛡️ 全库 75+ 所 + 全额抵扣", `${q.escort > 0 ? "解锁 " + q.escort + " 所" : "全库 75+ 所不限所数随时查"} + 200 次常规 + 60 次深度精修 + 1 次资深导师 1v1 把关 + 18 个月内 ¥1,299 全额抵扣全程服务`]
       ],
-      g_isGold = "escort_1299" === c,
+      selTier = m_tiers.find(t => t[0] === c) || m_tiers[1],
+      badgeCls = "escort_1299" === (r.rec || c) ? "vip" : "pro",
       p_shop = diyShopBtn("btn sm", "前往枫琴小红书 / 微店自助购码"),
       w_wxBtn = diyWxCopyBtn("btn sm");
     Oe({
-      title: u_refName && "library_quota" === l_key ? `解锁「${u_refName}」与更多英美音乐名校要求` : "升级枫琴音乐留学会员方案",
-      sub: "按需选择院校要求详查与申请管理工具",
+      title: u_refName && "library_quota" === l_key ? `解锁「${u_refName}」与更多全球音乐学院要求` : "升级枫琴音乐留学会员",
+      sub: r.unlockTitle || "按需选择院校要求与申请管理工具",
       wide: !0,
       cancelLabel: "稍后再看",
       submitLabel: "请顾问联系我",
       body: `<div class="diy-paywall stack">
-        <div><span class="diy-badge pro">推荐多校联申</span><h3>${a(r.title)}</h3><p class="small muted">${a(r.pts[0])}</p></div>
+        <div><span class="diy-badge ${badgeCls}">${a(r.badge || "多校联申推荐")}</span><h3>${a(r.title)}</h3>${r.pain ? `<p class="small muted" style="margin:4px 0 8px;line-height:1.65">${a(r.pain)}</p>` : ""}<div class="stack tight">${(r.pts || []).map(pt => `<div class="diy-check"><b>✓</b><span>${a(pt)}</span></div>`).join("")}</div></div>
         <div class="diy-tier-switch" role="group" aria-label="选择会员档位">${m_tiers.map(([key,name,price]) => `<button type="button" class="btn sm ${c === key ? "primary" : ""}" data-act="diy-pw-tier" data-tier="${key}" aria-pressed="${c === key}">${a(name)} ${a(price)}${key === "pro_899" ? " · 主推" : ""}</button>`).join("")}</div>
-        <section class="card diy-selected-tier"><b>${a(m_tiers.find(t => t[0] === c)?.[1] || "联申进阶版")} ${a(m_tiers.find(t => t[0] === c)?.[2] || "¥899")} / 365 天</b><p class="small">${a(m_tiers.find(t => t[0] === c)?.[4] || "")}</p></section>
+        <section class="card diy-selected-tier"><b>${a(selTier[1])} ${a(selTier[2])} / 365 天</b><p class="small">${a(selTier[4])}</p></section>
         <div><label for="diyModalRedeemInput" class="small">兑换码</label><div class="row mt8 diy-redeem-row"><input class="input" id="diyModalRedeemInput" autocomplete="off" placeholder="输入兑换码"><button type="button" class="btn sm primary" data-act="diy-modal-redeem">兑换</button></div><p class="tiny muted">兑换码输入后立即生效；顾问人工开通会在 24 小时内完成</p></div>
         <div class="diy-contact row">${ba()}<div class="stack tight"><span class="small">可向顾问咨询套餐或人工开通。</span><div class="row" style="flex-wrap:wrap">${w_wxBtn}${p_shop}</div></div></div>
       </div>`,
@@ -11732,13 +11749,14 @@
       }
     });
   }
+  if ("undefined" != typeof window) window.FQ_DIY_PAYWALL = (k, ref = "", tier = "") => diyOpenPaywall(k, ref, tier);
   const Nn_front = ["school", "template", "report", "library", "service"];
   function Oa(t, e = "") {
     diyOpenPaywall(t, e);
   }
   function diyAssertWritable(t) {
     if (!t) throw new Error("请先登录");
-    if (diyEnt(t).readOnly) throw new Error("会员已到期，当前处于安心只读保护状态；请先导出备份或续期恢复编辑权限");
+    if (diyEnt(t).readOnly) throw new Error("会员已到期，档案保留可查阅和导出；续期后即可恢复编辑");
   }
   function diySyncPrimaryAppFields(t, e) {
     const s = diyPartsOf(t, e);
@@ -11768,7 +11786,7 @@
       options: cs()
     })}${Le("system", "主申请通道（也可在概览添加多通道）", e.system)}${Le("deadline", "核心截止日期", e.deadline, "date")}${Le("note", "申请备注", e.note, "textarea", {
       full: !0
-    })}</div>` : `<div class="tiny muted2" style="font-weight:800">从英美名校要求库选择（已按「${a(ot(t.majorId))}」智能排序 · 已解锁 ${ua.openSchools(t).length} 所${d.allSchools ? "" : ` / 当前档位可解锁 ${d.schoolQuota} 所`}）</div>
+    })}</div>` : `<div class="tiny muted2" style="font-weight:800">从全球音乐学院要求库选择（已按「${a(ot(t.majorId))}」智能排序 · 已解锁 ${ua.openSchools(t).length} 所${d.allSchools ? "" : ` / 当前档位可解锁 ${d.schoolQuota} 所`}）</div>
     <div style="max-height:300px;overflow:auto;padding-right:4px">${i.filter(e => ua.school(t, e.id)).map(l).join("")}${i.filter(e => !ua.school(t, e.id)).map(l).join("")}</div>
     <label class="diy-pick ${n ? "" : "sel"}"><input type="radio" name="schoolId" value="" ${n ? "" : "checked"}><span class="abbr" style="background:#8E8798">＋</span><span style="flex:1"><b>自主添加其他音乐院校</b><br><span class="tiny muted2">如德国/奥地利国立音乐学院或综合大学音乐学院，不占用名校库解锁名额</span></span></label>
     <div class="form-grid mt16">${Le("name", "自主添加时：院校名称", "", "text", {
@@ -11940,7 +11958,7 @@
       if (ea.of("apps", e.id).length >= s.appLimit) return void diyOpenPaywall("fourth_school");
       Oe({
         title: "添加目标音乐院校",
-        sub: `当前已建档 ${ea.of("apps", e.id).length} / ${s.appLimit} 所 · 可从英美名校库导入或自主添加`,
+        sub: `当前已建档 ${ea.of("apps", e.id).length} / ${s.appLimit} 所 · 可从全球院校库导入或自主添加`,
         wide: !0,
         body: Ca(e, null, t.dataset.school),
         submitLabel: "✓ 添加目标院校",
@@ -12350,48 +12368,122 @@
         }) : s.slice(0, 15).map(t => ({ school: t, abbr: t.abbr || t.en.slice(0, 4), name: t.en, country: t.country || "", tag: "目标调研" }))).slice(0, 15);
       Oe({
         title: "我的音乐留学目标选校卡",
-        sub: "仅展示学校名称、国家地区与当前申请阶段，自动隐藏个人手机号与文书隐私，适合保存或分享至小红书 / 朋友圈打卡",
+        sub: "生成一张可直接发小红书 / 朋友圈的选校打卡图（自动隐藏手机号与文书）",
         wide: !0,
         cancelLabel: "关闭",
         footExtra: `<button type="button" class="btn primary" data-act="diy-share-download">${I("download")} 保存高清选校卡图片</button>`,
         body: `<div class="diy-xhs-preview" id="diySharePreview">
           ${diyWmLogo()}
           <div class="fq-grad-inner">
-            <div class="tiny" style="opacity:.8;letter-spacing:.1em">FANTASME MUSIC APPLY · 音乐留学选校清单</div>
-            <h3 style="margin:6px 0 2px;font-size:20px;color:#fff">${a(t.season || "2027 Fall")} · ${a(ot(t.majorId))} ${a(wa(t.level))}选校单</h3>
-            <div class="tiny" style="opacity:.85;margin-bottom:12px">申请者：${a(t.name)} · 共规划 ${i.length} 所目标音乐院校</div>
-            <div class="stack tight">${i.map(t => `<div style="background:rgba(255,255,255,.13);border-radius:10px;padding:8px 11px;display:flex;align-items:center;gap:10px">${fqSchoolLogo(t.school, 28)}<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${a(t.name)}</div><div style="font-size:11px;opacity:.78">${a(t.country)}</div></div><span style="font-size:11px;background:rgba(255,255,255,.18);padding:2px 8px;border-radius:99px">${a(t.tag)}</span></div>`).join("") || '<div class="small">先添加目标院校或解锁名校要求后再生成选校卡效果更佳</div>'}</div>
-            <div class="tiny" style="opacity:.75;margin-top:14px;text-align:center">枫琴申请工作站 · 英美音乐名校申请规划</div>
+            <div class="tiny" style="opacity:.82;letter-spacing:.1em;font-weight:700">FANTASME APPLICATION CENTER · 选校打卡</div>
+            <h3 style="margin:6px 0 2px;font-size:20px;color:#fff">${a(t.season || "2027 Fall")} · ${a(ot(t.majorId))} ${a(wa(t.level))} 选校单</h3>
+            <div class="tiny" style="opacity:.85;margin-bottom:12px">${a(t.name)} · 共规划 ${i.length} 所目标音乐学院</div>
+            <div class="stack tight">${i.map(t => `<div style="background:rgba(255,255,255,.13);border-radius:10px;padding:8px 11px;display:flex;align-items:center;gap:10px">${fqSchoolLogo(t.school, 28)}<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${a(t.name)}</div><div style="font-size:11px;opacity:.78">${a(t.country)}</div></div><span style="font-size:11px;background:rgba(255,255,255,.18);padding:2px 8px;border-radius:99px;flex:none">${a(t.tag)}</span></div>`).join("") || '<div style="background:rgba(255,255,255,.11);border-radius:10px;padding:14px;font-size:12.5px;opacity:.9">先添加目标院校或解锁院校要求后再生成选校卡效果更佳</div>'}</div>
+            <div class="tiny" style="opacity:.75;margin-top:14px;text-align:center">枫琴申请工作站 · 全球音乐学院申请规划</div>
           </div>
         </div>`
       });
     },
-    "diy-share-download"() {
+    async "diy-share-download"() {
       const t = ha();
       if (!t) return;
       const e = ea.of("apps", t.id),
         s = ua.openSchools(t),
-        i = (e.length ? e.map(t => {
+        items = (e.length ? e.map(t => {
           const e = t.schoolId ? dt(t.schoolId) : null;
-          return { abbr: e?.abbr || (t.name || "SCH").slice(0, 4).toUpperCase(), name: t.name, country: e?.country || "目标院校", tag: Js[t.stage || 0] };
-        }) : s.slice(0, 15).map(t => ({ abbr: t.abbr || t.en.slice(0, 4), name: t.en, country: t.country || "", tag: "目标调研" }))).slice(0, 15),
-        d = document.createElement("canvas"),
+          return { school: e || t, logo: e?.logo || "", logoBg: e?.logoBg || "", abbr: e?.abbr || (t.name || "SCH").slice(0, 4).toUpperCase(), name: t.name, country: e?.country || "目标院校", tag: Js[t.stage || 0] };
+        }) : s.slice(0, 15).map(t => ({ school: t, logo: t.logo || "", logoBg: t.logoBg || "", abbr: t.abbr || t.en.slice(0, 4), name: t.en, country: t.country || "", tag: "目标调研" }))).slice(0, 15);
+      const loadImg = url => new Promise(res => {
+        if (!url || !/^\/(?:school-logos|api\/reqdb\/logo)\//.test(url)) return res(null);
+        const img = new Image();
+        let settled = !1;
+        const done = v => { if (!settled) { settled = !0; res(v); } };
+        const timer = setTimeout(() => done(null), 2500);
+        img.onload = () => { clearTimeout(timer); done(img); };
+        img.onerror = () => { clearTimeout(timer); done(null); };
+        img.src = url;
+      });
+      const logos = await Promise.all(items.map(it => loadImg(it.logo)));
+      const d = document.createElement("canvas"),
         n = 750,
-        o = Math.max(640, 250 + 54 * i.length);
+        rowH = 66,
+        rowGap = 10,
+        bodyH = items.length ? items.length * (rowH + rowGap) - rowGap : 84,
+        o = Math.max(520, 224 + bodyH + 74);
       d.width = n, d.height = o;
       const r = d.getContext("2d"),
-        c = r.createLinearGradient(0, 0, n, o);
-      c.addColorStop(0, "#2E1F47"), c.addColorStop(.55, "#51306E"), c.addColorStop(1, "#8E2F8C"), r.fillStyle = c, r.fillRect(0, 0, n, o);
-      r.fillStyle = "rgba(255,255,255,0.75)", r.font = "bold 18px sans-serif", r.fillText("FANTASME MUSIC APPLY · 音乐留学选校清单", 44, 58);
-      r.fillStyle = "#FFFFFF", r.font = "bold 32px sans-serif", r.fillText(`${t.season || "2027 Fall"} · ${ot(t.majorId)} ${wa(t.level)}选校清单`, 44, 104);
-      r.fillStyle = "rgba(255,255,255,0.82)", r.font = "20px sans-serif", r.fillText(`${t.name} · 共 ${i.length} 所目标音乐院校`, 44, 140);
-      i.forEach((t, e) => {
-        const s = 172 + 52 * e;
-        r.fillStyle = "rgba(255,255,255,0.14)", r.fillRect(44, s, n - 88, 42);
-        r.fillStyle = "#FFFFFF", r.font = "bold 18px sans-serif", r.fillText(`[${t.abbr}]  ${String(t.name).slice(0, 34)}`, 60, s + 27);
-        r.fillStyle = "rgba(255,255,255,0.8)", r.font = "16px sans-serif", r.fillText(`${t.country} · ${t.tag}`, n - 210, s + 27);
-      });
-      r.fillStyle = "rgba(255,255,255,0.7)", r.font = "17px sans-serif", r.fillText("枫琴申请工作站 · 英美音乐名校申请规划", 44, o - 34);
+        rrect = (x, y, w, h, rad) => {
+          r.beginPath();
+          if ("function" == typeof r.roundRect) r.roundRect(x, y, w, h, rad);
+          else {
+            const k = Math.min(rad, w / 2, h / 2);
+            r.moveTo(x + k, y), r.arcTo(x + w, y, x + w, y + h, k), r.arcTo(x + w, y + h, x, y + h, k), r.arcTo(x, y + h, x, y, k), r.arcTo(x, y, x + w, y, k), r.closePath();
+          }
+        },
+        cutText = (txt, maxW) => {
+          const str = String(txt || "");
+          if (r.measureText(str).width <= maxW) return str;
+          let lo = 0, hi = str.length;
+          while (lo < hi) {
+            const mid = Math.ceil((lo + hi) / 2);
+            r.measureText(str.slice(0, mid) + "…").width <= maxW ? lo = mid : hi = mid - 1;
+          }
+          return str.slice(0, Math.max(1, lo)) + "…";
+        };
+      // Unified purple gradient matching .fq-grad-plum & .diy-xhs-preview
+      const g = r.createLinearGradient(0, 0, n, o);
+      g.addColorStop(0, "#2D1E4A"), g.addColorStop(.58, "#482B72"), g.addColorStop(1, "#6B2D6C"), r.fillStyle = g, r.fillRect(0, 0, n, o);
+      // Warm corner highlight
+      const glow = r.createRadialGradient(n - 60, 40, 10, n - 60, 40, 260);
+      glow.addColorStop(0, "rgba(246,165,74,0.22)"), glow.addColorStop(1, "rgba(246,165,74,0)"), r.fillStyle = glow, r.fillRect(0, 0, n, o);
+      // Pure-graphic dual-ribbon monochrome watermark (top-right)
+      if ("function" == typeof Path2D) {
+        r.save(), r.translate(n - 196, -12), r.scale(1.8, 1.8);
+        r.fillStyle = "rgba(255,255,255,0.09)", r.fill(new Path2D("M22 92C26 56 44 26 86 18C68 32 56 50 52 72C48 92 38 102 22 92Z"));
+        r.fillStyle = "rgba(255,255,255,0.065)", r.fill(new Path2D("M48 102C54 74 70 50 104 42C88 58 78 72 74 90C70 102 60 108 48 102Z"));
+        r.beginPath(), r.arc(92, 28, 5, 0, Math.PI * 2), r.fillStyle = "rgba(255,255,255,0.06)", r.fill();
+        r.restore();
+      }
+      const fontSans = '"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif';
+      r.fillStyle = "rgba(255,255,255,0.82)", r.font = `700 17px ${fontSans}`, r.fillText("FANTASME APPLICATION CENTER · 选校打卡", 44, 62);
+      r.fillStyle = "#FFFFFF", r.font = `800 32px ${fontSans}`, r.fillText(cutText(`${t.season || "2027 Fall"} · ${ot(t.majorId)} ${wa(t.level)} 选校单`, n - 88), 44, 112);
+      r.fillStyle = "rgba(255,255,255,0.85)", r.font = `500 20px ${fontSans}`, r.fillText(`${t.name} · 共规划 ${items.length} 所目标音乐学院`, 44, 150);
+      if (!items.length) {
+        rrect(44, 184, n - 88, 84, 14), r.fillStyle = "rgba(255,255,255,0.12)", r.fill();
+        r.fillStyle = "rgba(255,255,255,0.9)", r.font = `500 20px ${fontSans}`, r.fillText("先添加目标院校或解锁院校要求后再生成选校卡效果更佳", 68, 234);
+      } else {
+        items.forEach((it, idx) => {
+          const y = 184 + idx * (rowH + rowGap);
+          rrect(44, y, n - 88, rowH, 14), r.fillStyle = "rgba(255,255,255,0.13)", r.fill();
+          // School logo box (44x44)
+          const lx = 58, ly = y + 11, ls = 44, img = logos[idx];
+          rrect(lx, ly, ls, ls, 10), r.fillStyle = it.logoBg || (img ? "#FFFFFF" : "rgba(255,255,255,0.2)"), r.fill();
+          if (img) {
+            r.save(), rrect(lx, ly, ls, ls, 10), r.clip();
+            const pad = 4, box = ls - pad * 2, ratio = Math.min(box / (img.naturalWidth || img.width || 1), box / (img.naturalHeight || img.height || 1));
+            const dw = (img.naturalWidth || img.width) * ratio, dh = (img.naturalHeight || img.height) * ratio;
+            r.drawImage(img, lx + (ls - dw) / 2, ly + (ls - dh) / 2, dw, dh);
+            r.restore();
+          } else {
+            r.fillStyle = "#FFFFFF", r.font = `800 13px ${fontSans}`, r.textAlign = "center";
+            r.fillText(String(it.abbr || "SCH").slice(0, 4), lx + ls / 2, ly + 27);
+            r.textAlign = "left";
+          }
+          // Right stage pill (measured dynamically to prevent collision)
+          const tagText = String(it.tag || "目标调研");
+          r.font = `700 15px ${fontSans}`;
+          const pillW = Math.ceil(r.measureText(tagText).width) + 28, pillH = 28, pillX = n - 58 - pillW, pillY = y + (rowH - pillH) / 2;
+          rrect(pillX, pillY, pillW, pillH, 14), r.fillStyle = "rgba(255,255,255,0.2)", r.fill();
+          r.fillStyle = "#FFFFFF", r.textAlign = "center", r.fillText(tagText, pillX + pillW / 2, pillY + 19), r.textAlign = "left";
+          // School name & country with collision-safe truncation
+          const textX = lx + ls + 14, maxTextW = Math.max(120, pillX - textX - 16);
+          r.fillStyle = "#FFFFFF", r.font = `700 20px ${fontSans}`, r.fillText(cutText(it.name, maxTextW), textX, y + 30);
+          r.fillStyle = "rgba(255,255,255,0.78)", r.font = `500 15px ${fontSans}`, r.fillText(cutText(it.country, maxTextW), textX, y + 52);
+        });
+      }
+      // Footer
+      r.strokeStyle = "rgba(255,255,255,0.16)", r.lineWidth = 1, r.beginPath(), r.moveTo(44, o - 60), r.lineTo(n - 44, o - 60), r.stroke();
+      r.fillStyle = "rgba(255,255,255,0.75)", r.font = `500 17px ${fontSans}`, r.textAlign = "center", r.fillText("枫琴申请工作站 · 全球音乐学院申请规划", n / 2, o - 28), r.textAlign = "left";
       const u = d.toDataURL("image/png"),
         p = document.createElement("a");
       p.href = u, p.download = `fantasme-schools-${l()}.png`, document.body.appendChild(p), p.click(), p.remove(), Ae("✓ 高清选校卡已保存至本地", { ok: !0 });
@@ -12478,15 +12570,6 @@
     },
     "diy-auth-tab"(t) {
       Na = t.dataset.tab, Vs();
-    },
-    "diy-shot"() {
-      Oe({
-        title: "枫琴申请工作站 · 申请规划总览示例",
-        sub: "示例预览",
-        wide: !0,
-        cancelLabel: "关闭",
-        body: `<img src="${s}" alt="申请规划总览" style="width:100%;border-radius:10px;border:1px solid var(--line)">`
-      });
     },
     "diy-login-as"(t) {
       va.login(t.dataset.id), se.logout(), location.hash = "#/home", Vs();
@@ -12639,7 +12722,7 @@
       o = new Set(e?.applicationIds || (s ? [s] : [])),
       l = w(e?.text || "");
     Oe({
-      title: e ? (d ? "文书写作与智能润色 · " + e.title : "查看文书 · " + e.title) : "新建申请文书（支持 5,000 词在线写作 + AI 智能润色）",
+      title: e ? (d ? (i.hasEssayVersions ? "文书写作与逐句润色 · " : "文书写作与语法检查 · ") + e.title : "查看文书 · " + e.title) : (i.hasEssayVersions ? "新建申请文书（5,000 词在线写作 + AI 逐句润色）" : "新建申请文书（5,000 词在线写作 + AI 语法与结构检查）"),
       wide: !0,
       submitLabel: d ? "保存文书" : "",
       cancelLabel: d ? "取消" : "关闭",
@@ -12655,7 +12738,7 @@
         full: !0,
         placeholder: "如：补充目标院校导师与现代曲目段落"
       }) : ""}
-      <div class="field full"><div class="row between"><label>在线正文（上限 ${x} 词）</label><span class="tiny muted2 ${l > x ? "over" : ""}" id="verCount">${l} / ${x} words</span></div><textarea class="textarea" id="verTextArea" data-diy-doc="${a(e?.id || "__draft__")}" name="text" rows="14" ${d ? "" : "readonly"} placeholder="在此粘贴或撰写英文/中文申请文书草稿；上方智能文书工具栏可逐句检查语法、结构与目标院校契合度（严守学术诚信，不代写整篇）…">${a(e?.text || "")}</textarea></div></div>
+      <div class="field full"><div class="row between"><label>在线正文（上限 ${x} 词）</label><span class="tiny muted2 ${l > x ? "over" : ""}" id="verCount">${l} / ${x} words</span></div><textarea class="textarea" id="verTextArea" data-diy-doc="${a(e?.id || "__draft__")}" name="text" rows="14" ${d ? "" : "readonly"} placeholder="${i.hasEssayVersions ? "在此粘贴或撰写英文/中文申请文书草稿；上方 AI 文书助手支持语法/结构检查与逐句润色（不代写整篇）…" : "在此粘贴或撰写英文/中文申请文书草稿；上方 AI 文书助手支持语法、结构与篇幅检查（联申进阶版开放逐句润色）…"}">${a(e?.text || "")}</textarea></div></div>
       <div class="form-section">关联目标院校（不勾选则为各校通用主稿）</div>
       <div class="diy-grants">${n.map(t => `<label class="small" style="display:flex;gap:7px;align-items:center"><input type="checkbox" name="applicationIds" value="${a(t.id)}" ${o.has(t.id) ? "checked" : ""} ${d ? "" : "disabled"}> ${a(t.name)}</label>`).join("") || '<span class="tiny muted2">通用主稿</span>'}</div>`,
       footExtra: e && d ? `<button type="button" class="btn danger" data-act="diy-doc-del" data-id="${a(e.id)}">删除</button>` : "",
@@ -13587,7 +13670,7 @@
         proSchoolQuota: Math.max(1, Math.min(100, Math.floor(Number(a.proSchoolQuota)) || 8)),
         escortSchoolQuota: Math.max(0, Math.min(500, Math.floor(Number(a.escortSchoolQuota) || 0))),
         majorSchools: o_mjs,
-        serviceTitle: a.serviceTitle || "枫琴英美音乐留学全程服务",
+        serviceTitle: a.serviceTitle || "枫琴音乐留学全程服务",
         serviceText: a.serviceText || "",
         shopUrl: n,
         shopLabel: (a.shopLabel || "").trim().slice(0, 40),
@@ -13622,7 +13705,7 @@
     if (s < 0) return e;
     if ("reg" === Na) {
       const t = e.lastIndexOf("</div></div>");
-      return e.slice(0, s) + Pa() + (ea.cfg.openRegister ? `<form id="diyRegForm" class="stack tight"><div class="tiny muted2">免费自助注册 · 赠 ${q.free} 所英美音乐名校要求自选解锁 + 5,000 词在线文书 + 2 次 AI 体验</div>
+      return e.slice(0, s) + Pa() + (ea.cfg.openRegister ? `<form id="diyRegForm" class="stack tight"><div class="tiny muted2">免费自助注册 · 赠 ${q.free} 所全球音乐学院官方要求自选解锁 + 5,000 词在线文书 + 2 次 AI 体验</div>
       <div class="form-grid">${Le("phone", "手机号（登录账号）", "", "text", {
         required: !0,
         placeholder: "11 位手机号"
@@ -13687,7 +13770,7 @@
               ${Le("note", "批次备注（如：12月小红书流行演唱/钢琴专题）", "", "text", { full: !0 })}
             </div></div>
           </form>
-          <section class="panel"><div class="panel-head"><div><h3>${I("user")} 顾问微信二维码</h3><p>展示在学生端首校引导第 1 步、会员中心与升级咨询窗</p></div></div><div class="panel-body"><div class="row" style="gap:16px;align-items:center">${ba("lg")}<div class="stack tight"><label class="btn">${I("upload")} 上传二维码图片<input type="file" accept="image/png,image/jpeg,image/webp" data-act="diy-qr-file" style="display:none"></label>${s.qr ? '<button class="btn danger sm" data-act="diy-qr-clear">移除二维码</button>' : ""}<div class="tiny muted2">PNG / JPG / WebP，小于 400 KB；下方全局设置可同时配置顾问微信号供学生一键复制</div></div></div></div></section>
+          <section class="panel"><div class="panel-head"><div><h3>${I("user")} 顾问微信二维码</h3><p>展示在学生端首校引导第 1 步、会员与兑换码页及升级咨询窗</p></div></div><div class="panel-body"><div class="row" style="gap:16px;align-items:center">${ba("lg")}<div class="stack tight"><label class="btn">${I("upload")} 上传二维码图片<input type="file" accept="image/png,image/jpeg,image/webp" data-act="diy-qr-file" style="display:none"></label>${s.qr ? '<button class="btn danger sm" data-act="diy-qr-clear">移除二维码</button>' : ""}<div class="tiny muted2">PNG / JPG / WebP，小于 400 KB；下方全局设置可同时配置顾问微信号供学生一键复制</div></div></div></div></section>
         </div>
         <section class="panel mt16"><div class="panel-head"><div><h3>${I("shield")} 兑换码脱敏台账（最近 ${n.length} 条${d.unused != null ? ` · 未核销 ${d.unused} / 已核销 ${d.redeemed || 0}` : ""}）</h3><p>数据库不保存明文码，仅展示前后缀脱敏指纹与核销归属</p></div><button class="btn sm" data-act="diy-codes-refresh">刷新台账</button></div>
           <div class="table-wrap"><table><thead><tr><th>脱敏兑换码</th><th>渠道</th><th>档位 / 天数</th><th>状态</th><th>核销账号 / 时间</th><th>批次备注</th><th></th></tr></thead><tbody>${n.map(t => {
@@ -13707,7 +13790,7 @@
             ${Le("shopLabel", "自助购码按钮文案（选填）", s.shopLabel || "", "text", { placeholder: "前往小红书 / 微店自助购码" })}
             ${Le("serviceText", "全程服务介绍", s.serviceText, "textarea", { full: !0 })}
           </div>
-          <details class="card mt16"><summary style="cursor:pointer;font-weight:800;color:var(--accent)">🎯 各专业首校引导优先推荐院校顺序（点击展开按专业配置，支持英美 15 所名校 ID）</summary>
+          <details class="card mt16"><summary style="cursor:pointer;font-weight:800;color:var(--accent)">🎯 各专业首校引导优先推荐院校顺序（点击展开按专业配置，支持全球院校库 ID）</summary>
             <div class="tiny muted2 mt8">可用院校 ID：${i.map(t => `<code>${a(t.id)}</code>(${a(t.zh || t.abbr)})`).join(" · ")}。按优先级用英文逗号分隔，如流行演唱默认优先推荐 <code>berklee, leeds, rncm, trinity, guildhall, rbc</code>。</div>
             <div class="form-grid mt8">${cs().map(([t, e]) => Le("mjs_" + t, `${e} (${t})`, ((s.majorSchools && s.majorSchools[t]) || DIY_DEFAULT_MAJOR_SCHOOLS[t] || []).join(", "), "text")).join("")}</div>
           </details>
