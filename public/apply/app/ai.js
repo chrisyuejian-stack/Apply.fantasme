@@ -249,10 +249,33 @@
     renderAll();
   }
   function autosize() { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 150) + 'px'; }
+  function syncViewport() {
+    const isOpen = !!(panel && !panel.hidden);
+    if (document.documentElement) document.documentElement.classList.toggle('fqai-open', isOpen);
+    if (document.body) document.body.classList.toggle('fqai-open', isOpen);
+    if (!panel) return;
+    const isMob = typeof window.matchMedia === 'function' && window.matchMedia('(max-width:640px)').matches;
+    if (isOpen && isMob && window.visualViewport) {
+      const vv = window.visualViewport;
+      panel.style.top = Math.max(0, Math.round(vv.offsetTop)) + 'px';
+      panel.style.height = Math.max(240, Math.round(vv.height)) + 'px';
+      panel.style.bottom = 'auto';
+    } else {
+      panel.style.top = '';
+      panel.style.height = '';
+      panel.style.bottom = '';
+    }
+  }
   function toggle(open) {
     panel.hidden = !open;
     root.classList.toggle('open', open);
-    if (open) { loadQueue(); if (status?.assistant) { syncCtx(false); if (!conv.length) renderAll(); refreshCards(); } scrollEnd(); }
+    syncViewport();
+    if (open) {
+      loadQueue();
+      if (status?.assistant) { syncCtx(false); if (!conv.length) renderAll(); refreshCards(); }
+      if (conv.length) scrollEnd();
+      else requestAnimationFrame(() => { body.scrollTop = 0; });
+    }
   }
   function scrollEnd() { requestAnimationFrame(() => { body.scrollTop = body.scrollHeight; }); }
   function hasPro() {
@@ -320,7 +343,8 @@
     const privacyText = isDiy
       ? '隐私保护：AI 仅结合你的选校进度、曲目与文书草稿提供建议，全程自动保护你的手机号等个人隐私信息。'
       : '发给 AI 的上下文仅含申请进度与学业/曲目要点（含已裁剪的动态/粘贴文本与该生相关员工；已去除监护人、证件号、手机号、邮箱、住址与生日；联网检索不含姓名）';
-    foot.innerHTML = `${modelCtrl}<span>${(on || isDiy) ? quotaText : ''}${privacyText}</span>`;
+    const quotaClean = (on || isDiy) && quotaText ? `<span class="fqai-foot-quota">${quotaText.replace(/\s*·\s*$/, '')}</span>` : '';
+    foot.innerHTML = `${modelCtrl}${quotaClean}<span class="fqai-foot-privacy">${quotaClean ? '· ' : ''}${privacyText}</span>`;
   }
   function renderQueue() {
     if (!queue && queueLoading) return `<div class="fqai-q"><div class="fqai-q-h"><b>今天先做这几件</b><span>加载中…</span></div></div>`;
@@ -1312,6 +1336,7 @@
       if (userId !== null || root) {
         userId = null; startPromise = null; startForId = null; lastStartErr = ''; lastFailAt = 0;
         if (root) { root.remove(); root = null; panel = null; built = false; }
+        syncViewport();
         status = null; queue = null; queueLoading = false;
       }
       return;
@@ -1325,6 +1350,7 @@
       conv = id === SS.get('fqai:uid', null) ? SS.get(KEY, []) : [];
       SS.set('fqai:uid', id); SS.set(KEY, conv);
       if (root) { root.remove(); root = null; panel = null; built = false; }
+      syncViewport();
       status = null; queue = null; queueLoading = false;
       lastFailAt = 0;
     }
@@ -1383,6 +1409,11 @@
     },
     refresh: () => refreshStatus()
   });
+  window.addEventListener('resize', syncViewport);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', syncViewport);
+    window.visualViewport.addEventListener('scroll', syncViewport);
+  }
   window.addEventListener('hashchange', () => { start(); if (built) { syncCtx(false); if (!conv.length) renderAll(); } });
   document.addEventListener('click', () => setTimeout(() => start(), 0));
   const appEl = document.getElementById('app');
