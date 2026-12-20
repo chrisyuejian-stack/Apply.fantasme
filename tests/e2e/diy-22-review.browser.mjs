@@ -42,12 +42,12 @@ try{
   const card=page.locator('.diy-pick').filter({has:page.locator('input[value=rcm]')});await card.scrollIntoViewIfNeeded();await card.locator('input').check();
   if(width===390){const textWidth=await card.locator('span[style="flex:1"]').evaluate(e=>e.getBoundingClientRect().width);assert.ok(textWidth>=150,'school text column must remain readable: '+textWidth);}
   await page.locator('#diyObStep2Form button[type=submit]').click();await page.locator('#diyObStep3Form').waitFor();await capture('step-3');
-  assert.ok(await page.locator('#diyObStep3Form').getByText('按待核对日期暂排',{exact:false}).count());
+  assert.equal(await page.locator('#diyObStep3Form').getByText('按待核对日期暂排',{exact:false}).count(),0);
   await page.locator('#diyObStep3Form button[type=submit]').click();await page.locator('[data-act=diy-ob-complete]').waitFor();await capture('step-4');
   await page.locator('[data-act=diy-ob-complete]').click();await page.locator('[data-act=diy-ob-finish]').waitFor();await capture('step-5');assert.equal(await page.locator('[data-act=diy-ob-finish]').count(),1);assert.equal(await page.locator('.diy-tier-grid').count(),0);
   await page.locator('[data-act=diy-ob-finish]').click();await page.waitForURL('**/#/home');await page.locator('.diy-task-table').waitFor();await capture('home');assert.equal(await page.locator('#diyHomeRedeemForm').count(),0);assert.equal(await page.locator('.diy-service').count(),0);
   const taskWidth=await page.locator('.diy-task-table .td-main').first().evaluate(e=>e.getBoundingClientRect().width);assert.ok(taskWidth>=160,'task title width '+taskWidth);
-  const boot=await api('GET','/bootstrap');assert.ok(boot.data.tasks.some(t=>t.note==='按待核对日期暂排'));const app=boot.data.apps[0];
+  const boot=await api('GET','/bootstrap');assert.ok(boot.data.tasks.every(t=>t.note!=='按待核对日期暂排'));const app=boot.data.apps[0];
   await page.goto(base+'/#/app/'+app.id);await page.locator('.diy-task-table').waitFor();await capture('school-overview');
   await page.goto(base+'/#/library');await page.locator('[data-act=diy-lib-q]').waitFor();await capture('library');
   await page.goto(base+'/#/membership');await page.locator('#diyRedeemForm').waitFor();await capture('membership');assert.ok((await page.locator('.diy-tier-card.hot').innerText()).includes('80 次常规 + 20 次深度精修'));

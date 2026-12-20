@@ -211,7 +211,7 @@
       <button type="button" class="fqai-fab" aria-label="${canAssist ? '打开 AI 助手' : '打开今日待办'}">${ICON.spark}<span>${canAssist ? 'AI 助手' : '今日待办'}</span></button>
       <section class="fqai-panel" role="dialog" aria-label="${canAssist ? 'AI 助手' : '今日待办'}" hidden>
         <header class="fqai-head">
-          <div class="fqai-title"><b>${canAssist ? 'AI 助手' : '今日待办'}</b><span class="fqai-sub">${canAssist ? `${ICON.shield}只提建议 · 每项修改都需你确认` : '程序排序 · 最多 7 条待处理文书 · 不调模型'}</span></div>
+          <div class="fqai-title"><b>${canAssist ? 'AI 助手' : '今日待办'}</b><span class="fqai-sub">${canAssist ? (IS_DIY() ? '院校要求 · 进度体检 · 文书辅助' : `${ICON.shield}只提建议 · 每项修改都需你确认`) : '程序排序 · 最多 7 条待处理文书 · 不调模型'}</span></div>
           ${canAssist ? `<button type="button" class="fqai-icon" data-fq="reset" title="清空对话" aria-label="清空对话">${ICON.reset}</button>` : ''}
           <button type="button" class="fqai-icon" data-fq="close" title="关闭" aria-label="关闭">${ICON.close}</button>
         </header>
@@ -294,7 +294,7 @@
     const studs = A.students();
     const apps = sel.studentId ? A.apps(sel.studentId) : [];
     const on = !!status?.enabled;
-    const diyTip = t => t.id === 'check' ? '免费自动排查准备漏项、时间冲突与提交前核对清单，可按需生成优化建议' : t.id === 'draft' ? '起草推荐信邀请与礼貌跟进邮件、给家长的申请进度同步或考试准备清单' : t.tip;
+    const diyTip = t => t.id === 'check' ? '排查准备漏项、时间冲突与提交前核对清单' : t.id === 'draft' ? '起草推荐信邀请与礼貌跟进邮件、给家长的申请进度同步或考试准备清单' : t.tip;
     const toolBtn = t => `<button type="button" data-tool="${t.id}" title="${esc(isDiy ? diyTip(t) : t.tip)}" ${t.need === 'student' && !sel.studentId ? 'data-dim="1"' : ''} ${t.model && !on ? 'disabled' : ''} ${t.id === 'draft' && draftOpen ? 'aria-pressed="true"' : ''}>${ICON[t.icon]}<span>${isDiy && t.id === 'check' ? '全面检查' : t.label}</span></button>`;
     const aiMore = MORE_TOOLS.filter(t => t.model);
     const progMore = MORE_TOOLS.filter(t => !t.model);
@@ -315,7 +315,7 @@
           ${moreOpen ? `<div class="fqai-more-menu" role="menu">
             <div class="fqai-more-hd"><span>AI 分析</span>${proChk()}</div>
             ${visAiMore.map(toolBtn).join('')}
-            ${visProgMore.length ? `<div class="fqai-more-hd"><span>${isDiy ? '免费进度自检' : '程序直出'}</span></div>${visProgMore.map(toolBtn).join('')}` : ''}
+            ${visProgMore.length ? `<div class="fqai-more-hd"><span>${isDiy ? '进度自检' : '程序直出'}</span></div>${visProgMore.map(toolBtn).join('')}` : ''}
             ${status?.user?.role === 'supervisor' ? `<button type="button" data-fq="survival" title="按功能与卡片种类查看 7 天存活率、48h 不适用比例与忽略原因（仅主管可见）">${ICON.list}<span>建议存活报表</span></button>` : ''}
           </div>` : ''}
         </div>
@@ -325,7 +325,6 @@
   function renderFoot() {
     if (!foot) return;
     if (!status?.assistant) { foot.hidden = true; foot.innerHTML = ''; return; }
-    foot.hidden = false;
     const isDiy = IS_DIY();
     const u = status?.usage;
     if (isDiy && !hasPro() && LS.get('fqai:mode', 'flash') === 'pro') LS.set('fqai:mode', 'flash');
@@ -340,11 +339,11 @@
         ? `体验额度：避坑检查 ${u.used}${u.limit ? '/' + u.limit : ''} 次 · `
         : `本周期额度：常规 ${u.used}${u.limit ? '/' + u.limit : ''} 次${u.proLimit ? ` · 深度 ${u.pro || 0}/${u.proLimit} 次` : ''} · `)
       : `${u.periodLabel || '今日'} ${u.used}${u.limit ? '/' + u.limit : ''} 次${w && u.webLimit ? ` · 联网 ${u.web || 0}/${u.webLimit}` : ''} · `) : '';
-    const privacyText = isDiy
-      ? '隐私保护：AI 仅结合你的选校进度、曲目与文书草稿提供建议，全程自动保护你的手机号等个人隐私信息。'
-      : '发给 AI 的上下文仅含申请进度与学业/曲目要点（含已裁剪的动态/粘贴文本与该生相关员工；已去除监护人、证件号、手机号、邮箱、住址与生日；联网检索不含姓名）';
+    const privacyText = '发给 AI 的上下文仅含申请进度与学业/曲目要点（含已裁剪的动态/粘贴文本与该生相关员工；已去除监护人、证件号、手机号、邮箱、住址与生日；联网检索不含姓名）';
     const quotaClean = (on || isDiy) && quotaText ? `<span class="fqai-foot-quota">${quotaText.replace(/\s*·\s*$/, '')}</span>` : '';
-    foot.innerHTML = `${modelCtrl}${quotaClean}<span class="fqai-foot-privacy">${quotaClean ? '· ' : ''}${privacyText}</span>`;
+    const footHtml = isDiy ? `${modelCtrl}${quotaClean}` : `${modelCtrl}${quotaClean}<span class="fqai-foot-privacy">${quotaClean ? '· ' : ''}${privacyText}</span>`;
+    foot.hidden = !footHtml.trim();
+    foot.innerHTML = footHtml;
   }
   function renderQueue() {
     if (!queue && queueLoading) return `<div class="fqai-q"><div class="fqai-q-h"><b>今天先做这几件</b><span>加载中…</span></div></div>`;
@@ -355,7 +354,7 @@
     const hiddenCount = all.filter(x => hidden.has(x.id)).length;
     const over = (queue.overload || []).map(x => `<span>${esc(x.advisorName)}：${x.overdue ? `逾期 ${x.overdue}` : ''}${x.overdue && x.blocked ? ' · ' : ''}${x.blocked ? `受阻 ${x.blocked}` : ''}${!x.overdue && !x.blocked ? `7 日内 ${x.soon7}` : ''}</span>`).join('；');
     return `<div class="fqai-q">
-      <div class="fqai-q-h"><b>今天先做这几件</b><span>${queue.total ? `按紧急度排序 · 共 ${queue.total} 项` : (IS_DIY() ? '自动梳理 · 免费' : '程序排序 · 不耗额度')}</span></div>
+      <div class="fqai-q-h"><b>今天先做这几件</b><span>${queue.total ? `按紧急度排序 · 共 ${queue.total} 项` : (IS_DIY() ? '按紧急度梳理' : '程序排序 · 不耗额度')}</span></div>
       ${over ? `<div class="fqai-q-over">${ICON.warn}<div><b>顾问负载提示：</b>${over}</div></div>` : ''}
       ${vis.length ? `<ul class="fqai-q-list">${vis.map(it => `<li class="fqai-q-item"><a class="fqai-q-a" href="${esc(it.href)}" data-nav="1"><span class="fqai-pill ${esc(it.level || 'muted')}">${esc(it.tag)}</span><span class="fqai-q-txt"><b>${esc(it.title)}</b>${it.meta ? `<small>${esc(it.meta)}</small>` : ''}</span></a><button type="button" class="fqai-q-hide" data-qhide="${esc(it.id)}" title="隐藏到北京时间今天结束">今天不看</button></li>`).join('')}</ul>`
         : `<p class="fqai-tiny fqai-q-empty">${hiddenCount ? '今天的提醒都已收起。' : '今天暂无紧迫待办，保持节奏即可。'}</p>`}
@@ -373,9 +372,9 @@
     input.disabled = sendBtn.disabled = pasteBtn.disabled = !on;
     if (!conv.length) {
       if (!on) {
-        body.innerHTML = `<div class="fqai-empty">${renderQueue()}<div class="fqai-q-sep"><b>${status?.readOnly ? '会员已到期（档案保留查阅中）' : (isDiy ? '申请进度免费自检' : '程序检查与总览（免对话额度）')}</b><small>${status?.readOnly ? '进度自检仍可免费使用；在「会员与兑换码」续期后可继续使用 AI' : (isDiy ? '你可随时免费运行全流程进度与提交前漏项自检' : '开启对话服务后即可使用自由提问、文书起草与建议卡片')}</small></div>
+        body.innerHTML = `<div class="fqai-empty">${renderQueue()}<div class="fqai-q-sep"><b>${status?.readOnly ? '会员已到期（档案保留查阅中）' : (isDiy ? '申请进度自检' : '程序检查与总览（免对话额度）')}</b><small>${status?.readOnly ? '进度自检仍可使用；在「会员与兑换码」续期后可继续使用 AI' : (isDiy ? '随时排查全流程进度与提交前漏项' : '开启对话服务后即可使用自由提问、文书起草与建议卡片')}</small></div>
           <div class="fqai-quick">
-            <button type="button" data-tool="check">${ICON.flow}<span><b>${isDiy ? '全面检查我的申请' : '检查这位学生'}</b><small>${isDiy ? '免费自动排查准备漏项、时间冲突与提交前核对清单' : '程序逐项检查流程问题与提交前齐备情况（不扣额度）'}</small></span></button>
+            <button type="button" data-tool="check">${ICON.flow}<span><b>${isDiy ? '全面检查我的申请' : '检查这位学生'}</b><small>${isDiy ? '排查准备漏项、时间冲突与提交前核对清单' : '程序逐项检查流程问题与提交前齐备情况（不扣额度）'}</small></span></button>
             ${isDiy ? '' : `<button type="button" data-tool="auditAll">${ICON.list}<span><b>体检总览</b><small>名下所有学生的任务问题一览（免密钥）</small></span></button>`}
           </div></div>`;
         return;
@@ -393,9 +392,9 @@
       ]) : [];
       const libBlock = libQuick.length ? `<div class="fqai-q-sep"><b>院校要求库快捷提问</b><small>${isDiy ? '基于你已解锁院校范围检索 · 点引用标签可一键定位原条款' : '直查共享院校库 · 点引用标签可一键定位原条款并核实官网'}</small></div>
         <div class="fqai-quick">${libQuick.map(x => `<button type="button" data-fq-prompt="${esc(x.q)}">${ICON.school}<span><b>${esc(x.title)}</b><small>${esc(x.sub)}</small></span></button>`).join('')}</div>` : '';
-      body.innerHTML = `<div class="fqai-empty">${renderQueue()}${libBlock}<div class="fqai-q-sep"><b>常用工具</b><small>${isDiy ? '不代写 · 每条建议需点击「采纳」后才会写入待办' : '选一个学生可做检查 / 起草，或直接粘贴邮件'}</small></div>
+      body.innerHTML = `<div class="fqai-empty">${renderQueue()}${libBlock}<div class="fqai-q-sep"><b>常用工具</b><small>${isDiy ? '点击「采纳」后写入待办，支持撤销' : '选一个学生可做检查 / 起草，或直接粘贴邮件'}</small></div>
         <div class="fqai-quick">
-          <button type="button" data-tool="check">${ICON.flow}<span><b>${isDiy ? '全面检查我的申请' : '检查这位学生'}</b><small>${isDiy ? '免费排查流程漏项与提交前核对清单，可按需生成优化建议' : '程序直出流程问题与提交前检查，可按需生成建议卡片'}</small></span></button>
+          <button type="button" data-tool="check">${ICON.flow}<span><b>${isDiy ? '全面检查我的申请' : '检查这位学生'}</b><small>${isDiy ? '排查流程漏项与提交前核对清单，可按需生成建议卡片' : '程序直出流程问题与提交前检查，可按需生成建议卡片'}</small></span></button>
           <button type="button" data-tool="draft">${ICON.msg}<span><b>起草沟通与邮件</b><small>${isDiy ? '推荐信邀请与跟进邮件、给家长的进度同步、考试准备清单' : '家长进度汇报、考试提醒、催交材料、推荐人邀请提醒'}</small></span></button>
           <button type="button" data-fq="paste-demo">${ICON.paste}<span><b>${isDiy ? '粘贴邮件提取待办' : '粘贴转任务'}</b><small>把招生官邮件、官网要求粘进输入框，自动提取待办事项</small></span></button>
         </div></div>`;
@@ -504,6 +503,7 @@
       if (c.kind === 'update' && Object.entries(c.changes || {}).some(([f, v]) => String(t[f] || '') !== String(v.from || ''))) return 'stale';
     }
     if (c.kind === 'add' && c.key && ap.st.where('tasks', t => t.ai && t.ai.key === c.key).length) return 'dup';
+    if (c.kind === 'add' && IS_DIY() && c.task?.semanticKey && ap.st.where('tasks', t => t.status !== 'na' && t.semanticKey === c.task.semanticKey).length) return 'dup';
     return 'pending';
   }
   function fieldRows(c, ck) {
@@ -741,7 +741,7 @@
       const wfMode = ['cv', 'artist_statement', 'other'].includes(docType) ? 'fast' : 'standard';
       doc = ap.st.put('documents', IS_DIY()
         ? { id: ap.mk('doc'), studentId: c.studentId, type: docType, title: e.title || A.docType(docType), submissionId: c.submissionId || null, applicationIds: c.submissionId ? [] : [c.applicationId].filter(Boolean),
-            dueDate: e.dueDate, wordLimit: e.wordLimit || '', brief: ((e.brief || '') + srcLine).trim(), currentVersionId: null }
+            dueDate: e.dueDate, wordLimit: e.wordLimit || '', brief: ((e.brief || '') + srcLine).trim(), currentVersionId: null, ai: tag }
         : { id: ap.mk('doc'), studentId: c.studentId, type: docType, title: e.title || A.docType(docType), submissionId: c.submissionId || null, applicationIds: c.submissionId ? [] : [c.applicationId].filter(Boolean),
             writerId: e.writerId, dueDate: e.dueDate, wordLimit: e.wordLimit || '', needStudentConfirm: docType === 'ps', workflowMode: wfMode, brief: ((e.brief || '') + srcLine).trim(), status: 'drafting', currentVersionId: null, ai: tag, source: src || null });
       R.docNew = { id: doc.id, snap: dsnap(doc) };
@@ -1222,7 +1222,7 @@
       return `<button type="button" class="fqai-b" data-ess="${x.op}" title="${esc(IS_DIY() && x.op === 'facts' ? '对照你的申请画像、曲目单与目标院校核查细节一致性' : x.tip)}" ${on ? '' : 'disabled'}>${x.label}</button>`;
     }).join('')}${proChk()}<span class="fqai-ess-sep"></span><button type="button" class="fqai-b" data-ess="${lenEss.op}" title="${esc(lenEss.tip)}">${lenEss.label}</button><span class="fqai-ess-n" data-len>${lengthText(doc, ta.value)}</span></div>
       <div class="fqai-ess-out" hidden></div>
-      <div class="fqai-ess-foot">${IS_DIY() ? (diyPolishLocked ? '当前档位可用语法、结构与篇幅检查（不代写）；逐句润色需联申进阶版 ¥899 及以上。' : '仅润色你本人撰写的文字，不代写新段落。点击「接受」填入正文，完成后请点右下角「保存」。') : '只修改学生自己写的内容的语言，不代写新段落。接受的修改将填入下方正文，完成后请点击「保存」正式生效。'}</div>`;
+      <div class="fqai-ess-foot">${IS_DIY() ? (diyPolishLocked ? '当前支持语法、结构与篇幅检查；联申进阶版开放逐句润色。' : '点击「接受」可填入正文，完成后请点右下角「保存」。') : '只修改学生自己写的内容的语言，不代写新段落。接受的修改将填入下方正文，完成后请点击「保存」正式生效。'}</div>`;
     const field = ta.closest('.field') || ta.parentElement;
     field.before(box);
     const liveDoc = () => Object.assign({}, doc, {

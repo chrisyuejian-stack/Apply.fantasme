@@ -2,62 +2,62 @@ var ce = [{
   id: "dt-ps",
   title: "\u5B8C\u6210\u4E2A\u4EBA\u9648\u8FF0",
   cat: "\u6587\u4E66",
-  offset: -30
+  offset: 0
 }, {
   id: "dt-ref",
   title: "\u9080\u8BF7\u63A8\u8350\u4EBA\u5E76\u8DDF\u8FDB\u63D0\u4EA4",
   cat: "\u6750\u6599",
-  offset: -21
+  offset: 0
 }, {
   id: "dt-submit",
   title: "\u590D\u6838\u7533\u8BF7\u8868\u5E76\u6B63\u5F0F\u63D0\u4EA4",
   cat: "\u63D0\u4EA4",
-  offset: -5
+  offset: 0
 }, {
   id: "dt-cv",
   title: "\u51C6\u5907\u7B80\u5386 CV",
   cat: "\u6587\u4E66",
-  offset: -35
+  offset: 0
 }, {
   id: "dt-lang",
   title: "\u8BED\u8A00\u8003\u8BD5\u62A5\u540D\u4E0E\u9001\u5206",
   cat: "\u6750\u6599",
-  offset: -45
+  offset: 0
 }, {
   id: "dt-docs",
   title: "\u6536\u96C6\u62A4\u7167\u3001\u6210\u7EE9\u5355\u4E0E\u8BC1\u660E\u6750\u6599",
   cat: "\u6750\u6599",
-  offset: -40
+  offset: 0
 }, {
   id: "dt-account",
   title: "\u6CE8\u518C\u7533\u8BF7\u7CFB\u7EDF\u8D26\u53F7\u5E76\u6838\u5BF9\u4FE1\u606F",
   cat: "\u63D0\u4EA4",
-  offset: -45
+  offset: 0
 }, {
   id: "dt-rep",
   title: "\u786E\u5B9A\u672C\u6821\u66F2\u76EE / \u4F5C\u54C1",
   cat: "\u8003\u8BD5",
-  offset: -40
+  offset: 0
 }, {
   id: "dt-rec",
   title: "\u5F55\u5236\u9884\u5F55\u50CF",
   cat: "\u8003\u8BD5",
-  offset: -14
+  offset: 0
 }, {
   id: "dt-upload",
   title: "\u4E0A\u4F20\u5F55\u50CF / \u4F5C\u54C1\u96C6",
   cat: "\u8003\u8BD5",
-  offset: -3
+  offset: 0
 }, {
   id: "dt-live",
   title: "\u51C6\u5907\u73B0\u573A / \u7EBF\u4E0A\u9762\u8BD5\uFF08\u884C\u7A0B\u3001\u4F34\u594F\u3001\u5F69\u6392\uFF09",
   cat: "\u8003\u8BD5",
-  offset: 20
+  offset: null
 }, {
   id: "dt-offer",
   title: "\u8DDF\u8FDB\u5F55\u53D6\u7ED3\u679C\u4E0E Offer \u6761\u4EF6",
   cat: "\u7ED3\u679C",
-  offset: 75
+  offset: null
 }];
 var Ht = ["CREATE TABLE IF NOT EXISTS diy_accounts (id TEXT PRIMARY KEY, phone TEXT NOT NULL UNIQUE, name TEXT NOT NULL, pw_hash TEXT, pw_salt TEXT, active INTEGER NOT NULL DEFAULT 1, must_change INTEGER NOT NULL DEFAULT 0, profile TEXT, grants TEXT, requests TEXT, converted_to TEXT, created_at TEXT, last_login TEXT)", "CREATE TABLE IF NOT EXISTS diy_sessions (token_hash TEXT PRIMARY KEY, acct TEXT NOT NULL, expires_at INTEGER NOT NULL, created_at INTEGER)", "CREATE TABLE IF NOT EXISTS diy_records (tbl TEXT NOT NULL, id TEXT NOT NULL, acct TEXT NOT NULL, data TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY (tbl, id))", "CREATE INDEX IF NOT EXISTS diy_records_acct ON diy_records (acct, tbl)"],
   Kt = "__Host-fq_diy",
@@ -633,7 +633,7 @@ const fqDiyFields={
   repertoire:'composer title duration applicationIds round status link note',
   recommenders:'name title phone email relation course duration bio note',
   refRequests:'recommenderId target status invitedAt dueAt note',
-  docs:'title type link text wordLimit brief dueDate submissionId applicationIds parentDocumentId currentVersionId',
+  docs:'title type link text wordLimit brief dueDate submissionId applicationIds parentDocumentId currentVersionId ai',
   versions:'documentId no kind text words link fileName note',
   mats:'title kind status link note applicationIds roundIds versions',
   tasks:'appId applicationId submissionId roundId documentId title due dueDate category status src note dependsOn semanticKey ai',
@@ -715,10 +715,15 @@ async function fqDiyRecord(request,env,acct,cfg,head,table,id,method,o){
         const curApp=data.apps.find(a=>a.id===id);
         const candidateSubs=new Set([...(curApp?.parts||[]).map(p=>p.submissionId).filter(Boolean),...data.submissions.filter(s=>s.applicationId===id).map(s=>s.id)]);
         for(const subId of candidateSubs){
-          const stillUsed=data.apps.some(a=>a.id!==id&&(a.parts||[]).some(p=>p.submissionId===subId))||data.docs.some(d=>!removed.has('docs:'+d.id)&&d.submissionId===subId)||data.tasks.some(tk=>!removed.has('tasks:'+tk.id)&&tk.submissionId===subId);
-          if(!stillUsed){
-            removed.add('submissions:'+subId);extraDeletes.push(['submissions',subId]);
-            for(const item of data.refRequests)if(!removed.has('refRequests:'+item.id)&&item.target==='sub:'+subId){removed.add('refRequests:'+item.id);extraDeletes.push(['refRequests',item.id]);}
+          const appOrDocUsed=data.apps.some(a=>a.id!==id&&(a.parts||[]).some(p=>p.submissionId===subId))||data.docs.some(d=>!removed.has('docs:'+d.id)&&d.submissionId===subId);
+          if(!appOrDocUsed){
+            const subTasks=data.tasks.filter(tk=>!removed.has('tasks:'+tk.id)&&tk.submissionId===subId);
+            const depBlocked=subTasks.some(st=>data.tasks.some(other=>!removed.has('tasks:'+other.id)&&other.submissionId!==subId&&Array.isArray(other.dependsOn)&&other.dependsOn.includes(st.id)));
+            if(!depBlocked){
+              for(const st of subTasks){removed.add('tasks:'+st.id);extraDeletes.push(['tasks',st.id]);}
+              removed.add('submissions:'+subId);extraDeletes.push(['submissions',subId]);
+              for(const item of data.refRequests)if(!removed.has('refRequests:'+item.id)&&item.target==='sub:'+subId){removed.add('refRequests:'+item.id);extraDeletes.push(['refRequests',item.id]);}
+            }
           }
         }
       }

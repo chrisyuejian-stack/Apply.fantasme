@@ -756,7 +756,7 @@
         <div class="fqreq-seg mini"><button type="button" data-fqreq="rpreset" data-val="online">录像 / 线上</button><button type="button" data-fqreq="rpreset" data-val="live">现场</button><button type="button" data-fqreq="rpreset" data-val="all">全部</button></div>
         <div class="fqreq-clist">${fqReqRoundsT().map(g => `<label class="fqreq-ci" style="--cc:var(--r-${fqReqSafeRndKey(g.id)}, var(--fq-accent))"><input type="checkbox" data-fqreq="rnd-chk" data-val="${a(g.id)}" ${ui.rounds.includes(g.id) ? "checked" : ""}><span class="sw"></span><span>${a(g.zh)}</span><small>${rndCount(g.id)}</small></label>`).join("")}</div>
         <div class="fqreq-hint">只影响考试 / 作品集类目；走线上路线时，可去掉“现场考试”。</div></section>` : ""}
-      <div class="fqreq-rail-foot">${mode === "staff" ? "共享数据库与全站申请工作站实时同步，由申请主管统一维护。" : mode === "student" ? "仅展示你当前在申院校的官方核实要求；具体安排请以顾问同步为准。" : "已解锁院校永久在线可查；未解锁院校使用解锁名额即可开启全部中英要求。"}<br>递交申请前请始终以各院校官网最新公布为准。</div>
+      <div class="fqreq-rail-foot">${mode === "staff" ? "共享数据库与全站申请工作站实时同步，由申请主管统一维护。<br>递交申请前请始终以各院校官网最新公布为准。" : mode === "student" ? "仅展示你当前在申院校的官方核实要求；具体安排请以顾问同步为准。<br>递交申请前请始终以各院校官网最新公布为准。" : "已解锁院校中英双语要求永久在线可查。"}</div>
     </aside>`;
   }
 
@@ -855,7 +855,7 @@
             <div>
               <span class="diy-badge">${stOut ? "当前方向" + (FQREQ_ST_LABEL[x.st] || "未开设") : "全球音乐学院要求库已收录"}</span>
               <h4 style="margin:6px 0 4px;color:var(--accent);font-size:15px">解锁「${a(s.zh || s.en)}」官方完整要求</h4>
-              <div class="small muted">${stOut ? "提示：本校在当前所选专业/级别下标记为「" + (FQREQ_ST_LABEL[x.st] || "未开设") + "」，建议优先解锁开设目标专业的院校。" : canUnlock ? `当前档位可自选解锁 ${ent.schoolQuota} 所目标音乐学院（已用 ${used} / ${ent.schoolQuota} 所，同一所学校只占 1 个名额，本科和研究生都可反复查）` : ent.readOnly ? "会员已到期，目前保留查看已解锁院校；续期后可继续解锁" : `当前档位的 ${ent.schoolQuota} 所名额已用满；${upHint.desc}`}</div>
+              <div class="small muted">${stOut ? "提示：本校在当前所选专业/级别下标记为「" + (FQREQ_ST_LABEL[x.st] || "未开设") + "」，建议优先解锁开设目标专业的院校。" : canUnlock ? `当前档位可自选解锁 ${ent.schoolQuota} 所目标音乐学院（已用 ${used} / ${ent.schoolQuota} 所）` : ent.readOnly ? "会员已到期，目前保留查看已解锁院校；续期后可继续解锁" : `当前档位的 ${ent.schoolQuota} 所名额已用满；${upHint.desc}`}</div>
               <div class="row mt8" style="justify-content:center;gap:8px;flex-wrap:wrap">
                 ${canUnlock ? `<button type="button" class="fqreq-btn sm pri" data-act="diy-unlock-school" data-school="${a(s.id)}">解锁本校（剩 ${ent.schoolQuota - used} 所）</button>` : `<button type="button" class="fqreq-btn sm pri" data-act="diy-paywall" data-key="library_quota" data-tier="${a(upHint.tier)}" data-ref="${a(s.id)}">${a(upHint.btn)}</button>`}
               </div>
@@ -941,7 +941,7 @@
         h += `<div class="fqreq-mx-s"><div class="fqreq-mx-s-in">${fqSchoolLogo(x.s, 28, "locked")}<div><b>${a(x.s.abbr)}</b><span class="zh-sub">${a(x.s.zh)}</span><div><span class="fqreq-st ${x.st}">${FQREQ_ST_LABEL[x.st] || x.st}</span> <span class="fqreq-st locked">未解锁</span></div></div></div></div>`;
         h += `<div class="fqreq-mx-c fqreq-mx-locked" style="grid-column: span ${cats.length}">
           <div class="fqreq-mx-lock-bar">
-            <span class="small muted">完整曲目单、语言分数线与截止日，解锁后立即可查<span class="tiny muted2" style="margin-left:8px">同一所学校只占 1 个名额，本科和研究生都能反复看</span></span>
+            <span class="small muted">完整曲目单、语言分数线与截止日，解锁后立即可查</span>
             ${canUnlock ? `<button type="button" class="fqreq-btn sm pri" data-act="diy-unlock-school" data-school="${a(x.s.id)}">解锁本校（剩 ${ent.schoolQuota - used} 所）</button>` : `<button type="button" class="fqreq-btn sm pri" data-act="diy-paywall" data-key="library_quota" data-tier="${a(upHint.tier)}" data-ref="${a(x.s.id)}">${a(upHint.btn)}</button>`}
           </div>
         </div>`;
@@ -1049,7 +1049,7 @@
       if (!sc.length) {
         body = `<div class="fqreq-empty"><h2>没有可汇总的${mode === "diy" ? "已解锁" : ""}院校</h2><p>${mode === "diy" && lockedInCountry ? `当前国家还有 ${lockedInCountry} 所名校尚未解锁，切回「列表」解锁后即可查看其雅思与截止日汇总。` : "当前专业与级别下没有开设或相近方向的院校。"}</p></div>`;
       } else {
-        body = `<div class="fqreq-sumv">${fqReqSumTablesHTML(fqReqSumModel(sc, recsAll), ui.lang === "en")}<p class="fqreq-hint">${mode === "diy" ? `汇总仅包含你已解锁且开设该方向的院校${lockedInCountry ? `（另有 ${lockedInCountry} 所未解锁院校未计入）` : ""}；` : "汇总按左侧的国家、级别、专业与院校勾选生成；"}截止日期的“类型”标出申请 / 预审 / 录像等；预审（pre-screening）的曲目与要求在各校考试条目里标“预审”的环节中查看。</p></div>`;
+        body = `<div class="fqreq-sumv">${fqReqSumTablesHTML(fqReqSumModel(sc, recsAll), ui.lang === "en")}<p class="fqreq-hint">${mode === "diy" ? `汇总包含你已解锁且开设该方向的院校${lockedInCountry ? `（另有 ${lockedInCountry} 所待解锁）` : ""}。` : "汇总按左侧的国家、级别、专业与院校勾选生成；截止日期的“类型”标出申请 / 预审 / 录像等；预审（pre-screening）的曲目与要求在各校考试条目里标“预审”的环节中查看。"}</p></div>`;
       }
     } else if (!v.length) {
       body = `<div class="fqreq-empty"><h2>没有符合条件的内容</h2><p>${ui.q ? "换个关键词，或清空搜索。" : "该国家暂无开设此方向的院校，可勾选左侧“显示未开设 / 待收录该方向的院校”查看说明，或切换国家 / 专业。"}</p></div>`;
