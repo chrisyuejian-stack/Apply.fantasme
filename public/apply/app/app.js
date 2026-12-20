@@ -7830,7 +7830,8 @@
       if (sub && platMap[sub.platform]?.shared) subId = sub.id;
     }
     const subObj = subLookup(subId);
-    if (subId && (!appId || !subObj || platMap[subObj.platform]?.shared) && ["account", "ref", "ps", "submit", "upload"].includes(intent)) return `sub:${subId}:${intent}`;
+    if (subId && "upload" === intent) return `sub:${subId}:upload`;
+    if (subId && (!appId || !subObj || platMap[subObj.platform]?.shared) && ["account", "ref", "ps", "submit"].includes(intent)) return `sub:${subId}:${intent}`;
     if (appId) return `app:${appId}:${intent}`;
     return `stu:${acctId}:${intent}`;
   }
@@ -13018,7 +13019,7 @@
   }
   function diyDeleteAppClean(acctId, appId) {
     const curApp = ea.of("apps", acctId).find(x => x.id === appId),
-      candSubs = new Set((curApp?.parts || []).map(p => p.submissionId).filter(Boolean)),
+      candSubs = new Set([...(curApp?.parts || []).map(p => p.submissionId).filter(Boolean), ...ea.of("submissions", acctId).filter(sub => sub.applicationId === appId).map(sub => sub.id)]),
       orphanSubs = new Set([...candSubs].filter(subId => !ea.of("apps", acctId).some(x => x.id !== appId && (x.parts || []).some(p => p.submissionId === subId)) && !ea.of("docs", acctId).some(d => d.submissionId === subId))),
       s = new Set(ea.of("tasks", acctId).filter(t => (t.appId || t.applicationId) === appId || (t.submissionId && orphanSubs.has(t.submissionId))).map(t => t.id)),
       a = new Set(ea.of("rounds", acctId).filter(t => t.applicationId === appId).map(t => t.id));

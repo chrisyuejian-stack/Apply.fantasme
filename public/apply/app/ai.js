@@ -1219,10 +1219,11 @@
       if (diyPolishLocked && x.op === 'polish') {
         return `<button type="button" class="fqai-b" data-ess="polish-locked" title="逐句润色需联申进阶版 ¥899 及以上解锁">逐句润色 🔒</button>`;
       }
-      return `<button type="button" class="fqai-b" data-ess="${x.op}" title="${esc(IS_DIY() && x.op === 'facts' ? '对照你的申请画像、曲目单与目标院校核查细节一致性' : x.tip)}" ${on ? '' : 'disabled'}>${x.label}</button>`;
+      const diyEssTip = x.op === 'facts' ? '对照你的申请画像、曲目单与目标院校核查细节一致性' : x.op === 'structure' ? '梳理段落逻辑、音乐经历主线与修改方向' : x.tip;
+      return `<button type="button" class="fqai-b" data-ess="${x.op}" title="${esc(IS_DIY() ? diyEssTip : x.tip)}" ${on ? '' : 'disabled'}>${x.label}</button>`;
     }).join('')}${proChk()}<span class="fqai-ess-sep"></span><button type="button" class="fqai-b" data-ess="${lenEss.op}" title="${esc(lenEss.tip)}">${lenEss.label}</button><span class="fqai-ess-n" data-len>${lengthText(doc, ta.value)}</span></div>
       <div class="fqai-ess-out" hidden></div>
-      <div class="fqai-ess-foot">${IS_DIY() ? (diyPolishLocked ? '当前支持语法、结构与篇幅检查；联申进阶版开放逐句润色。' : '点击「接受」可填入正文，完成后请点右下角「保存」。') : '只修改学生自己写的内容的语言，不代写新段落。接受的修改将填入下方正文，完成后请点击「保存」正式生效。'}</div>`;
+      <div class="fqai-ess-foot">${IS_DIY() ? (diyPolishLocked ? '当前支持语法、结构与篇幅检查；联申进阶版 ¥899 开放逐句润色。' : '点击「接受」可填入正文，完成后请点右下角「保存」。') : '只修改学生自己写的内容的语言，不代写新段落。接受的修改将填入下方正文，完成后请点击「保存」正式生效。'}</div>`;
     const field = ta.closest('.field') || ta.parentElement;
     field.before(box);
     const liveDoc = () => Object.assign({}, doc, {

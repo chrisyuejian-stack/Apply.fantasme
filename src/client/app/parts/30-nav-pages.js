@@ -1642,7 +1642,8 @@
       if (sub && platMap[sub.platform]?.shared) subId = sub.id;
     }
     const subObj = subLookup(subId);
-    if (subId && (!appId || !subObj || platMap[subObj.platform]?.shared) && ["account", "ref", "ps", "submit", "upload"].includes(intent)) return `sub:${subId}:${intent}`;
+    if (subId && "upload" === intent) return `sub:${subId}:upload`;
+    if (subId && (!appId || !subObj || platMap[subObj.platform]?.shared) && ["account", "ref", "ps", "submit"].includes(intent)) return `sub:${subId}:${intent}`;
     if (appId) return `app:${appId}:${intent}`;
     return `stu:${acctId}:${intent}`;
   }

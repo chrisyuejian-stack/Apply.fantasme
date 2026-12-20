@@ -609,7 +609,7 @@ test('4. AI DIY vs Internal Staff isolation: DIY clamps negative offsets to 0 an
     assert.equal(diyCards[0].task.title, '确认伦敦现场伴奏预约要求');
     assert.equal(diyCards[0].task.dueDate, '2027-10-01', 'negative offset -14 clamped to 0 (exact official deadline)');
 
-    // 4c. DIY refs action deduplicates against existing shared UCAS ref task on app_rcm AND uses exact official dueAt (0 offset) on app_jui
+    // 4c. DIY refs action emits fine-grained cards per uninvited recommender (not swallowed by generic ref task or 0.72 title similarity) with exact 0-offset dueAt
     await h.call('/api/diy/reqdb/unlock', { cookie: diyCookie, method: 'POST', body: { schoolId: 'juilliard' } });
     await h.call('/api/diy/t/apps/app_jui', {
       cookie: diyCookie,
@@ -629,13 +629,23 @@ test('4. AI DIY vs Internal Staff isolation: DIY clamps negative offsets to 0 an
       method: 'PUT',
       body: { name: '王教授', title: '室内乐教授', relation: '室内乐导师' }
     });
+    await h.call('/api/diy/t/recommenders/rec_prof3', {
+      cookie: diyCookie,
+      method: 'PUT',
+      body: { name: '张教授', title: '作曲系教授', relation: '曲式导师' }
+    });
     await h.call('/api/diy/t/refRequests/rr_2', {
       cookie: diyCookie,
       method: 'PUT',
       body: { recommenderId: 'rec_prof2', target: 'app:app_jui', status: 'not_invited', dueAt: '2027-12-01' }
     });
+    await h.call('/api/diy/t/refRequests/rr_3', {
+      cookie: diyCookie,
+      method: 'PUT',
+      body: { recommenderId: 'rec_prof3', target: 'app:app_jui', status: 'not_invited', dueAt: '2027-12-01' }
+    });
     globalThis.__fqaiModelHook = async () => ({
-      choices: [{ message: { content: JSON.stringify({ drafts: [{ id: 'rr_1', body: '陈教授您好' }, { id: 'rr_2', body: '王教授您好' }] }) } }]
+      choices: [{ message: { content: JSON.stringify({ drafts: [{ id: 'rr_1', body: '陈教授您好' }, { id: 'rr_2', body: '王教授您好' }, { id: 'rr_3', body: '张教授您好' }] }) } }]
     });
     const diyRefsOut = parseRunResult(await h.call('/api/diy/ai/run', {
       cookie: diyCookie,
@@ -643,10 +653,30 @@ test('4. AI DIY vs Internal Staff isolation: DIY clamps negative offsets to 0 an
       body: { action: 'refs', studentId: diyId }
     }));
     assert.equal(diyRefsOut.note, '');
-    assert.equal(diyRefsOut.drafts.length, 2, 'both recommender email drafts generated');
-    assert.equal(diyRefsOut.cards.length, 1, 'rr_1 task deduplicated by existing shared UCAS ref task; only rr_2 emitted');
-    assert.equal(diyRefsOut.cards[0]?.applicationId, 'app_jui');
-    assert.equal(diyRefsOut.cards[0]?.task?.dueDate, '2027-12-01', 'DIY recommender invite uses exact official dueAt without -21 buffer');
+    assert.equal(diyRefsOut.drafts.length, 3, 'all 3 recommender email drafts generated');
+    assert.equal(diyRefsOut.cards.length, 3, 'all 3 uninvited recommenders emit fine-grained cards even with generic ref task present');
+    assert.deepEqual(diyRefsOut.cards.map(c => c.task.dueDate), ['2027-10-01', '2027-12-01', '2027-12-01'], 'DIY recommender invites use exact official dueAt without -21 buffer');
+
+    // Adopting Wang on app_jui must deduplicate Wang on re-run while still emitting Zhang on the same school (despite >0.84 title similarity)
+    await h.call('/api/diy/t/tasks/tk_jui_wang', {
+      cookie: diyCookie,
+      method: 'PUT',
+      body: {
+        appId: 'app_jui',
+        title: diyRefsOut.cards[1].task.title,
+        due: '2027-12-01',
+        category: 'materials',
+        status: 'todo',
+        semanticKey: diyRefsOut.cards[1].task.semanticKey
+      }
+    });
+    const diyRefsAfterAdopt = parseRunResult(await h.call('/api/diy/ai/run', {
+      cookie: diyCookie,
+      method: 'POST',
+      body: { action: 'refs', studentId: diyId }
+    }));
+    assert.equal(diyRefsAfterAdopt.cards.length, 2, 'only adopted Wang is deduplicated; Chen and Zhang still emitted');
+    assert.ok(diyRefsAfterAdopt.cards.some(c => c.task.title.includes('张教授')), 'Zhang on same school is not swallowed by title similarity');
 
     // 4d. Internal staff workbench (/api/ai/run) STILL preserves negative advance offsets (-14 and -21)!
     await h.call('/api/t/students/stu_internal', {
@@ -811,4 +841,156 @@ test('5. DIY UI de-noising audit & internal staff UI preservation', () => {
   assert.ok(clientAiSrc.includes('fqai-foot-privacy'), 'internal staff AI privacy footer preserved');
   assert.ok(clientAiSrc.includes('只修改学生自己写的内容的语言，不代写新段落。'), 'internal staff essay footer preserved');
   assert.ok(serverAiSrc.includes('建议提前至少 3 周联系推荐老师'), 'internal staff recommender advance hint preserved');
+});
+
+test('6. Grok-Ops #149 red-team regressions: P1-1 schema/size bounds, P1-2 multi-channel upload, P2-1 empty/non-ISO deadlines, P2-2 structure tip, P2-3 mutual-dep cascade delete', async () => {
+  // P2-2: DIY essay structure button tooltip has zero '不代写' and restores ¥899 anchor
+  assert.ok(clientAiSrc.includes("x.op === 'structure' ? '梳理段落逻辑、音乐经历主线与修改方向'"));
+  assert.ok(clientAiSrc.includes('联申进阶版 ¥899 开放逐句润色'));
+
+  const prevHook = globalThis.__fqaiModelHook;
+  const h = await createWorkerHarness({ DEEPSEEK_API_KEY: 'synthetic-test-key', AI_WEB: 'off' });
+  try {
+    const setupRes = await h.call('/api/setup', {
+      method: 'POST',
+      body: { setupKey: h.env.APPLY_SETUP_KEY, name: '主管', username: 'sup', password: 'Supervisor2026!', demo: false }
+    });
+    const staffCookie = extractCookie(setupRes.headers);
+    const reg = await h.call('/api/diy/register', {
+      method: 'POST',
+      body: { phone: '13988889999', name: '红队合成学员', password: 'SyntheticDiy2026!', agree: true, autoLogin: true }
+    });
+    const diyCookie = extractCookie(reg.headers, '__Host-fq_diy');
+    const diyId = (await h.call('/api/diy/bootstrap', { cookie: diyCookie })).data.me.id;
+    assert.equal((await h.call(`/api/diy-admin/accounts/${diyId}/activate`, {
+      cookie: staffCookie,
+      method: 'POST',
+      body: { plan: 'pro_899', days: 365, mode: 'reset', reason: 'redteam regression' }
+    })).status, 200);
+
+    // P1-1: Reject oversized/illegal docs.ai, tasks.ai, non-string semanticKey, non-string scalar fields, and >256KB body
+    assert.equal((await h.call('/api/diy/t/docs/doc-big-ai', {
+      cookie: diyCookie,
+      method: 'PUT',
+      body: { title: 'Test', ai: { blob: 'A'.repeat(120000) } }
+    })).status, 400);
+    assert.equal((await h.call('/api/diy/t/docs/doc-arr-ai', {
+      cookie: diyCookie,
+      method: 'PUT',
+      body: { title: 'Test', ai: [1, 2, 3] }
+    })).status, 400);
+    assert.equal((await h.call('/api/diy/t/docs/doc-nested-ai', {
+      cookie: diyCookie,
+      method: 'PUT',
+      body: { title: 'Test', ai: { key: { nested: 'x' } } }
+    })).status, 400);
+    assert.equal((await h.call('/api/diy/t/tasks/task-obj-sem', {
+      cookie: diyCookie,
+      method: 'PUT',
+      body: { title: 'Test', semanticKey: { evil: 'B'.repeat(120000) } }
+    })).status, 400);
+    assert.equal((await h.call('/api/diy/t/tasks/task-arr-sem', {
+      cookie: diyCookie,
+      method: 'PUT',
+      body: { title: 'Test', semanticKey: ['arr'] }
+    })).status, 400);
+    assert.equal((await h.call('/api/diy/t/tasks/task-obj-note', {
+      cookie: diyCookie,
+      method: 'PUT',
+      body: { title: 'Test', note: { evil: 'C'.repeat(5000) } }
+    })).status, 400);
+    assert.equal((await h.call('/api/diy/t/tasks/task-oversize-stream', {
+      cookie: diyCookie,
+      method: 'PUT',
+      rawBody: JSON.stringify({ title: 'Test', note: 'X'.repeat(300000) })
+    })).status, 413);
+    const truncSem = await h.call('/api/diy/t/tasks/task-long-sem', {
+      cookie: diyCookie,
+      method: 'PUT',
+      body: { title: 'Valid task', semanticKey: 's'.repeat(400), ai: { key: 'add:1', kind: 'add', by: diyId, at: '2027-01-10' } }
+    });
+    assert.equal(truncSem.status, 200);
+    assert.equal(truncSem.data.record.semanticKey.length, 160);
+
+    // P1-2: Multi-channel upload on the same school (Acceptd + Slideroom) must NOT collide
+    await h.call('/api/diy/t/submissions/sub_acceptd', { cookie: diyCookie, method: 'PUT', body: { platform: 'acceptd', name: 'Acceptd', status: 'not_started' } });
+    await h.call('/api/diy/t/submissions/sub_slideroom', { cookie: diyCookie, method: 'PUT', body: { platform: 'slideroom', name: 'SlideRoom', status: 'not_started' } });
+    await h.call('/api/diy/t/apps/app_dual', {
+      cookie: diyCookie,
+      method: 'PUT',
+      body: {
+        name: '双通道测试学院',
+        program: 'MM Composition',
+        parts: [
+          { id: 'p_acc', submissionId: 'sub_acceptd', label: '预审录像', deadline: { date: '', verified: false } },
+          { id: 'p_sli', submissionId: 'sub_slideroom', label: '作品集', deadline: { date: 'TBD', verified: false } }
+        ]
+      }
+    });
+    // Existing upload task for channel 1 (Acceptd)
+    await h.call('/api/diy/t/tasks/tk_up_acc', {
+      cookie: diyCookie,
+      method: 'PUT',
+      body: { appId: 'app_dual', applicationId: 'app_dual', submissionId: 'sub_acceptd', title: '上传 Acceptd 预审录像', due: '2027-11-01', category: 'audition', status: 'todo', semanticKey: 'sub:sub_acceptd:upload' }
+    });
+
+    const parseSse = res => {
+      assert.equal(res.status, 200, res.text);
+      return res.text.split('\n').map(l => l.trim()).filter(l => l.startsWith('data:')).map(l => JSON.parse(l.replace(/^data:\s*/, ''))).find(e => e.type === 'result').result;
+    };
+
+    // P2-1: Empty deadline ("") and non-ISO deadline ("TBD") emit zero "截止日期未核实" and zero "NaN 天"
+    const preOut = parseSse(await h.call('/api/diy/ai/run', {
+      cookie: diyCookie,
+      method: 'POST',
+      body: { action: 'check', studentId: diyId, applicationId: 'app_dual', generate: false }
+    }));
+    const preJson = JSON.stringify(preOut);
+    assert.equal(preJson.includes('截止日期未核实'), false, 'no unverified noise on empty DIY deadline');
+    assert.equal(preJson.includes('NaN'), false, 'no NaN days on non-ISO TBD deadline');
+
+    // AI suggests channel 2 (SlideRoom) upload -> must NOT be swallowed by channel 1 (Acceptd) upload
+    globalThis.__fqaiModelHook = async () => ({
+      choices: [{
+        message: {
+          content: JSON.stringify({
+            summary: '需补充 SlideRoom 作品集上传。',
+            cards: [
+              { kind: 'add', title: '上传 Acceptd 录像文件', application: 'app_dual', submission: 'sub_acceptd', category: 'audition', due: { date: '2027-11-01' }, reason: '重复通道1' },
+              { kind: 'add', title: '上传 SlideRoom 作品集', application: 'app_dual', submission: 'sub_slideroom', category: 'audition', due: { date: '2027-11-15' }, reason: '通道2新任务' }
+            ],
+            manual: []
+          })
+        }
+      }]
+    });
+    const dualOut = parseSse(await h.call('/api/diy/ai/run', {
+      cookie: diyCookie,
+      method: 'POST',
+      body: { action: 'tasks', studentId: diyId, applicationId: 'app_dual' }
+    }));
+    assert.equal(dualOut.cards.length, 1, 'channel 1 deduplicated while channel 2 SlideRoom upload is preserved');
+    assert.equal(dualOut.cards[0].submissionId, 'sub_slideroom');
+    assert.equal(dualOut.cards[0].task.semanticKey, 'sub:sub_slideroom:upload');
+
+    // P2-3: Order-independent cascade delete when sub_b task dependsOn sub_a task under the same deleted app
+    await h.call('/api/diy/t/tasks/tk_up_sli', {
+      cookie: diyCookie,
+      method: 'PUT',
+      body: { appId: '', submissionId: 'sub_slideroom', title: '上传 SlideRoom 作品集', due: '2027-11-15', category: 'audition', status: 'todo', dependsOn: ['tk_up_acc'], semanticKey: 'sub:sub_slideroom:upload' }
+    });
+    // Also convert tk_up_acc to submission-only task (appId: '') so its cleanup relies purely on candidateSubs
+    await h.call('/api/diy/t/tasks/tk_up_acc', {
+      cookie: diyCookie,
+      method: 'PUT',
+      body: { appId: '', submissionId: 'sub_acceptd', title: '上传 Acceptd 预审录像', due: '2027-11-01', category: 'audition', status: 'todo', semanticKey: 'sub:sub_acceptd:upload' }
+    });
+    assert.equal((await h.call('/api/diy/t/apps/app_dual', { cookie: diyCookie, method: 'DELETE' })).status, 200);
+    const afterDel = (await h.call('/api/diy/bootstrap', { cookie: diyCookie })).data.data;
+    assert.equal(afterDel.submissions.some(s => s.id === 'sub_acceptd' || s.id === 'sub_slideroom'), false, 'both mutually-dependent orphan submissions cleaned');
+    assert.equal(afterDel.tasks.some(t => t.id === 'tk_up_acc' || t.id === 'tk_up_sli'), false, 'both mutually-dependent orphan tasks cleaned');
+  } finally {
+    globalThis.__fqaiModelHook = prevHook;
+    h.db.close();
+  }
 });

@@ -1582,7 +1582,8 @@ function fqaiSemanticKey(item, sid, B = null, isDiy = false) {
       if (sub && FQAI_DIY_SHARED_PLATS.has(sub.platform)) subId = sub.id;
     }
     const subObj = subId && B ? B.sub(subId) : null;
-    if (subId && (!appId || !subObj || FQAI_DIY_SHARED_PLATS.has(subObj.platform)) && ['account', 'ref', 'ps', 'submit', 'upload'].includes(intent)) return `sub:${subId}:${intent}`;
+    if (subId && intent === 'upload') return `sub:${subId}:upload`;
+    if (subId && (!appId || !subObj || FQAI_DIY_SHARED_PLATS.has(subObj.platform)) && ['account', 'ref', 'ps', 'submit'].includes(intent)) return `sub:${subId}:${intent}`;
     if (appId) return `app:${appId}:${intent}`;
     return `stu:${sid}:${intent}`;
   }
@@ -1613,7 +1614,7 @@ function fqaiCards(raw, X) {
     if (!(isDiy ? t.status !== 'na' : (fqaiOpen(t) || t.templateId))) continue;
     const k1 = fqaiSemanticKey(t, sid, B, isDiy);
     if (k1) existingSemKeys.add(k1);
-    if (isDiy && t.semanticKey) {
+    if (isDiy && t.semanticKey && String(t.semanticKey).split(':').length <= 3) {
       const k2 = fqaiSemanticKey(Object.assign({}, t, { semanticKey: '' }), sid, B, true);
       if (k2) existingSemKeys.add(k2);
     }
@@ -1635,9 +1636,11 @@ function fqaiCards(raw, X) {
       const appId = app || null;
       const baseSemKey = fqaiSemanticKey({ applicationId: appId, submissionId: subId, title }, sid, B, isDiy);
       const semKey = c.semanticKey ? String(c.semanticKey) : baseSemKey;
-      if ((semKey && (existingSemKeys.has(semKey) || batchSemKeys.has(semKey))) || (baseSemKey && existingSemKeys.has(baseSemKey))) continue;
+      const isFineKey = isDiy && Boolean(c.semanticKey && String(c.semanticKey).split(':').length > 3);
+      if (semKey && (existingSemKeys.has(semKey) || batchSemKeys.has(semKey))) continue;
+      if (!isFineKey && baseSemKey && existingSemKeys.has(baseSemKey)) continue;
       const appSharedSubs = isDiy && appId ? new Set((B.app(appId)?.parts || []).map(p => p.submissionId).filter(Boolean)) : null;
-      if (B.tasks.some(t => (isDiy ? t.status !== 'na' : fqaiOpen(t)) && (((t.applicationId || null) === (appId || null) && (t.submissionId || null) === (subId || null)) || (!t.applicationId && !t.submissionId) || (appSharedSubs && !t.applicationId && t.submissionId && appSharedSubs.has(t.submissionId))) && fqaiSimilar(t.title, title) >= 0.72)) continue;
+      if (!isFineKey && B.tasks.some(t => (isDiy ? t.status !== 'na' : fqaiOpen(t)) && (((t.applicationId || null) === (appId || null) && (t.submissionId || null) === (subId || null)) || (!t.applicationId && !t.submissionId) || (appSharedSubs && !t.applicationId && t.submissionId && appSharedSubs.has(t.submissionId))) && fqaiSimilar(t.title, title) >= 0.72)) continue;
       const due = fqaiDue(c.due, X);
       card = Object.assign(base, { kind, key: `add:${sid}:${appId || subId || 'stu'}:${fqaiHash(fqaiSquash(title))}`, applicationId: appId, submissionId: subId,
         task: { title, category: FQAI_CATS.includes(c.category) ? c.category : 'other', assigneeId: assignee(c.assignee), dueDate: due.date, needsDate: due.needsDate, note: fqaiCut(c.note || (due.old ? `建议日期 ${due.old} 已过，请重新设定` : ''), 200), semanticKey: semKey || undefined } });
@@ -1701,7 +1704,7 @@ function fqaiLangReq(idx, a) {
   if (!o && !m) return null;
   return { o: o ? parseFloat(o[1]) : 0, m: m ? parseFloat(m[1]) : 0, rec: r.id, auto: true };
 }
-function fqaiPrecheck(B, idx, a, today) {
+function fqaiPrecheck(B, idx, a, today, isDiy = false) {
   const checks = []; const add = (label, text, level) => checks.push({ label, text, level });
   const sch = fqaiSchoolOf(idx, a);
   if (a.schoolId && sch) add('院校库关联', `已关联院校库：${sch.zh}`, 'ok');
@@ -1709,9 +1712,14 @@ function fqaiPrecheck(B, idx, a, today) {
   else add('院校库关联', '没有关联院校库，以下只检查系统内数据', 'warn');
   const subs = (a.parts || []).map(p => p.submissionId);
   for (const p of a.parts || []) {
-    const sub = B.sub(p.submissionId); const d = p.deadline?.date; const n = d ? fqaiDays(d, today) : null;
+    const sub = B.sub(p.submissionId);
+    const rawD = String(p.deadline?.date || '').trim();
+    const validIso = fqaiIso(rawD);
+    const n = validIso ? fqaiDays(rawD, today) : null;
+    const dueStr = validIso ? `${rawD}（${n < 0 ? '已过 ' + -n + ' 天' : n === 0 ? '今天' : '还有 ' + n + ' 天'}）` : (rawD || '未填写');
+    const unverifiedStr = (!isDiy && rawD && p.deadline && !p.deadline.verified) ? ' · 截止日期未核实' : '';
     const done = ['submitted', 'received'].includes(sub?.status);
-    add(`${p.label || '提交'} · ${fqaiPlatform(sub)}`, `${FQAI_SUB_ST[sub?.status] || sub?.status || '—'}；截止 ${d ? d + '（' + (n < 0 ? '已过 ' + -n + ' 天' : n === 0 ? '今天' : '还有 ' + n + ' 天') + '）' : '未填写'}${p.deadline && !p.deadline.verified ? ' · 截止日期未核实' : ''}`, done ? 'ok' : n != null && n <= 7 ? 'bad' : 'warn');
+    add(`${p.label || '提交'} · ${fqaiPlatform(sub)}`, `${FQAI_SUB_ST[sub?.status] || sub?.status || '—'}；截止 ${dueStr}${unverifiedStr}`, done ? 'ok' : n != null && n <= 7 ? 'bad' : 'warn');
   }
   const L = fqaiLangReq(idx, Object.assign({}, a, { schoolId: sch?.id || a.schoolId }));
   const tt = (B.student.profile?.tests || []).find(x => /IELTS/i.test(x.type || ''));
@@ -2423,7 +2431,7 @@ async function fqaiActPrecheck(deps, run, X, body, user, emit) {
     a = B.applications.filter(x => !x.withdrawn).sort((x, y) => next(x).localeCompare(next(y)))[0];
   }
   if (!a) return { icon: 'check', title: '提交前检查', md: '这位学生还没有申请。' };
-  const checks = fqaiPrecheck(B, idx, a, today);
+  const checks = fqaiPrecheck(B, idx, a, today, !!X.isDiy);
   // 联网：核对这所学校当季官网的截止日期、材料和考试要求
   let web = null;
   if (fqaiSchoolOf(idx, a)) web = await fqaiWebStep(deps, run, X, body, [a], '这份申请马上要提交：核对官网当季的申请截止、需要提交的材料清单与文书要求、预审 / 录像 / 考试要求，找出与系统登记不一致或系统里缺少的项目。', emit, { search: 3, open: 4 });
@@ -2488,7 +2496,7 @@ async function fqaiActCheck(deps, run, X, body, user, emit) {
     const nextPre = x => (x.parts || []).map(p => p.deadline?.date).filter(d => d && fqaiDays(d, today) >= 0).sort()[0] || '9999';
     a = B.applications.filter(x => !x.withdrawn).sort((x, y) => nextPre(x).localeCompare(nextPre(y)))[0] || null;
   }
-  const preChecks = a ? fqaiPrecheck(B, idx, a, today) : [];
+  const preChecks = a ? fqaiPrecheck(B, idx, a, today, isDiy) : [];
   const preLabel = a ? `${fqaiSchoolLabel(idx, a)}${a.program ? ' ' + a.program : ''}` : '';
   const auditChecks = issues.length ? fqaiIssueChecks(issues) : [{ label: '流程与任务检查', text: '没有发现重复、顺序、关联或日期冲突', level: 'ok' }];
   const taggedPre = preChecks.map(c => Object.assign({}, c, { label: preLabel ? `${preLabel} · ${c.label}` : c.label }));
@@ -3432,11 +3440,11 @@ function fqaiDiyData(db, user, acct) {
     }
     for (const a of byTbl.apps || []) {
       let parts = Array.isArray(a.parts) && a.parts.length
-        ? a.parts.map(p => p && p.deadline && p.deadline.date ? { ...p, deadline: { ...p.deadline, verified: true } } : p)
+        ? a.parts.map(p => p && p.deadline ? { ...p, deadline: { ...p.deadline, verified: true } } : p)
         : null;
       if (!parts) {
         const sid = 'sub:' + a.id;
-        parts = [{ id: 'part:' + a.id, submissionId: sid, label: '主申请', required: true, deadline: { date: a.deadline || '', verified: !!(a.deadline || a.schoolId), note: a.note || '' } }];
+        parts = [{ id: 'part:' + a.id, submissionId: sid, label: '主申请', required: true, deadline: { date: a.deadline || '', verified: true, note: a.note || '' } }];
         if (!subIds.has(sid)) {
           subIds.add(sid);
           out.push({ tbl: 'submissions', id: sid, studentId: acct.id, platform: 'school_portal', name: a.system || '主申请系统', status: (a.stage >= 2) ? 'submitted' : (a.stage === 1 ? 'in_progress' : 'not_started'), synthetic: true });
