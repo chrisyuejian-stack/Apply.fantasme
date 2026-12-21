@@ -106,7 +106,7 @@
         we() && Vs();
       },
       async refresh() {
-        if (!this.pending) {
+        if (!this.pending && !ae()?.mustChange) {
           try {
             await this.load();
           } catch (t) {
