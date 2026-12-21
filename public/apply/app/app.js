@@ -6804,8 +6804,9 @@
     jazzinst: ["juilliard", "berklee", "msm", "nec", "unt", "frost", "msu", "guildhall"],
     filmscoring: ["berklee", "usc", "nyu", "berkleevalencia", "ucla", "rcm", "guildhall"],
     musicaltheatre: ["umich", "cmu", "nyu", "boco", "ccm", "hartt", "ccpa", "ram", "rcs"],
-    musiced: ["tccolumbia", "uclioe", "eastman", "indiana", "umich", "northwestern", "nyu", "msu", "fsu", "uiuc", "vanderbilt", "trinity", "rcs", "rncm"],
-    musicbiz: ["nyu", "berklee", "usc", "belmont", "ucla", "frost", "fsu", "berkleevalencia"]
+    musiced: ["tccolumbia", "uclioe", "eduhk", "hkbu", "eastman", "indiana", "umich", "northwestern", "nyu", "msu", "fsu", "uiuc", "vanderbilt", "trinity", "rcs", "rncm"],
+    musicbiz: ["nyu", "berklee", "usc", "belmont", "ucla", "frost", "fsu", "berkleevalencia", "hkbu", "eduhk"],
+    musicology: ["cuhk", "hkbu", "eduhk", "kcl", "edinburgh", "manchester", "mcgill", "utoronto", "ubc", "stonybrook", "cuboulder", "eastman", "indiana", "umich", "northwestern", "nyu"]
   };
   function la() {
     return {
@@ -7052,6 +7053,8 @@
     yst: "杨秀桃 新加坡国立 nus 新加坡",
     hkapa: "香港演艺学院 演艺学院 港演艺 香港",
     cuhk: "香港中文大学 港中大 沙田 香港",
+    hkbu: "香港浸会大学 浸会 港浸大 九龙塘 香港",
+    eduhk: "香港教育大学 港教大 教大 大埔 香港",
     cva: "阿姆斯特丹音乐学院 ahk 荷兰 欧洲",
     koncon: "海牙皇家音乐学院 海牙 荷兰 欧洲",
     sibelius: "西贝柳斯 赫尔辛基艺术大学 uniarts 芬兰 欧洲",
