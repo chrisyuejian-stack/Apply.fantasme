@@ -57,6 +57,7 @@
     { id: 'repertoire', label: '曲目对照', icon: 'music', need: 'student', model: true, tip: '把曲目表和各校考试曲目要求逐校对照' },
     { id: 'schools', label: '选校建议', icon: 'school', need: 'student', model: true, tip: '按专业、层次、语言成绩和剩余时间从院校库里找候选校' },
     { id: 'dbscan', label: '院校库更新检查', icon: 'db', need: null, model: true, tip: '院校库导入新版本后，找出受影响的申请和任务' },
+    { id: 'reschedule', label: '按截止重排任务', icon: 'tasks', need: 'student', model: false, tip: '更新申请或轮次截止日期后，按最新截止日与模板提前量一键生成任务改期卡片（程序直算，不扣额度）' },
     { id: 'auditAll', label: '体检总览', icon: 'list', need: null, model: false, tip: '名下所有学生的任务问题一览（程序计算，不调用 AI、不联网）' }
   ];
   const ALL_TOOLS = TOOLS.concat(MORE_TOOLS, [
@@ -79,7 +80,7 @@
   const LV = { UG: '本科', PG: '研究生', ALL: '通用' };
   const BJT = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
 
-  let status = null, conv = SS.get(KEY, []), busy = false, built = false, userId = null, startPromise = null, startForId = null, lastStartErr = '', lastFailAt = 0, lastDrawerRec = null, moreOpen = false, draftOpen = false, queue = null, queueLoading = false;
+  let status = null, conv = SS.get(KEY, []), convTrimmed = false, busy = false, built = false, userId = null, startPromise = null, startForId = null, lastStartErr = '', lastFailAt = 0, lastDrawerRec = null, moreOpen = false, draftOpen = false, queue = null, queueLoading = false;
   let sel = SS.get('fqai:sel', { studentId: '', applicationId: '' });
   let root, panel, body, input, sendBtn, pasteBtn, drawer, foot, ctxBar;
 
@@ -299,7 +300,7 @@
     const aiMore = MORE_TOOLS.filter(t => t.model);
     const progMore = MORE_TOOLS.filter(t => !t.model);
     const visAiMore = isDiy ? aiMore.filter(t => t.need === 'student') : aiMore;
-    const visProgMore = isDiy ? progMore.filter(t => t.need === 'student') : progMore;
+    const visProgMore = isDiy ? progMore.filter(t => t.need === 'student' && t.id !== 'reschedule') : progMore;
     const draftItems = isDiy
       ? [{ sub: 'refs', label: '推荐信邀请与礼貌跟进' }, { sub: 'parent', label: '给家长的申请进度同步' }, { sub: 'exam', label: '考试与录制准备清单' }]
       : DRAFT_TYPES;
@@ -404,6 +405,7 @@
     scrollEnd();
   }
   function appendMsg(i) {
+    if (convTrimmed) { convTrimmed = false; renderAll(); return; }
     const e = body.querySelector('.fqai-empty'); if (e) body.innerHTML = '';
     body.insertAdjacentHTML('beforeend', renderMsg(conv[i], i));
     const el = body.lastElementChild;
@@ -1074,11 +1076,11 @@
       }
     }
   }
-  function push(m) { conv.push(m); if (conv.length > 40) conv = conv.slice(-40); SS.set(KEY, conv); return conv.length - 1; }
+  function push(m) { conv.push(m); if (conv.length > 40) { conv = conv.slice(-40); convTrimmed = true; } SS.set(KEY, conv); return conv.length - 1; }
   function events(ev) {
     if (ev.type === 'status') setBusy(true, ev.text);
     else if (ev.type === 'result') {
-      const ig = LS.get('fqai:ignored', []);
+      const ig = ev.result?.action === 'reschedule' ? [] : LS.get('fqai:ignored', []);
       ev.result.cards = (ev.result.cards || []).filter(c => c.risk || c.kind === 'delete' || !c.key || !ig.includes(c.key)).map(c => Object.assign({ state: 'pending' }, c));
       setBusy(false); appendMsg(push(Object.assign({ role: 'result' }, ev.result))); setBusy(true, '正在整理…');
     } else if (ev.type === 'verify') { setBusy(false); appendMsg(push({ role: 'verify', report: ev.report })); setBusy(true, '正在整理…'); }
@@ -1097,7 +1099,7 @@
     return [s?.name, a ? A.appLabel(a) : ''].filter(Boolean).join(' · ');
   }
   async function run(action, extra) {
-    const needAi = !(action === 'check' && !extra?.generate) && action !== 'auditAll' && action !== 'brief';
+    const needAi = !(action === 'check' && !extra?.generate) && action !== 'auditAll' && action !== 'brief' && action !== 'reschedule';
     if (busy || (needAi && !status?.enabled)) return;
     const t = ALL_TOOLS.find(x => x.id === action);
     const c = Object.assign({ studentId: sel.studentId, applicationId: sel.applicationId }, extra || {});
@@ -1124,7 +1126,7 @@
     input.value = ''; autosize();
     const history = conv.filter(m => m.role === 'user' || m.role === 'assistant').slice(-8).map(m => ({ role: m.role, content: m.content }));
     appendMsg(push({ role: 'user', content: text }));
-    await call(aiUrl('/chat'), { message: text, history, studentId: sel.studentId || '', web: webOn() });
+    await call(aiUrl('/chat'), { message: text, history, studentId: sel.studentId || '', applicationId: sel.applicationId || '', web: webOn() });
   }
   async function verify(id, question) {
     if (busy || IS_DIY()) return;
