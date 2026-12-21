@@ -2456,13 +2456,13 @@
   function Vs() {
     const s = document.getElementById("app");
     if (!se.user) return s.innerHTML = t ? "" : Us(), void (t && (location.href = "/login"));
-    if (t && ae().mustChange) return void (s.innerHTML = (!0, `<div class="login"><div class="login-card"><div class="brand"><img src="${e}" alt="Fantasme"><div><div class="brand-title">枫琴申请工作站</div><div class="brand-en">Fantasme Application Center</div></div></div>\n    <h3 style="margin:4px 0 4px;color:var(--accent)">首次登录，请设置新密码</h3><p class="small muted" style="margin-top:0">${a(ae()?.name || "")}，新密码至少 8 位，需同时包含字母和数字。</p>\n    <form id="pwForm" class="stack tight">${Le("old", "初始密码", "", "password", {
+    if (t && ae().mustChange) return void (document.getElementById("pwForm")?.dataset.uid === String(ae()?.id || "") || (s.innerHTML = (!0, `<div class="login"><div class="login-card"><div class="brand"><img src="${e}" alt="Fantasme"><div><div class="brand-title">枫琴申请工作站</div><div class="brand-en">Fantasme Application Center</div></div></div>\n    <h3 style="margin:4px 0 4px;color:var(--accent)">首次登录，请设置新密码</h3><p class="small muted" style="margin-top:0">${a(ae()?.name || "")}，新密码至少 8 位，需同时包含字母和数字。</p>\n    <form id="pwForm" data-uid="${a(ae()?.id || "")}" class="stack tight">${Le("old", "初始密码", "", "password", {
       required: !0
     })}${Le("new", "新密码", "", "password", {
       required: !0
     })}${Le("new2", "再次输入新密码", "", "password", {
       required: !0
-    })}\n    <button class="btn primary" type="submit" style="padding:10px">保存新密码</button></form>\n    <div class="row mt12" style="justify-content:center"><button class="linkbtn small" data-act="logout">退出登录</button></div></div></div>`));
+    })}\n    <button class="btn primary" type="submit" style="padding:10px">保存新密码</button></form>\n    <div class="row mt12" style="justify-content:center"><button class="linkbtn small" data-act="logout">退出登录</button></div></div></div>`)));
     const i = Ps();
     let d = "";
     try {

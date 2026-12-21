@@ -571,27 +571,26 @@
     daAt = 0,
     diyAdminCodes = null;
   function na() {
-    return t ? (da ||= ge.call("GET", "/diy-admin/state").then(t => {
-      ea.d = {
-        config: Object.assign(la(), t.config || {}),
-        accounts: t.accounts || [],
-        apps: t.data?.apps || [],
-        tasks: t.data?.tasks || [],
-        docs: t.data?.docs || [],
-        mats: t.data?.mats || [],
-        submissions: t.data?.submissions || [],
-        rounds: t.data?.rounds || [],
-        repertoire: t.data?.repertoire || [],
-        recommenders: t.data?.recommenders || [],
-        refRequests: t.data?.refRequests || [],
-        versions: t.data?.versions || [],
-        activity: t.data?.activity || []
-      }, ea.codesSummary = t.codesSummary || null, Ys = t.templates || [];
-    }).catch(t => Ae("DIY 数据加载失败：" + t.message, {
+    if (!t || !ae() || "supervisor" !== ae().role || ae().mustChange) return Promise.resolve(!1);
+    return da ||= ge.call("GET", "/diy-admin/state").then(t => (ea.d = {
+      config: Object.assign(la(), t.config || {}),
+      accounts: t.accounts || [],
+      apps: t.data?.apps || [],
+      tasks: t.data?.tasks || [],
+      docs: t.data?.docs || [],
+      mats: t.data?.mats || [],
+      submissions: t.data?.submissions || [],
+      rounds: t.data?.rounds || [],
+      repertoire: t.data?.repertoire || [],
+      recommenders: t.data?.recommenders || [],
+      refRequests: t.data?.refRequests || [],
+      versions: t.data?.versions || [],
+      activity: t.data?.activity || []
+    }, ea.codesSummary = t.codesSummary || null, Ys = t.templates || [], !0)).catch(t => (t?.data?.mustChange || ae()?.mustChange || Ae("DIY 数据加载失败：" + t.message, {
       error: !0
-    })).finally(() => {
+    }), !1)).finally(() => {
       da = null, daAt = Date.now();
-    }), da) : Promise.resolve();
+    });
   }
   const oa = t => na().then(() => {
     t && Ae(t), Vs();

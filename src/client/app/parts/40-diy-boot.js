@@ -1027,14 +1027,14 @@
             old: s.old,
             new: s.pw
           }).then(() => {
-            e.mustChange = !1, Ae("✓ 登录密码已更新", { ok: !0 });
+            e.mustChange = !1, Ae("✓ 登录密码已更新", { ok: !0 }), ia(), window.FQAI?.refresh?.();
           }).catch(t => {
             Ae(t.message, {
               error: !0
             }), setTimeout(() => ms["diy-pw"](), 30);
           });else {
             if (ra(s.old) !== e.pw) throw new Error("当前密码不正确");
-            e.pw = ra(s.pw), e.mustChange = !1, ea.save(), Ae("✓ 登录密码已更新", { ok: !0 });
+            e.pw = ra(s.pw), e.mustChange = !1, ea.save(), Ae("✓ 登录密码已更新", { ok: !0 }), window.FQAI?.refresh?.();
           }
         }
       });
@@ -1375,12 +1375,13 @@
   let diyLibTimer = null,
     diyAdminCodesLoading = !1;
   function diyLoadAdminCodes(e = !1) {
-    if (!t || !rs(de()) || diyAdminCodesLoading || (!e && null !== diyAdminCodes)) return;
+    if (!t || !rs(de()) || ae()?.mustChange || diyAdminCodesLoading || (!e && null !== diyAdminCodes)) return;
     diyAdminCodesLoading = !0;
     ge.call("GET", "/diy-admin/codes").then(t => {
       diyAdminCodes = Array.isArray(t) ? t : (t.codes || t.rows || []);
     }).catch(t => {
-      404 === t.status ? diyAdminCodes = [] : Ae("兑换码台账加载失败：" + t.message, { error: !0 });
+      diyAdminCodes ??= [];
+      404 !== t.status && Ae("兑换码台账加载失败：" + t.message, { error: !0 });
     }).finally(() => {
       diyAdminCodesLoading = !1, "diy-settings" === Ps().name && Vs();
     });
@@ -2240,14 +2241,17 @@
       if (ha().active) return void ka();
       va.logout();
     }
-    if (Ua(), !ae() || "supervisor" !== ae().role) return;
-    if (t && (!ea.d || Date.now() - daAt > 15e3 && ["diy-students", "diy-student", "diy-settings"].includes(Ps().name))) return void (da || na().then(() => Vs()));
+    if (Ua(), !ae() || "supervisor" !== ae().role || ae().mustChange) return;
+    if (t && (!ea.d && Date.now() - daAt > 15e3 || Date.now() - daAt > 15e3 && ["diy-students", "diy-student", "diy-settings"].includes(Ps().name))) return void (da || na().then(t => {
+      (t || ["diy-students", "diy-student", "diy-settings"].includes(Ps().name)) && Vs();
+    }));
     const e = Ps(),
       s = document.querySelector('.nav-btn[data-href="#/diy-students"]');
     if (s && s.insertAdjacentHTML("beforebegin", '<div class="nav-sec">DIY 会员与私域运营</div>'), !["diy-students", "diy-student", "diy-settings"].includes(e.name)) return;
-    "diy-settings" === e.name && t && null === diyAdminCodes && diyLoadAdminCodes(!1);
     const i = document.querySelector(".content");
     if (!i) return;
+    if (!ea.d) return void (i.innerHTML = da ? '<div class="panel"><div class="panel-body small muted">正在加载 DIY 运营数据…</div></div>' : `<div class="notice err">${I("alert")}<div><strong>DIY 运营数据暂时无法加载</strong>请稍后重试或检查网络连接。</div></div>`);
+    "diy-settings" === e.name && t && null === diyAdminCodes && diyLoadAdminCodes(!1);
     try {
       i.innerHTML = "diy-settings" === e.name ? function () {
         const s = ea.cfg,
@@ -2433,7 +2437,7 @@
     aiAe = () => {
       if (!diyModeOn()) return ae();
       const t = ha();
-      return t ? { id: t.id, name: t.name, role: "diy", studentId: t.id, active: !0 } : null;
+      return t ? { id: t.id, name: t.name, role: "diy", studentId: t.id, active: !0, mustChange: !!t.mustChange } : null;
     },
     aiSt = new Proxy(st, {
       get(t, e) {

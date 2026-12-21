@@ -187,7 +187,8 @@ async function Vt(t, e, i, n, o) {
     p = t.headers.get("CF-Connecting-IP") || "local";
   if (i.startsWith("/diy-admin/")) {
     let l = await o.readSession(e, t);
-    if (!l || l.user.role !== "supervisor" || l.user.mustChange) throw new s(403, "\u53EA\u6709\u7533\u8BF7\u4E3B\u7BA1\u53EF\u4EE5\u7BA1\u7406 DIY \u514D\u8D39\u7248");
+    if (!l || l.user.role !== "supervisor") throw new s(403, "\u53EA\u6709\u7533\u8BF7\u4E3B\u7BA1\u53EF\u4EE5\u7BA1\u7406 DIY \u514D\u8D39\u7248");
+    if (l.user.mustChange) throw new s(403, "\u8BF7\u5148\u4FEE\u6539\u521D\u59CB\u5BC6\u7801", { mustChange: !0 });
     return Fn(t, e, i.slice(10), n, l.user, o);
   }
   if (!i.startsWith("/diy/")) return null;

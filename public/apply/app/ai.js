@@ -1334,7 +1334,7 @@
   /* ---------------- 启动：服务器确认身份后才显示；登录账号切换时重新判断 ---------------- */
   async function start(forceRetry = false) {
     const u = me();
-    const id = u ? u.id : null;
+    const id = u && !u.mustChange ? u.id : null;
     if (!id) {
       if (userId !== null || root) {
         userId = null; startPromise = null; startForId = null; lastStartErr = ''; lastFailAt = 0;

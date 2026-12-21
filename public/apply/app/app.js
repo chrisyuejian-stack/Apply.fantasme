@@ -2479,7 +2479,7 @@
         we() && Vs();
       },
       async refresh() {
-        if (!this.pending) {
+        if (!this.pending && !ae()?.mustChange) {
           try {
             await this.load();
           } catch (t) {
@@ -5458,13 +5458,13 @@
   function Vs() {
     const s = document.getElementById("app");
     if (!se.user) return s.innerHTML = t ? "" : Us(), void (t && (location.href = "/login"));
-    if (t && ae().mustChange) return void (s.innerHTML = (!0, `<div class="login"><div class="login-card"><div class="brand"><img src="${e}" alt="Fantasme"><div><div class="brand-title">枫琴申请工作站</div><div class="brand-en">Fantasme Application Center</div></div></div>\n    <h3 style="margin:4px 0 4px;color:var(--accent)">首次登录，请设置新密码</h3><p class="small muted" style="margin-top:0">${a(ae()?.name || "")}，新密码至少 8 位，需同时包含字母和数字。</p>\n    <form id="pwForm" class="stack tight">${Le("old", "初始密码", "", "password", {
+    if (t && ae().mustChange) return void (document.getElementById("pwForm")?.dataset.uid === String(ae()?.id || "") || (s.innerHTML = (!0, `<div class="login"><div class="login-card"><div class="brand"><img src="${e}" alt="Fantasme"><div><div class="brand-title">枫琴申请工作站</div><div class="brand-en">Fantasme Application Center</div></div></div>\n    <h3 style="margin:4px 0 4px;color:var(--accent)">首次登录，请设置新密码</h3><p class="small muted" style="margin-top:0">${a(ae()?.name || "")}，新密码至少 8 位，需同时包含字母和数字。</p>\n    <form id="pwForm" data-uid="${a(ae()?.id || "")}" class="stack tight">${Le("old", "初始密码", "", "password", {
       required: !0
     })}${Le("new", "新密码", "", "password", {
       required: !0
     })}${Le("new2", "再次输入新密码", "", "password", {
       required: !0
-    })}\n    <button class="btn primary" type="submit" style="padding:10px">保存新密码</button></form>\n    <div class="row mt12" style="justify-content:center"><button class="linkbtn small" data-act="logout">退出登录</button></div></div></div>`));
+    })}\n    <button class="btn primary" type="submit" style="padding:10px">保存新密码</button></form>\n    <div class="row mt12" style="justify-content:center"><button class="linkbtn small" data-act="logout">退出登录</button></div></div></div>`)));
     const i = Ps();
     let d = "";
     try {
@@ -6759,27 +6759,26 @@
     daAt = 0,
     diyAdminCodes = null;
   function na() {
-    return t ? (da ||= ge.call("GET", "/diy-admin/state").then(t => {
-      ea.d = {
-        config: Object.assign(la(), t.config || {}),
-        accounts: t.accounts || [],
-        apps: t.data?.apps || [],
-        tasks: t.data?.tasks || [],
-        docs: t.data?.docs || [],
-        mats: t.data?.mats || [],
-        submissions: t.data?.submissions || [],
-        rounds: t.data?.rounds || [],
-        repertoire: t.data?.repertoire || [],
-        recommenders: t.data?.recommenders || [],
-        refRequests: t.data?.refRequests || [],
-        versions: t.data?.versions || [],
-        activity: t.data?.activity || []
-      }, ea.codesSummary = t.codesSummary || null, Ys = t.templates || [];
-    }).catch(t => Ae("DIY 数据加载失败：" + t.message, {
+    if (!t || !ae() || "supervisor" !== ae().role || ae().mustChange) return Promise.resolve(!1);
+    return da ||= ge.call("GET", "/diy-admin/state").then(t => (ea.d = {
+      config: Object.assign(la(), t.config || {}),
+      accounts: t.accounts || [],
+      apps: t.data?.apps || [],
+      tasks: t.data?.tasks || [],
+      docs: t.data?.docs || [],
+      mats: t.data?.mats || [],
+      submissions: t.data?.submissions || [],
+      rounds: t.data?.rounds || [],
+      repertoire: t.data?.repertoire || [],
+      recommenders: t.data?.recommenders || [],
+      refRequests: t.data?.refRequests || [],
+      versions: t.data?.versions || [],
+      activity: t.data?.activity || []
+    }, ea.codesSummary = t.codesSummary || null, Ys = t.templates || [], !0)).catch(t => (t?.data?.mustChange || ae()?.mustChange || Ae("DIY 数据加载失败：" + t.message, {
       error: !0
-    })).finally(() => {
+    }), !1)).finally(() => {
       da = null, daAt = Date.now();
-    }), da) : Promise.resolve();
+    });
   }
   const oa = t => na().then(() => {
     t && Ae(t), Vs();
@@ -12714,14 +12713,14 @@
             old: s.old,
             new: s.pw
           }).then(() => {
-            e.mustChange = !1, Ae("✓ 登录密码已更新", { ok: !0 });
+            e.mustChange = !1, Ae("✓ 登录密码已更新", { ok: !0 }), ia(), window.FQAI?.refresh?.();
           }).catch(t => {
             Ae(t.message, {
               error: !0
             }), setTimeout(() => ms["diy-pw"](), 30);
           });else {
             if (ra(s.old) !== e.pw) throw new Error("当前密码不正确");
-            e.pw = ra(s.pw), e.mustChange = !1, ea.save(), Ae("✓ 登录密码已更新", { ok: !0 });
+            e.pw = ra(s.pw), e.mustChange = !1, ea.save(), Ae("✓ 登录密码已更新", { ok: !0 }), window.FQAI?.refresh?.();
           }
         }
       });
@@ -13062,12 +13061,13 @@
   let diyLibTimer = null,
     diyAdminCodesLoading = !1;
   function diyLoadAdminCodes(e = !1) {
-    if (!t || !rs(de()) || diyAdminCodesLoading || (!e && null !== diyAdminCodes)) return;
+    if (!t || !rs(de()) || ae()?.mustChange || diyAdminCodesLoading || (!e && null !== diyAdminCodes)) return;
     diyAdminCodesLoading = !0;
     ge.call("GET", "/diy-admin/codes").then(t => {
       diyAdminCodes = Array.isArray(t) ? t : (t.codes || t.rows || []);
     }).catch(t => {
-      404 === t.status ? diyAdminCodes = [] : Ae("兑换码台账加载失败：" + t.message, { error: !0 });
+      diyAdminCodes ??= [];
+      404 !== t.status && Ae("兑换码台账加载失败：" + t.message, { error: !0 });
     }).finally(() => {
       diyAdminCodesLoading = !1, "diy-settings" === Ps().name && Vs();
     });
@@ -13927,14 +13927,17 @@
       if (ha().active) return void ka();
       va.logout();
     }
-    if (Ua(), !ae() || "supervisor" !== ae().role) return;
-    if (t && (!ea.d || Date.now() - daAt > 15e3 && ["diy-students", "diy-student", "diy-settings"].includes(Ps().name))) return void (da || na().then(() => Vs()));
+    if (Ua(), !ae() || "supervisor" !== ae().role || ae().mustChange) return;
+    if (t && (!ea.d && Date.now() - daAt > 15e3 || Date.now() - daAt > 15e3 && ["diy-students", "diy-student", "diy-settings"].includes(Ps().name))) return void (da || na().then(t => {
+      (t || ["diy-students", "diy-student", "diy-settings"].includes(Ps().name)) && Vs();
+    }));
     const e = Ps(),
       s = document.querySelector('.nav-btn[data-href="#/diy-students"]');
     if (s && s.insertAdjacentHTML("beforebegin", '<div class="nav-sec">DIY 会员与私域运营</div>'), !["diy-students", "diy-student", "diy-settings"].includes(e.name)) return;
-    "diy-settings" === e.name && t && null === diyAdminCodes && diyLoadAdminCodes(!1);
     const i = document.querySelector(".content");
     if (!i) return;
+    if (!ea.d) return void (i.innerHTML = da ? '<div class="panel"><div class="panel-body small muted">正在加载 DIY 运营数据…</div></div>' : `<div class="notice err">${I("alert")}<div><strong>DIY 运营数据暂时无法加载</strong>请稍后重试或检查网络连接。</div></div>`);
+    "diy-settings" === e.name && t && null === diyAdminCodes && diyLoadAdminCodes(!1);
     try {
       i.innerHTML = "diy-settings" === e.name ? function () {
         const s = ea.cfg,
@@ -14120,7 +14123,7 @@
     aiAe = () => {
       if (!diyModeOn()) return ae();
       const t = ha();
-      return t ? { id: t.id, name: t.name, role: "diy", studentId: t.id, active: !0 } : null;
+      return t ? { id: t.id, name: t.name, role: "diy", studentId: t.id, active: !0, mustChange: !!t.mustChange } : null;
     },
     aiSt = new Proxy(st, {
       get(t, e) {
