@@ -23,12 +23,12 @@ test('DIY 2.2 summary selects the next visible clause and preserves its watermar
 test('DIY 2.2 final onboarding step has one workbench CTA and a highlighted membership link',()=>{
  const {render}=renderHarness(),html=render(5);assert.equal((html.match(/data-act="diy-ob-finish"/g)||[]).length,1);assert.match(html,/>进入工作台</);assert.match(html,/查看完整会员方案（多校联申主推 ¥899）/);assert.doesNotMatch(html,/diy-tier-grid/);
 });
-test('DIY 2.2 generated schedule carries provisional provenance until based on a verified date',()=>{
- const {ctx}=renderHarness();Object.assign(ctx,{Ys:[{id:'tpl',title:'准备材料',offset:-30}],l:()=> '2027-01-01',c:(date,offset)=>new Date(Date.parse(date)+offset*86400000).toISOString().slice(0,10)});ctx.ua.template=()=>true;
+test('DIY 2.2 generated schedule aligns directly to official deadline without advance offset or provisional noise',()=>{
+ const {ctx}=renderHarness();Object.assign(ctx,{Ys:[{id:'dt-submit',title:'复核申请表并正式提交',offset:0}],l:()=> '2027-01-01',c:(date,offset)=>new Date(Date.parse(date)+offset*86400000).toISOString().slice(0,10)});ctx.ua.template=()=>true;
  vm.runInContext(boot.slice(boot.indexOf('  function diyCandidateTasks('),boot.indexOf('  function diyOpenTaskPreviewModal(')),ctx);
  const app={id:'app-review',deadline:'2027-10-01'},acct={id:'acct-review'};
- assert.ok(ctx.diyCandidateTasks(acct,app).every(t=>t.note==='按待核对日期暂排'));
- ctx.verified=true;assert.ok(ctx.diyCandidateTasks(acct,app).every(t=>t.note===''));
+ const gen=ctx.diyCandidateTasks(acct,app);
+ assert.ok(gen.length>0&&gen.every(t=>t.due==='2027-10-01'&&t.note===''));
 });
 test('DIY 2.2 legacy over-quota unlocks stay visible and new unlock returns full plan names',async()=>{
  const h=await createWorkerHarness();try{

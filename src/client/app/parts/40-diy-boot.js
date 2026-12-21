@@ -190,93 +190,155 @@
       options: us
     })}${Le("majorId", "专业方向", e.majorId || t.majorId, "select", {
       options: cs()
-    })}${Le("system", "主申请通道（也可在概览添加多通道）", e.system)}${Le("deadline", "核心截止日期", e.deadline, "date")}${Le("note", "申请备注", e.note, "textarea", {
+    })}${Le("system", "主申请通道（也可在概览添加多通道）", e.system)}${Le("deadline", "官网截止日期", e.deadline, "date")}${Le("note", "申请备注", e.note, "textarea", {
       full: !0
     })}</div>` : `<div class="tiny muted2" style="font-weight:800">从全球音乐学院要求库选择（已按「${a(ot(t.majorId))}」智能排序 · 已解锁 ${ua.openSchools(t).length} 所${d.allSchools ? "" : ` / 当前档位可解锁 ${d.schoolQuota} 所`}）</div>
     <div style="max-height:300px;overflow:auto;padding-right:4px">${i.filter(e => ua.school(t, e.id)).map(l).join("")}${i.filter(e => !ua.school(t, e.id)).map(l).join("")}</div>
     <label class="diy-pick ${n ? "" : "sel"}"><input type="radio" name="schoolId" value="" ${n ? "" : "checked"}><span class="abbr" style="background:#8E8798">＋</span><span style="flex:1"><b>自主添加其他音乐院校</b><br><span class="tiny muted2">如德国/奥地利国立音乐学院或综合大学音乐学院，不占用名校库解锁名额</span></span></label>
     <div class="form-grid mt16">${Le("name", "自主添加时：院校名称", "", "text", {
       placeholder: "如 Universität Mozarteum Salzburg / Hochschule für Musik"
-    })}${Le("program", "目标项目 / 专业方向", ot(t.majorId))}${Le("gen", "若为已解锁名校且有参考截止日，自动生成首套准备任务", !0, "check", {
+    })}${Le("program", "目标项目 / 专业方向", ot(t.majorId))}${Le("gen", "按学校要求自动生成准备事项（自动跳过已有通用与共用通道事项）", !0, "check", {
       full: !0
     })}</div>`;
   }
   function diyCandidateTasks(t, e, s = null) {
-    const acctForDates = t, appForDates = e;
     const a = s ? fa(t, e).filter(t => s.has(t.id)) : fa(t, e),
-      i = diyPrimaryDeadline(t, e).date || e.deadline || c(l(), 75),
-      d = new Set(diyAppTasks(t, e.id).map(t => (t.title || "").trim())),
+      dl = typeof diyOfficialDeadlines === "function" ? diyOfficialDeadlines(t, e) : {
+        mainDate: (typeof diyPrimaryDeadline === "function" ? diyPrimaryDeadline(t, e)?.date : "") || e?.deadline || "",
+        mediaDate: (typeof diyPrimaryDeadline === "function" ? diyPrimaryDeadline(t, e)?.date : "") || e?.deadline || "",
+        docDate: (typeof diyPrimaryDeadline === "function" ? diyPrimaryDeadline(t, e)?.date : "") || e?.deadline || ""
+      },
+      parts = typeof diyPartsOf === "function" ? diyPartsOf(t, e) : (e?.parts || []),
+      p0 = parts[0] || null,
+      sharedSubId = p0?.shared && p0?.submissionId ? p0.submissionId : "",
+      sharedName = sharedSubId ? p0.platformName : "",
+      allTasks = (typeof ea !== "undefined" && t?.id ? ea.of("tasks", t.id) || [] : []).filter(tk => "na" !== tk.status),
+      semFn = typeof diyTaskSemanticKey === "function" ? diyTaskSemanticKey : () => "",
+      intentFn = typeof diyTaskIntent === "function" ? diyTaskIntent : () => "",
+      existSem = new Set(allTasks.map(tk => semFn(t.id, tk, t)).filter(Boolean)),
+      existTitles = new Set(allTasks.filter(tk => !(tk.appId || tk.applicationId) || (tk.appId || tk.applicationId) === e.id).map(tk => String(tk.title || "").trim())),
+      batchSem = new Set(),
       n = new Set(a.map(t => t.cat)),
       o = [];
-    const push = (t, e, s) => {
-      d.has(t) || o.some(e => e.title === t) || o.push({ title: t, due: c(i, e), category: s, note: diyPrimaryDeadline(acctForDates, appForDates).verified ? "" : "按待核对日期暂排" });
+    const pushItem = ({ title, due, category, appId = e.id, submissionId = "", semanticKey = "" }) => {
+      const cleanTitle = String(title || "").trim();
+      if (!cleanTitle) return;
+      const key = semanticKey || semFn(t.id, { title: cleanTitle, appId, submissionId }, t);
+      if ((key && (existSem.has(key) || batchSem.has(key))) || existTitles.has(cleanTitle) || o.some(x => x.title === cleanTitle)) return;
+      if (key) batchSem.add(key);
+      o.push({
+        title: cleanTitle,
+        due: due || "",
+        category: category || "other",
+        note: "",
+        appId: appId || "",
+        applicationId: appId || null,
+        submissionId: submissionId || null,
+        semanticKey: key
+      });
     };
     if (a.length) {
-      n.has("english") && push("核对语言直录要求并规划考试/送分时间", -60, "requirements");
-      n.has("academic") && push("开具中英文成绩单与在读/学位证明", -40, "materials");
+      n.has("english") && pushItem({ title: "核对语言直录要求并规划考试/送分时间", due: dl.docDate, category: "requirements", appId: "", semanticKey: `stu:${t.id}:lang` });
+      n.has("academic") && pushItem({ title: "准备中英文成绩单与在读/学位证明", due: dl.docDate, category: "materials", appId: "", semanticKey: `stu:${t.id}:docs` });
       if (n.has("audition")) {
-        push("敲定本校预审与面试曲目单（核对风格/时期与背谱规定）", -45, "audition");
-        push("预约录音场地并完成预审视频录制与检查", -18, "audition");
+        pushItem({ title: "敲定本校预审与面试曲目单", due: dl.mediaDate, category: "audition", appId: e.id, semanticKey: `app:${e.id}:rep` });
+        pushItem({ title: "完成本校预审录像录制与检查", due: dl.mediaDate, category: "audition", appId: e.id, semanticKey: `app:${e.id}:rec` });
       }
-      n.has("portfolio") && push("整理作品集乐谱/音频与创作阐述（Artist Statement）", -24, "materials");
-      push("联系推荐老师确认本校推荐信上传方式", -30, "materials");
-      push("完成本校个人陈述 / 补充文书定稿", -20, "materials");
-      for (const p_part of diyPartsOf(t, e)) p_part.label && "主申请" !== p_part.label && push(`核对并提交「${p_part.label}（${p_part.platformName}）」`, -7, "submission");
-      push("逐项复核网申表、报名费回执并完成正式提交", -5, "submission");
+      n.has("portfolio") && pushItem({ title: "整理作品集乐谱/音频与创作阐述（Artist Statement）", due: dl.mediaDate, category: "audition", appId: e.id, semanticKey: `app:${e.id}:portfolio` });
+      pushItem(sharedSubId
+        ? { title: `联系推荐老师确认 ${sharedName} 推荐信提交`, due: dl.mainDate, category: "materials", appId: "", submissionId: sharedSubId, semanticKey: `sub:${sharedSubId}:ref` }
+        : { title: "联系推荐老师确认本校推荐信上传方式", due: dl.mainDate, category: "materials", appId: e.id, semanticKey: `app:${e.id}:ref` });
+      pushItem(sharedSubId
+        ? { title: `完成 ${sharedName} 个人陈述定稿`, due: dl.mainDate, category: "materials", appId: "", submissionId: sharedSubId, semanticKey: `sub:${sharedSubId}:ps` }
+        : { title: "完成本校个人陈述 / 补充文书定稿", due: dl.mainDate, category: "materials", appId: e.id, semanticKey: `app:${e.id}:ps` });
+      for (const p_part of parts) if (p_part.label && "主申请" !== p_part.label) {
+        pushItem({
+          title: `核对并提交「${p_part.label}（${p_part.platformName}）」`,
+          due: p_part.deadline?.date || dl.mediaDate,
+          category: "submission",
+          appId: e.id,
+          submissionId: p_part.submissionId || "",
+          semanticKey: p_part.submissionId ? `sub:${p_part.submissionId}:upload` : `app:${e.id}:upload:${p_part.id}`
+        });
+      }
+      pushItem(sharedSubId
+        ? { title: `复核并正式提交 ${sharedName} 网申`, due: dl.mainDate, category: "submission", appId: "", submissionId: sharedSubId, semanticKey: `sub:${sharedSubId}:submit` }
+        : { title: "复核网申表并完成正式提交", due: dl.mainDate, category: "submission", appId: e.id, semanticKey: `app:${e.id}:submit` });
     } else {
-      for (const e of Ys.filter(e => ua.template(t, e.id))) push(e.title, Number(e.offset) || -14, "other");
-      push("对照学校官网核对当年截止日期与专业要求细节", -35, "requirements");
-      push("复核申请材料并完成正式提交", -5, "submission");
+      const catByIntent = { lang: "requirements", docs: "materials", cv: "materials", ps: "materials", ref: "materials", account: "submission", submit: "submission", rep: "audition", rec: "audition", upload: "audition", live: "audition", offer: "offer" };
+      for (const tpl of (typeof Ys !== "undefined" ? Ys : []).filter(x => ua.template(t, x.id))) {
+        const intent = intentFn(tpl.title, tpl.id);
+        if (["live", "offer"].includes(intent)) continue;
+        const isGlobal = ["lang", "docs", "cv"].includes(intent),
+          isShared = !isGlobal && sharedSubId && ["account", "ref", "ps", "submit"].includes(intent),
+          dueBase = ["rep", "rec", "upload"].includes(intent) ? dl.mediaDate : ["lang", "docs"].includes(intent) ? dl.docDate : dl.mainDate,
+          due = null === tpl.offset ? "" : dueBase;
+        pushItem({
+          title: isShared && "ps" === intent ? `完成 ${sharedName} 个人陈述定稿`
+            : isShared && "ref" === intent ? `联系推荐老师确认 ${sharedName} 推荐信提交`
+            : isShared && "submit" === intent ? `复核并正式提交 ${sharedName} 网申`
+            : isShared && "account" === intent ? `注册 ${sharedName} 账号并核对信息`
+            : tpl.title,
+          due,
+          category: catByIntent[intent] || "other",
+          appId: isGlobal || isShared ? "" : e.id,
+          submissionId: isShared ? sharedSubId : "",
+          semanticKey: intent ? (isGlobal ? `stu:${t.id}:${intent}` : isShared ? `sub:${sharedSubId}:${intent}` : `app:${e.id}:${intent}`) : ""
+        });
+      }
+      pushItem({ title: "对照学校官网核对当年截止日期与专业要求细节", due: dl.mainDate, category: "requirements", appId: e.id, semanticKey: `app:${e.id}:reqcheck` });
     }
     return o;
   }
   function diyOpenTaskPreviewModal(t, e, s = null) {
     const i = diyCandidateTasks(t, e, s);
-    if (!i.length) return void Ae("✓ 当前院校的常规准备任务已全部就绪", { ok: !0 });
+    if (!i.length) return void Ae("✓ 当前院校与共用通道的准备事项已全部就绪", { ok: !0 });
     Oe({
-      title: `预览并勾选要生成的准备任务 · ${e.name}`,
-      sub: "已自动跳过本校同名任务；可自由取消不适用项或微调目标完成日期",
+      title: `预览并勾选要生成的准备事项 · ${e.name}`,
+      sub: "已自动跳过已有通用事项与共用平台事项；截止日期对齐学校官网日期",
       wide: !0,
-      submitLabel: "✓ 生成勾选的准备任务",
-      body: `<div class="stack tight">${i.map((t, e) => `<label class="card row" style="padding:9px 12px;gap:10px;align-items:center"><input type="checkbox" style="accent-color:#059669" name="pick_${e}" checked><div style="flex:1;min-width:0"><b class="small">${a(t.title)}</b><div class="tiny muted2">类别：${a(O[t.category] || "准备事项")}</div></div><input class="input" type="date" name="due_${e}" value="${a(t.due)}" style="max-width:155px"></label>`).join("")}</div>`,
+      submitLabel: "✓ 生成勾选的准备事项",
+      body: `<div class="stack tight">${i.map((tk, idx) => `<label class="card row" style="padding:9px 12px;gap:10px;align-items:center"><input type="checkbox" style="accent-color:#059669" name="pick_${idx}" checked><div style="flex:1;min-width:0"><b class="small">${a(tk.title)}</b><div class="tiny muted2">${a(diyTaskScopeLabel(t, tk))} · ${a(O[tk.category] || "准备事项")}</div></div><input class="input" type="date" name="due_${idx}" value="${a(tk.due)}" style="max-width:155px"></label>`).join("")}</div>`,
       onSubmit: s => {
         diyAssertWritable(t);
         let a = 0;
-        i.forEach((i, d) => {
+        i.forEach((cand, d) => {
           const n = document.querySelector(`#modalForm [name="pick_${d}"]`);
           if (n && n.checked) {
-            const n = s[`due_${d}`] || i.due;
+            const dueVal = s[`due_${d}`] || cand.due;
             ea.put("tasks", {
               acct: t.id,
-              appId: e.id,
-              applicationId: e.id,
-              title: i.title,
-              due: n,
-              dueDate: n,
-              category: i.category,
-              note: i.note || "",
+              appId: cand.appId || "",
+              applicationId: cand.applicationId || null,
+              submissionId: cand.submissionId || null,
+              semanticKey: cand.semanticKey || "",
+              title: cand.title,
+              due: dueVal,
+              dueDate: dueVal,
+              category: cand.category,
+              note: "",
               status: "todo",
               src: "招生要求生成"
             }), a++;
           }
-        }), Ae(a ? `✓ 已补充 ${a} 项准备任务` : "未勾选新增任务", { ok: a > 0 }), Vs();
+        }), Ae(a ? `✓ 已补充 ${a} 项准备事项` : "未勾选新增任务", { ok: a > 0 }), Vs();
       }
     });
   }
   function Da(t, e) {
-    const s = diyPrimaryDeadline(t, e).date || e.deadline;
-    if (!s) return 0;
     const a = diyCandidateTasks(t, e);
     let i = 0;
-    for (const s of a) ea.put("tasks", {
+    for (const cand of a) ea.put("tasks", {
       acct: t.id,
-      appId: e.id,
-      applicationId: e.id,
-      title: s.title,
-      due: s.due,
-      dueDate: s.due,
-      category: s.category,
-      note: s.note || "",
+      appId: cand.appId || "",
+      applicationId: cand.applicationId || null,
+      submissionId: cand.submissionId || null,
+      semanticKey: cand.semanticKey || "",
+      title: cand.title,
+      due: cand.due,
+      dueDate: cand.due,
+      category: cand.category,
+      note: "",
       status: "todo",
       src: "招生要求生成"
     }), i++;
@@ -374,11 +436,8 @@
           const s = t.schoolId ? dt(t.schoolId) : null;
           if (s && !ua.school(e, s.id)) throw new Error("请先点击解锁该院校要求，或改用下方自主添加");
           if (!s && !t.name) throw new Error("请选择目标院校，或填写自主添加的院校名称");
-          const a = s && (mt({
-              schoolId: s.id,
-              level: e.level,
-              majorId: e.majorId
-            })[0] || {}).d || "",
+          const dlInfo = s ? diyOfficialDeadlines(e, { schoolId: s.id, level: e.level, majorId: e.majorId }) : null,
+            a = dlInfo?.appDl?.d || "",
             d_sys = s && s.system || "",
             n = /ucas\s*conserv/i.test(d_sys) ? "ucas_conservatoires" : /ucas/i.test(d_sys) ? "ucas_ug" : /common\s*app/i.test(d_sys) ? "common_app" : "school_portal",
             o = d_sys || a ? (() => {
@@ -393,7 +452,7 @@
                 label: "主申请",
                 submissionId: t.id,
                 platformName: C[n]?.shared ? C[n].label : d_sys || "学校官网网申",
-                deadline: { date: a, verified: !1, note: "" }
+                deadline: { date: a, verified: !!(s && a), note: dlInfo?.appDl?.p || "" }
               }];
             })() : [],
             l = ea.put("apps", {
@@ -406,12 +465,21 @@
               majorId: e.majorId,
               system: d_sys,
               deadline: a,
+              deadlineVerified: !!(s && a),
               stage: 0,
               parts: o,
               reqConfirmed: null
-            }),
-            r = s && t.gen ? Da(e, l) : 0;
-          Ae(`✓ 已添加 ${l.name}` + (r ? `，并生成 ${r} 项准备任务` : ""), { ok: !0 }), Rs("#/app/" + l.id);
+            });
+          if (s && t.gen && Zs && diyNeedSchoolLoad(e, s.id)) {
+            Rs("#/app/" + l.id);
+            diyLoadSchool(s.id).finally(() => {
+              const r = Da(e, l);
+              Ae(`✓ 已添加 ${l.name}` + (r ? `，并补充 ${r} 项准备事项` : ""), { ok: !0 }), Vs();
+            });
+            return;
+          }
+          const r = t.gen ? Da(e, l) : 0;
+          Ae(`✓ 已添加 ${l.name}` + (r ? `，并补充 ${r} 项准备事项` : ""), { ok: !0 }), Rs("#/app/" + l.id);
         }
       });
     },
@@ -435,7 +503,12 @@
             deadline: t.deadline,
             note: t.note
           });
-          if (Array.isArray(s.parts) && s.parts.length && t.deadline && !s.parts[0].deadline?.date) s.parts[0].deadline = { date: t.deadline, verified: !1, note: "" };
+          if (Array.isArray(s.parts) && s.parts.length) {
+            if (1 === s.parts.length || !s.parts[0].deadline?.date) {
+              s.parts[0].deadline = Object.assign({}, s.parts[0].deadline || { verified: !1, note: "" }, { date: t.deadline || "" });
+            }
+            diySyncPrimaryAppFields(e, s);
+          }
           ea.put("apps", s), Ae("✓ 已保存院校信息", { ok: !0 }), Vs();
         }
       });
@@ -644,10 +717,15 @@
       if (!ua.template(e, s.id)) return void Oa("template", s.id);
       const a = document.getElementById("modalForm");
       a.elements.title.value = s.title;
+      const intent = typeof diyTaskIntent === "function" ? diyTaskIntent(s.title, s.id) : "",
+        catByIntent = { lang: "requirements", docs: "materials", cv: "materials", ps: "materials", ref: "materials", account: "submission", submit: "submission", rep: "audition", rec: "audition", upload: "audition", live: "audition", offer: "offer" };
+      if (intent && catByIntent[intent] && a.elements.category) a.elements.category.value = catByIntent[intent];
       const i = a.elements.appId.value,
         d = ea.d.apps.find(t => t.id === i),
-        n = d ? diyPrimaryDeadline(e, d).date || d.deadline : "";
-      n && !a.elements.due.value && (a.elements.due.value = c(n, s.offset));
+        dl = d && typeof diyOfficialDeadlines === "function" ? diyOfficialDeadlines(e, d) : null,
+        n = dl ? (["rep", "rec", "upload"].includes(intent) ? dl.mediaDate : ["lang", "docs"].includes(intent) ? dl.docDate : dl.mainDate) : (d ? diyPrimaryDeadline(e, d).date || d.deadline : "");
+      if (null === s.offset) a.elements.due.value = "";
+      else if (n && !a.elements.due.value) a.elements.due.value = c(n, Number(s.offset) || 0);
     },
     "diy-doc-new"(t) {
       Ta(ha(), null, t.dataset.app || "");
@@ -985,9 +1063,9 @@
     const d = s?.sub,
       n = d?.platform || (s?.shared ? "ucas_conservatoires" : "school_portal");
     Oe({
-      title: s ? "编辑申请通道与截止日期" : "添加申请通道 / 提交平台",
-      sub: "例如：主申请走 UCAS Conservatoires，预审录像单独走 Acceptd（各自独立倒计时与核对标记）",
-      body: `<div class="form-grid">${Le("label", "通道定位", s?.label || (diyPartsOf(t, e).length ? "作品集 / 预审平台" : "主申请"), "select", { options: D.map(t => [t, t]) })}${Le("platform", "平台类型", n, "select", { options: Object.entries(C).map(([t, e]) => [t, e.label]) })}${Le("platformName", "自定义通道名称（选填）", s?.platformName || "", "text", { placeholder: "如 Acceptd / DecisionDesk / 学校作品集系统" })}${Le("status", "当前提交状态", s?.status || "not_started", "select", { options: Object.entries(_).map(([t, e]) => [t, e[0]]) })}${Le("date", "截止日期（待公布可留空）", s?.deadline?.date || "", "date")}${Le("submittedAt", "实际提交日期（选填）", d?.submittedAt || "", "date")}${Le("ref", "网申回执编号 / Reference（选填）", d?.ref || "")}${Le("note", "截止备注", s?.deadline?.note || "", "text")}${Le("portalUrl", "自定义平台入口网址（选填，留空则自动匹配院校库或通用平台）", d?.portalUrl || "", "url", { full: !0, placeholder: "https://..." })}${Le("verified", "我已在学校当年官网核对过该截止日期", !!s?.deadline?.verified, "check", { full: !0 })}</div>`,
+      title: s ? "编辑申请通道与官网截止日" : "添加申请通道 / 提交平台",
+      sub: "如主申请走 UCAS Conservatoires，预审录像单独走 Acceptd",
+      body: `<div class="form-grid">${Le("label", "通道定位", s?.label || (diyPartsOf(t, e).length ? "作品集 / 预审平台" : "主申请"), "select", { options: D.map(t => [t, t]) })}${Le("platform", "平台类型", n, "select", { options: Object.entries(C).map(([t, e]) => [t, e.label]) })}${Le("platformName", "自定义通道名称（选填）", s?.platformName || "", "text", { placeholder: "如 Acceptd / DecisionDesk / 学校作品集系统" })}${Le("status", "当前提交状态", s?.status || "not_started", "select", { options: Object.entries(_).map(([t, e]) => [t, e[0]]) })}${Le("date", "官网截止日期（待公布可留空）", s?.deadline?.date || "", "date")}${Le("submittedAt", "实际提交日期（选填）", d?.submittedAt || "", "date")}${Le("ref", "网申回执编号 / Reference（选填）", d?.ref || "")}${Le("note", "截止备注", s?.deadline?.note || "", "text")}${Le("portalUrl", "自定义平台入口网址（选填，留空则自动匹配院校库或通用平台）", d?.portalUrl || "", "url", { full: !0, placeholder: "https://..." })}${Le("verified", "已在学校官网确认该日期", !!s?.deadline?.verified, "check", { full: !0 })}</div>`,
       footExtra: s && !s.legacy ? `<button type="button" class="btn danger" data-act="diy-part-del" data-id="${a(e.id)}" data-part="${a(s.id)}">移除此通道</button>` : "",
       onSubmit: a => {
         diyAssertWritable(t);
@@ -1044,7 +1122,6 @@
       d = new Set(e?.applicationIds || (s ? [s] : []));
     Oe({
       title: e ? "编辑曲目 / 作品" : "添加曲目 / 作品",
-      sub: "同一首曲目可勾选复用到多所目标院校；时长与云盘链接均为选填",
       body: `<div class="form-grid">${Le("composer", "作曲家 / 风格时期", e?.composer || "", "text", { required: !0, placeholder: "如 J.S. Bach / 现代流行 / 爵士标准曲" })}${Le("title", "曲目 / 作品完整名称", e?.title || "", "text", { required: !0, placeholder: "如 Partita No.2 in C minor, BWV 826" })}${Le("duration", "时长（选填）", e?.duration || "", "text", { placeholder: "如 4'30\" 或 单乐章约 5 分钟" })}${Le("round", "适用轮次说明", e?.round || "", "text", { placeholder: "如 预审录像 + 现场终审" })}${Le("status", "准备状态", e?.status || "practicing", "select", { options: [["todo", "选曲确认中"], ["practicing", "排练 / 打磨中"], ["recorded", "已录制初版"], ["ready", "✓ 已定稿就绪"]] })}${Le("link", "排练/成品录像云盘链接（选填）", e?.link || "", "url", { placeholder: "https://..." })}${Le("note", "背谱 / 乐章 / 伴奏备注", e?.note || "", "text", { full: !0 })}</div>
       <div class="form-section">复用到哪些目标院校</div>
       <div class="diy-grants">${i.map(t => `<label class="small" style="display:flex;gap:7px;align-items:center"><input type="checkbox" name="applicationIds" value="${a(t.id)}" ${d.has(t.id) ? "checked" : ""}> ${a(t.name)}</label>`).join("") || '<span class="tiny muted2">暂未添加院校</span>'}</div>`,
@@ -1086,18 +1163,18 @@
     Oe({
       title: s ? "编辑准备事项" : "新建准备事项",
       wide: !s,
-      body: `${s ? "" : `<div class="tiny muted2" style="font-weight:800;margin-bottom:6px">快速选用音乐留学准备节点模板</div><div class="diy-tpl">${Ys.filter(t => ua.template(e, t.id)).map(t => `<button type="button" data-act="diy-tpl" data-id="${a(t.id)}">${a(t.title)}</button>`).join("")}</div>${(() => {
+      body: `${s ? "" : `<div class="tiny muted2" style="font-weight:800;margin-bottom:6px">快速选用申请节点模板</div><div class="diy-tpl">${Ys.filter(t => ua.template(e, t.id)).map(t => `<button type="button" data-act="diy-tpl" data-id="${a(t.id)}">${a(t.title)}</button>`).join("")}</div>${(() => {
         const s = diyEnt(e).allTemplates ? 0 : t ? Ks : Ys.filter(t => !ua.template(e, t.id)).length;
-        return s ? `<div class="diy-cover mt16"><div class="diy-tpl diy-blur">${Aa(s)}</div><div class="diy-cover-msg"><div style="padding:12px 16px"><b style="color:var(--accent)">启航版 ¥599+ 开放全套 12 项音乐申请专业时间线模板</b><br><button type="button" class="linkbtn" data-act="diy-paywall" data-key="template">输入兑换码 / 解锁全套模板 →</button></div></div></div>` : "";
-      })()}<div class="tiny muted2" style="margin:8px 0 12px">也可以直接在下方自由填写任何准备事项。</div>`}
-      <div class="form-grid">${Le("title", "事项名称", s?.title || "", "text", {
+        return s ? `<div class="diy-cover mt16"><div class="diy-tpl diy-blur">${Aa(s)}</div><div class="diy-cover-msg"><div style="padding:12px 16px"><b style="color:var(--accent)">启航版 ¥599+ 开放全套 12 项音乐申请专业节点模板</b><br><button type="button" class="linkbtn" data-act="diy-paywall" data-key="template">输入兑换码 / 解锁全套模板 →</button></div></div></div>` : "";
+      })()}`}
+      <div class="form-grid ${s ? "" : "mt16"}">${Le("title", "事项名称", s?.title || "", "text", {
         required: !0,
         full: !0
-      })}${Le("appId", "关联院校", s?.appId || s?.applicationId || i, "select", {
-        options: [["", "所有院校通用"]].concat(d.map(t => [t.id, t.name]))
+      })}${Le("appId", "关联范围", s?.appId || s?.applicationId || i, "select", {
+        options: [["", "通用事项"]].concat(d.map(t => [t.id, t.name]))
       })}${Le("category", "事项类别", s?.category || "other", "select", {
         options: Object.entries(O)
-      })}${Le("due", "目标完成日期", diyTaskDue(s), "date")}${Le("status", "当前状态", s?.status || "todo", "select", {
+      })}${Le("due", "截止日期", diyTaskDue(s), "date")}${Le("status", "当前状态", s?.status || "todo", "select", {
         options: Object.entries(Ws)
       })}${Le("note", "备注（选填）", s?.note || "", "text", {
         full: !0
@@ -1105,6 +1182,7 @@
       footExtra: s ? `<button type="button" class="btn danger" data-act="diy-task-del" data-id="${a(s.id)}">删除</button>` : "",
       onSubmit: t => {
         diyAssertWritable(e);
+        const semKey = typeof diyTaskSemanticKey === "function" ? diyTaskSemanticKey(e.id, { title: t.title, appId: t.appId, submissionId: t.appId ? "" : (s?.submissionId || "") }, e) : (s?.semanticKey || "");
         ea.put("tasks", Object.assign(s || {
           acct: e.id,
           src: "自主添加"
@@ -1112,6 +1190,8 @@
           title: t.title,
           appId: t.appId,
           applicationId: t.appId || null,
+          submissionId: t.appId ? null : (s?.submissionId || null),
+          semanticKey: semKey || "",
           category: t.category || "other",
           due: t.due,
           dueDate: t.due,
@@ -1140,11 +1220,11 @@
         placeholder: "如 800 words 或 4000 characters"
       })}${Le("link", "关联云盘文档链接（选填）", e?.link || "", "url", {
         placeholder: "https://..."
-      })}${i.hasEssayVersions && d ? Le("note", "本次修改备注（选填，将自动保存为新历史版本）", "", "text", {
+      })}${i.hasEssayVersions && d ? Le("note", "本次修改备注（选填，自动存为新历史版本）", "", "text", {
         full: !0,
         placeholder: "如：补充目标院校导师与现代曲目段落"
       }) : ""}
-      <div class="field full"><div class="row between"><label>在线正文（上限 ${x} 词）</label><span class="tiny muted2 ${l > x ? "over" : ""}" id="verCount">${l} / ${x} words</span></div><textarea class="textarea" id="verTextArea" data-diy-doc="${a(e?.id || "__draft__")}" name="text" rows="14" ${d ? "" : "readonly"} placeholder="${i.hasEssayVersions ? "在此粘贴或撰写英文/中文申请文书草稿；上方 AI 文书助手支持语法/结构检查与逐句润色（不代写整篇）…" : "在此粘贴或撰写英文/中文申请文书草稿；上方 AI 文书助手支持语法、结构与篇幅检查（联申进阶版开放逐句润色）…"}">${a(e?.text || "")}</textarea></div></div>
+      <div class="field full"><div class="row between"><label>在线正文（上限 ${x} 词）</label><span class="tiny muted2 ${l > x ? "over" : ""}" id="verCount">${l} / ${x} words</span></div><textarea class="textarea" id="verTextArea" data-diy-doc="${a(e?.id || "__draft__")}" name="text" rows="14" ${d ? "" : "readonly"} placeholder="${i.hasEssayVersions ? "在此粘贴或撰写英文/中文申请文书草稿；上方文书助手支持语法/结构检查与逐句润色…" : "在此粘贴或撰写英文/中文申请文书草稿；上方文书助手支持语法、结构与篇幅检查（联申进阶版开放逐句润色）…"}">${a(e?.text || "")}</textarea></div></div>
       <div class="form-section">关联目标院校（不勾选则为各校通用主稿）</div>
       <div class="diy-grants">${n.map(t => `<label class="small" style="display:flex;gap:7px;align-items:center"><input type="checkbox" name="applicationIds" value="${a(t.id)}" ${o.has(t.id) ? "checked" : ""} ${d ? "" : "disabled"}> ${a(t.name)}</label>`).join("") || '<span class="tiny muted2">通用主稿</span>'}</div>`,
       footExtra: e && d ? `<button type="button" class="btn danger" data-act="diy-doc-del" data-id="${a(e.id)}">删除</button>` : "",
@@ -1188,7 +1268,6 @@
       n = new Set(e?.applicationIds || (s ? [s] : []));
     Oe({
       title: e ? "编辑云盘材料" : "登记申请材料云盘链接",
-      sub: "支持登记百度网盘、阿里云盘、Google Drive、OneDrive、Dropbox 等分享链接，方便提交网申时统一核对",
       body: `<div class="form-grid">${Le("title", "材料名称", e?.title || i, "text", {
         required: !0,
         full: !0
@@ -1196,7 +1275,7 @@
         options: [["todo", "未开始"], ["doing", "准备中"], ["done", "✓ 已就绪"]]
       })}${Le("link", "云盘分享链接", e?.link || "", "url", {
         placeholder: "https://..."
-      })}${Le("note", "提取码 / 有效期 / 备注（仅自己可见）", e?.note || "", "text", {
+      })}${Le("note", "提取码 / 备注", e?.note || "", "text", {
         full: !0
       })}</div>
       <div class="form-section">适用院校（不选则为通用材料）</div>
@@ -1255,7 +1334,10 @@
     ea.remove("docs", e);
   }
   function diyDeleteAppClean(acctId, appId) {
-    const s = new Set(ea.of("tasks", acctId).filter(t => (t.appId || t.applicationId) === appId).map(t => t.id)),
+    const curApp = ea.of("apps", acctId).find(x => x.id === appId),
+      candSubs = new Set([...(curApp?.parts || []).map(p => p.submissionId).filter(Boolean), ...ea.of("submissions", acctId).filter(sub => sub.applicationId === appId).map(sub => sub.id)]),
+      orphanSubs = new Set([...candSubs].filter(subId => !ea.of("apps", acctId).some(x => x.id !== appId && (x.parts || []).some(p => p.submissionId === subId)) && !ea.of("docs", acctId).some(d => d.submissionId === subId))),
+      s = new Set(ea.of("tasks", acctId).filter(t => (t.appId || t.applicationId) === appId || (t.submissionId && orphanSubs.has(t.submissionId))).map(t => t.id)),
       a = new Set(ea.of("rounds", acctId).filter(t => t.applicationId === appId).map(t => t.id));
     diyCleanTaskRefs(acctId, s);
     for (const s of ["docs", "mats", "repertoire"]) for (const i of ea.of(s, acctId)) {
@@ -1490,7 +1572,8 @@
             if (s_apps[0]) r_app = s_apps[0];
             else return unlockFormBtn(), void diyOpenPaywall("fourth_school");
           } else {
-            const s_dl = e_sch && (mt({ schoolId: e_sch.id, level: t.level, majorId: t.majorId })[0] || {}).d || "",
+            const dlInfo = e_sch ? diyOfficialDeadlines(t, { schoolId: e_sch.id, level: t.level, majorId: t.majorId }) : null,
+              s_dl = dlInfo?.appDl?.d || "",
               d_sys = e_sch && e_sch.system || "",
               o_plat = /ucas\s*conserv/i.test(d_sys) ? "ucas_conservatoires" : /ucas/i.test(d_sys) ? "ucas_ug" : /common\s*app/i.test(d_sys) ? "common_app" : "school_portal",
               l_parts = d_sys || s_dl ? (() => {
@@ -1505,7 +1588,7 @@
                   label: "主申请",
                   submissionId: s.id,
                   platformName: C[o_plat]?.shared ? C[o_plat].label : d_sys || "学校官网网申",
-                  deadline: { date: s_dl, verified: !1, note: "" }
+                  deadline: { date: s_dl, verified: !!(e_sch && s_dl), note: dlInfo?.appDl?.p || "" }
                 }];
               })() : [];
             r_app = ea.put("apps", {
@@ -1518,6 +1601,7 @@
               majorId: t.majorId,
               system: d_sys,
               deadline: s_dl,
+              deadlineVerified: !!(e_sch && s_dl),
               stage: 0,
               parts: l_parts,
               reqConfirmed: null
@@ -1568,19 +1652,21 @@
         i_cands = diyCandidateTasks(t, a);
       s.dataset.saving = "1", n_btn && (n_btn.disabled = !0);
       let n_added = 0;
-      i_cands.forEach((e, i) => {
+      i_cands.forEach((cand, i) => {
         const d = s.querySelector(`[name="ob_pick_${i}"]`);
         if (d && d.checked) {
-          const d_due = s.querySelector(`[name="ob_due_${i}"]`)?.value || e.due;
+          const d_due = s.querySelector(`[name="ob_due_${i}"]`)?.value || cand.due;
           ea.put("tasks", {
             acct: t.id,
-            appId: a.id,
-            applicationId: a.id,
-            title: e.title,
+            appId: cand.appId ?? a.id,
+            applicationId: cand.applicationId ?? (cand.appId === "" ? null : a.id),
+            submissionId: cand.submissionId || null,
+            semanticKey: cand.semanticKey || "",
+            title: cand.title,
             due: d_due,
             dueDate: d_due,
-            category: e.category || "other",
-            note: e.note || "",
+            category: cand.category || "other",
+            note: "",
             status: "todo",
             src: "首校向导智能排期"
           }), n_added++;
@@ -1592,7 +1678,7 @@
         ea.put("apps", a);
       }
       diySaveOnboarding(t, { step: 4, appId: a.id, tasksDone: !0, skipped: !1 }).then(() => {
-        Rs("#/onboarding"), Vs(), Ae(n_added ? `✓ 已为 ${a.name} 生成 ${n_added} 项倒推准备清单` : "✓ 首校排期已就绪", { ok: !0 });
+        Rs("#/onboarding"), Vs(), Ae(n_added ? `✓ 已为 ${a.name} 生成 ${n_added} 项准备清单` : "✓ 首校准备清单已就绪", { ok: !0 });
       }).finally(() => {
         delete s.dataset.saving, n_btn && (n_btn.disabled = !1);
       });
@@ -1760,25 +1846,30 @@
     },
     "diy-ob-adopt-tip"(t) {
       const e = ha(),
-        s = t.dataset.app || "",
+        scopeApp = "scopeApp" in t.dataset ? t.dataset.scopeApp : (t.dataset.app || ""),
+        subId = t.dataset.sub || "",
         a = (t.dataset.title || "").trim(),
-        i = t.dataset.due || c(l(), 21);
+        i = t.dataset.due || "",
+        sem = t.dataset.sem || (typeof diyTaskSemanticKey === "function" && e ? diyTaskSemanticKey(e.id, { title: a, appId: scopeApp, submissionId: subId }, e) : "");
       if (!e || !a) return;
       try { diyAssertWritable(e); } catch (t) { return void Ae(t.message, { error: !0 }); }
-      ea.of("tasks", e.id).some(t => (t.appId || t.applicationId) === s && (t.title || "").trim() === a) || ea.put("tasks", {
+      const exists = ea.of("tasks", e.id).filter(tk => "na" !== tk.status).some(tk => (sem && (tk.semanticKey === sem || (typeof diyTaskSemanticKey === "function" && diyTaskSemanticKey(e.id, tk, e) === sem))) || ((tk.title || "").trim() === a));
+      exists || ea.put("tasks", {
         acct: e.id,
-        appId: s,
-        applicationId: s || null,
+        appId: scopeApp || "",
+        applicationId: scopeApp || null,
+        submissionId: subId || null,
+        semanticKey: sem || "",
         title: a,
         due: i,
         dueDate: i,
         category: "requirements",
         status: "todo",
         src: "首校防漏提醒",
-        note: diyPrimaryDeadline(e, ea.of("apps", e.id).find(app => app.id === s) || {}).verified ? "" : "按待核对日期暂排",
+        note: "",
         ai: !0
       });
-      diySaveOnboarding(e, { aiDone: !0 }), Ae("✓ 已将该防漏提醒加入首校待办清单", { ok: !0 }), Vs();
+      diySaveOnboarding(e, { aiDone: !0 }), Ae("✓ 已加入待办清单", { ok: !0 }), Vs();
     },
     "diy-ob-open-ai"(t) {
       const e = ha(),
@@ -2375,6 +2466,7 @@
             i.due = i.dueDate ?? i.due ?? "";
             i.dueDate = i.dueDate ?? i.due ?? "";
             i.src ||= i.ai ? "智能建议采纳" : "自主添加";
+            i.semanticKey ||= diyTaskSemanticKey(s.id, i, s);
           }
           if ("apps" === a) i.name ||= i.schoolName || "";
           return diyNormRow(a, ea.put(a, i));
