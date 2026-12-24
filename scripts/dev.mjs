@@ -43,7 +43,7 @@ const env = {
 };
 // AI is off by default. Pass configuration explicitly through process variables.
 for (const name of Object.keys(process.env)) {
-  if (name.startsWith('AI_') || name.startsWith('FILE_DAILY_UPLOAD_') || name === 'DEEPSEEK_API_KEY' || name === 'PBKDF2_ITERATIONS' || name === 'REQ_API_TOKEN') env[name] = process.env[name];
+  if (name.startsWith('AI_') || name.startsWith('FILE_DAILY_UPLOAD_') || name === 'DEEPSEEK_API_KEY' || name === 'PBKDF2_ITERATIONS' || name === 'REQ_API_TOKEN' || name === 'STATIC_CDN_ORIGIN') env[name] = process.env[name];
 }
 const { writeFile } = await import('node:fs/promises');
 const setupPath = resolve(dataDir, 'setup-key.txt');

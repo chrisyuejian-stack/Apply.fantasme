@@ -1,9 +1,15 @@
 !function () {
   "use strict";
+  if ("undefined" != typeof window) {
+    if (window.__fqapp) return;
+    window.__fqapp = !0;
+  }
 
-  const t = !0,
-    e = "/logo.png",
-    s = "/app/diy-preview.jpg",
+  const fqStaticCdn = "undefined" != typeof document && /^https:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(document.documentElement?.dataset?.cdn || "") ? document.documentElement.dataset.cdn : "",
+    fqCdnAsset = p => fqStaticCdn && /^\/(logo\.png|app\/diy-preview\.jpg|school-logos\/[a-z0-9_-]{1,64}\.(png|webp|jpg|jpeg))$/.test(p) ? fqStaticCdn + "/cdn-assets" + p : p,
+    t = !0,
+    e = fqCdnAsset("/logo.png"),
+    s = fqCdnAsset("/app/diy-preview.jpg"),
     a = t => String(t ?? "").replace(/[&<>"']/g, t => ({
       "&": "&amp;",
       "<": "&lt;",
@@ -632,11 +638,12 @@
   function fqSchoolLogo(t, e = 40, s = "") {
     const i = fqSchoolObj(t),
       d = fqSafeLogoUrl(i?.logo || t?.logo),
+      c = d && d.startsWith("/school-logos/") && "undefined" != typeof document && /^https:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(document.documentElement?.dataset?.cdn || "") ? document.documentElement.dataset.cdn + "/cdn-assets" + d : d,
       n = fqSafeLogoBg(i?.logoBg || t?.logoBg),
       o = String(i?.abbr || t?.abbr || (t?.schoolId ? dt(t.schoolId)?.abbr : "") || t?.schoolName || t?.name || i?.en || "SCH").trim().slice(0, 6) || "SCH",
       l = String(i?.zh || i?.en || t?.name || t?.schoolName || o),
       r = o.length > 4 ? " long" : "";
-    return `<span class="fq-sch-logo fq-sch-logo-${Number(e) || 40}${s ? " " + a(s) : ""}"${n ? ` style="background:${a(n)}"` : ""} title="${a(l)}">${d ? `<img class="fq-sch-logo-img" src="${a(d)}" alt="${a(l)}" loading="lazy"><span class="fq-sch-logo-fb${r}" hidden>${a(o)}</span>` : `<span class="fq-sch-logo-fb${r}">${a(o)}</span>`}</span>`;
+    return `<span class="fq-sch-logo fq-sch-logo-${Number(e) || 40}${s ? " " + a(s) : ""}"${n ? ` style="background:${a(n)}"` : ""} title="${a(l)}">${d ? `<img class="fq-sch-logo-img" src="${a(c)}"${c !== d ? ` data-fallback="${a(d)}"` : ""} alt="${a(l)}" loading="lazy"><span class="fq-sch-logo-fb${r}" hidden>${a(o)}</span>` : `<span class="fq-sch-logo-fb${r}">${a(o)}</span>`}</span>`;
   }
   function fqResolveSchoolPortals(t, e = "") {
     const s = fqSchoolObj(t);
@@ -724,6 +731,11 @@
   }
   if ("undefined" != typeof document) document.addEventListener("error", t => {
     const e = t.target;
+    if (e && e.dataset && e.dataset.fallback && !e.dataset.retried) {
+      e.dataset.retried = "1";
+      e.src = e.dataset.fallback;
+      return;
+    }
     if (e && e.classList && e.classList.contains("fq-sch-logo-img")) {
       e.hidden = !0;
       const t = e.nextElementSibling;

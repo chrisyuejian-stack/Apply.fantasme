@@ -10,11 +10,43 @@ function fqCanonicalPath(pathname) {
   const collapsed = cur.replace(/\\/g, '/').replace(/\/+/g, '/');
   return new URL(collapsed.startsWith('/') ? collapsed : '/' + collapsed, 'https://fq.invalid').pathname;
 }
+function fqNormalizeStaticCdn(raw) {
+  const s = String(raw || "").trim().replace(/\/+$/, "");
+  if (!s) return "";
+  try {
+    const u = new URL(s);
+    if (u.protocol !== "https:" || u.username || u.password || u.pathname !== "/" || u.search || u.hash) return "";
+    if (!/^[a-z0-9.-]+(?::\d+)?$/i.test(u.host)) return "";
+    return u.origin;
+  } catch {
+    return "";
+  }
+}
+function fqCspWithCdn(baseCsp, cdnOrigin) {
+  if (!cdnOrigin) return baseCsp;
+  return baseCsp
+    .replace("script-src 'self'", `script-src 'self' ${cdnOrigin}`)
+    .replace("style-src 'self' 'unsafe-inline'", `style-src 'self' 'unsafe-inline' ${cdnOrigin}`)
+    .replace("img-src 'self' data:", `img-src 'self' data: ${cdnOrigin}`);
+}
+function fqRewriteHtmlForCdn(html, cdnOrigin) {
+  if (!cdnOrigin) return html;
+  const base = cdnOrigin + "/cdn-assets";
+  return html
+    .replace('<html lang="zh-CN">', `<html lang="zh-CN" data-cdn="${cdnOrigin}">`)
+    .replace('<meta charset="utf-8">', `<meta charset="utf-8"><link rel="preconnect" href="${cdnOrigin}" crossorigin><script src="/cdn-fallback.js?v=20261224-cdn1"></script>`)
+    .replace('<link rel="icon" href="/logo.png">', `<link rel="icon" href="${base}/logo.png">`)
+    .replace(/<link rel="stylesheet" href="(\/app\/(?:app|reqdb|ai)\.css(?:\?v=[A-Za-z0-9._-]+)?)">/g, (_, p) => `<link rel="stylesheet" href="${base}${p}" data-fallback="${p}">`)
+    .replace(/<img src="\/logo\.png"/g, `<img src="${base}/logo.png" data-fallback="/logo.png"`)
+    .replace(/<script src="(\/(?:login\.js|app\/(?:app|ai)\.js)(?:\?v=[A-Za-z0-9._-]+)?)"( defer)?><\/script>/g, (_, p, d) => `<script src="${base}${p}" data-fallback="${p}"${d || ""}></script>`);
+}
 async function Wn(t, e, i) {
   let n = i.pathname,
     o = await Ce(e, t),
     r = a => e.ASSETS.fetch(new Request(new URL(a, i.origin), t)),
-    s = o ? null : await Ne(e, t);
+    s = o ? null : await Ne(e, t),
+    cdnOrigin = fqNormalizeStaticCdn(e.STATIC_CDN_ORIGIN),
+    htmlCsp = fqCspWithCdn(ot["Content-Security-Policy"], cdnOrigin);
   const canonicalPath = fqCanonicalPath(n);
   if (/^\/app\/vendor(?:\/|$)/i.test(canonicalPath) && (!o || !ve(o.user) || o.user.mustChange)) throw new I(403, '只有内部员工可以访问导出组件');
   if (n === '/embed-login') {
@@ -23,34 +55,56 @@ async function Wn(t, e, i) {
       const base=i.hostname.replace(/^apply\./,'');
       origins=['https://'+base,'https://www.'+base];
     }
-    const html = (await (await r('/login.html')).text())
+    const html = fqRewriteHtmlForCdn((await (await r('/login.html')).text())
       .replace('<head>', '<head><meta name="robots" content="noindex,nofollow,noarchive">')
-      .replace('<body>','<body class="fq-embedded"'+(o||s?' data-session-ready="1"':'')+'>');
-    const res = Te(new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8'}}),{'Cache-Control':'no-store','Content-Security-Policy':ot['Content-Security-Policy'].replace("frame-ancestors 'none'","frame-ancestors "+origins.join(' '))});
+      .replace('<body>','<body class="fq-embedded"'+(o||s?' data-session-ready="1"':'')+'>'), cdnOrigin);
+    const res = Te(new Response(t.method === 'HEAD' ? null : html,{headers:{'Content-Type':'text/html; charset=utf-8'}}),{'Cache-Control':'no-store','Content-Security-Policy':htmlCsp.replace("frame-ancestors 'none'","frame-ancestors "+origins.join(' '))});
     res.headers.delete('X-Frame-Options'); return res;
   }
   if (n === "/" || n === "/index.html") {
     if (s) {
-      let a = (await (await r("/app/index.html")).text()).replace("<body>", '<body data-diy="1">');
-      return Te(new Response(a, {
+      let a = fqRewriteHtmlForCdn((await (await r("/app/index.html")).text()).replace("<body>", '<body data-diy="1">'), cdnOrigin);
+      return Te(new Response(t.method === "HEAD" ? null : a, {
         headers: {
           "Content-Type": "text/html; charset=utf-8"
         }
       }), {
-        "Cache-Control": "no-store"
+        "Cache-Control": "no-store",
+        "Content-Security-Policy": htmlCsp
       });
     }
-    return o ? Te(await r("/app/index.html"), {
-      "Cache-Control": "no-store"
-    }) : Response.redirect(i.origin + "/login", 302);
+    if (o) {
+      const rawRes = await r("/app/index.html");
+      if (!cdnOrigin) return Te(rawRes, { "Cache-Control": "no-store" });
+      const html = fqRewriteHtmlForCdn(await rawRes.text(), cdnOrigin);
+      return Te(new Response(t.method === "HEAD" ? null : html, {
+        headers: { "Content-Type": "text/html; charset=utf-8" }
+      }), {
+        "Cache-Control": "no-store",
+        "Content-Security-Policy": htmlCsp
+      });
+    }
+    return Response.redirect(i.origin + "/login", 302);
   }
-  return n === "/login" || n === "/login.html" ? o || s ? Response.redirect(i.origin + "/", 302) : Te(await r("/login.html"), {
-    "Cache-Control": "no-store"
-  }) : /^\/app(?:\/|$)/i.test(canonicalPath) ? !o && !s ? new Response("\u9700\u8981\u767B\u5F55", {
+  if (n === "/login" || n === "/login.html") {
+    if (o || s) return Response.redirect(i.origin + "/", 302);
+    const rawLogin = await r("/login.html");
+    if (!cdnOrigin) return Te(rawLogin, { "Cache-Control": "no-store" });
+    const html = fqRewriteHtmlForCdn(await rawLogin.text(), cdnOrigin);
+    return Te(new Response(t.method === "HEAD" ? null : html, {
+      headers: { "Content-Type": "text/html; charset=utf-8" }
+    }), {
+      "Cache-Control": "no-store",
+      "Content-Security-Policy": htmlCsp
+    });
+  }
+  return /^\/app(?:\/|$)/i.test(canonicalPath) ? !o && !s ? new Response("\u9700\u8981\u767B\u5F55", {
     status: 401,
     headers: ot
   }) : Te(await e.ASSETS.fetch(t), {
-    "Cache-Control": "private, no-cache"
+    "Cache-Control": canonicalPath !== "/app/index.html" && (i.searchParams.has("v") || /^\/app\/vendor\//.test(canonicalPath))
+      ? "private, max-age=31536000, immutable"
+      : "private, no-cache"
   }) : Te(new Response(t.method === "HEAD" ? null : "Not Found", {
     status: 404,
     headers: {
