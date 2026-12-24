@@ -70,6 +70,16 @@ var FQ_SEO_DOCS = {
   "/sitemap.xml": ["application/xml; charset=utf-8", FQ_SITEMAP_XML],
   "/llms.txt": ["text/markdown; charset=utf-8", FQ_LLMS_TXT]
 };
+var FQ_CDN_ALLOW_EXACT = new Set([
+  "/logo.png",
+  "/login.js",
+  "/app/app.css",
+  "/app/reqdb.css",
+  "/app/ai.css",
+  "/app/app.js",
+  "/app/ai.js",
+  "/app/diy-preview.jpg"
+]);
 var $t = {
   async fetch(t, e) {
     let i = new URL(t.url),
@@ -91,9 +101,50 @@ var $t = {
           "Cache-Control": "public, max-age=3600"
         });
       }
+      if (n === "/cdn-fallback.js") {
+        if (t.method !== "GET" && t.method !== "HEAD") {
+          return Te(new Response("Method Not Allowed", { status: 405 }), {
+            Allow: "GET, HEAD",
+            "Content-Type": "text/plain; charset=utf-8",
+            "Cache-Control": "no-store"
+          });
+        }
+        return Te(await e.ASSETS.fetch(t), {
+          "Cache-Control": i.searchParams.has("v") ? "public, max-age=31536000, immutable" : "public, max-age=86400"
+        });
+      }
+      if (n === "/cdn-assets" || n.startsWith("/cdn-assets/")) {
+        if (t.method !== "GET" && t.method !== "HEAD") {
+          return Te(new Response("Method Not Allowed", { status: 405 }), {
+            Allow: "GET, HEAD",
+            "Content-Type": "text/plain; charset=utf-8",
+            "Cache-Control": "no-store"
+          });
+        }
+        const rel = n.slice(11);
+        if (!FQ_CDN_ALLOW_EXACT.has(rel) && !fqSchoolLogoStatic.test(rel)) {
+          return Te(new Response(t.method === "HEAD" ? null : "Not Found", {
+            status: 404,
+            headers: { "Content-Type": "text/plain; charset=utf-8" }
+          }), { "Cache-Control": "no-store" });
+        }
+        const assetRes = await e.ASSETS.fetch(new Request(new URL(rel, i.origin), t));
+        if (assetRes.status !== 200) {
+          return Te(new Response(t.method === "HEAD" ? null : "Not Found", {
+            status: 404,
+            headers: { "Content-Type": "text/plain; charset=utf-8" }
+          }), { "Cache-Control": "no-store" });
+        }
+        return Te(assetRes, {
+          "Cache-Control": i.searchParams.has("v") ? "public, max-age=31536000, immutable" : "public, max-age=604800",
+          "Access-Control-Allow-Origin": "*"
+        });
+      }
       Bt(e);
       if ((t.method === 'GET' || t.method === 'HEAD') && (['/login.js','/logo.png'].includes(n)||fqSchoolLogoStatic.test(n))) {
-        return Te(await e.ASSETS.fetch(t), {'Cache-Control':'public, max-age=86400'});
+        return Te(await e.ASSETS.fetch(t), {
+          'Cache-Control': i.searchParams.has('v') ? 'public, max-age=31536000, immutable' : 'public, max-age=86400'
+        });
       }
       // Anonymous login HTML has no database dependency. Setup/session validation
       // still runs on authenticated requests and all API operations as before.

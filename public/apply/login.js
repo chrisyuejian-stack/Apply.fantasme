@@ -1,5 +1,7 @@
 (function () {
   'use strict';
+  if (window.__fqlogin) return;
+  window.__fqlogin = true;
   const embedded=location.pathname==='/embed-login';
   const wantRegTab=new URLSearchParams(location.search).get('tab')==='reg'||location.hash==='#reg';
   function enterApp(hash){ if(embedded && window.parent!==window) parent.postMessage({type:'fq-login-success'},'*'); else location.href='/'+(typeof hash==='string'?hash:''); }

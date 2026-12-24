@@ -2205,7 +2205,7 @@
     return atoms;
   }
   function fqReqSheetHead(M) {
-    return `<div class="s-bar"></div><div class="s-head"><img src="${a(typeof e === "string" ? e : "/logo.png")}" alt=""><div><div class="s-k">ENTRY REQUIREMENTS · ${M.en ? "BRIEF" : "院校申请要求"}</div><h1>${a(M.title)}</h1><div class="s-en">${a(M.sub)}</div><div class="s-meta">${M.items.map(([k, v]) => `<span>${a(k)}：<b>${a(v)}</b></span>`).join("")}</div></div></div>`;
+    return `<div class="s-bar"></div><div class="s-head"><img src="/logo.png" alt=""><div><div class="s-k">ENTRY REQUIREMENTS · ${M.en ? "BRIEF" : "院校申请要求"}</div><h1>${a(M.title)}</h1><div class="s-en">${a(M.sub)}</div><div class="s-meta">${M.items.map(([k, v]) => `<span>${a(k)}：<b>${a(v)}</b></span>`).join("")}</div></div></div>`;
   }
   function fqReqSheetFoot(M) {
     const en = M.en, b = fqReqState.brand;
