@@ -72,13 +72,27 @@ var FQ_SEO_DOCS = {
 };
 var FQ_CDN_ALLOW_EXACT = new Set([
   "/logo.png",
+  "/share-logo.png",
+  "/icon-192.png",
+  "/icon-512.png",
+  "/apple-touch-icon.png",
   "/login.js",
+  "/pwa-guide.js",
   "/app/app.css",
   "/app/reqdb.css",
   "/app/ai.css",
   "/app/app.js",
   "/app/ai.js",
   "/app/diy-preview.jpg"
+]);
+var FQ_PUBLIC_STATIC_EXACT = new Set([
+  "/login.js",
+  "/pwa-guide.js",
+  "/logo.png",
+  "/share-logo.png",
+  "/icon-192.png",
+  "/icon-512.png",
+  "/apple-touch-icon.png"
 ]);
 var $t = {
   async fetch(t, e) {
@@ -99,6 +113,27 @@ var $t = {
           headers: { "Content-Type": ctype }
         }), {
           "Cache-Control": "public, max-age=3600"
+        });
+      }
+      if (n === "/manifest.webmanifest" || n === "/sw.js") {
+        if (t.method !== "GET" && t.method !== "HEAD") {
+          return Te(new Response("Method Not Allowed", { status: 405 }), {
+            Allow: "GET, HEAD",
+            "Content-Type": "text/plain; charset=utf-8",
+            "Cache-Control": "no-store"
+          });
+        }
+        const assetRes = await e.ASSETS.fetch(t);
+        if (n === "/manifest.webmanifest") {
+          return Te(assetRes, {
+            "Content-Type": "application/manifest+json; charset=utf-8",
+            "Cache-Control": "public, max-age=86400"
+          });
+        }
+        return Te(assetRes, {
+          "Content-Type": "text/javascript; charset=utf-8",
+          "Cache-Control": "no-cache",
+          "Service-Worker-Allowed": "/"
         });
       }
       if (n === "/cdn-fallback.js") {
@@ -141,7 +176,7 @@ var $t = {
         });
       }
       Bt(e);
-      if ((t.method === 'GET' || t.method === 'HEAD') && (['/login.js','/logo.png'].includes(n)||fqSchoolLogoStatic.test(n))) {
+      if ((t.method === 'GET' || t.method === 'HEAD') && (FQ_PUBLIC_STATIC_EXACT.has(n)||fqSchoolLogoStatic.test(n))) {
         return Te(await e.ASSETS.fetch(t), {
           'Cache-Control': i.searchParams.has('v') ? 'public, max-age=31536000, immutable' : 'public, max-age=86400'
         });

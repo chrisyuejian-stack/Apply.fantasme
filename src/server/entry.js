@@ -30,6 +30,11 @@ const FQ_INDEXABLE_PUBLIC_PATHS = new Set([
   "/llms.txt",
   "/login.js",
   "/logo.png",
+  "/share-logo.png",
+  "/icon-192.png",
+  "/icon-512.png",
+  "/apple-touch-icon.png",
+  "/manifest.webmanifest",
 ]);
 
 function fqWithRobotsPolicy(response, request, url) {

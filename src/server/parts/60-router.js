@@ -34,11 +34,14 @@ function fqRewriteHtmlForCdn(html, cdnOrigin) {
   const base = cdnOrigin + "/cdn-assets";
   return html
     .replace('<html lang="zh-CN">', `<html lang="zh-CN" data-cdn="${cdnOrigin}">`)
-    .replace('<meta charset="utf-8">', `<meta charset="utf-8"><link rel="preconnect" href="${cdnOrigin}" crossorigin><script src="/cdn-fallback.js?v=20261224-cdn2" async></script>`)
+    .replace('<meta charset="utf-8">', `<meta charset="utf-8"><link rel="preconnect" href="${cdnOrigin}" crossorigin><script src="/cdn-fallback.js?v=20261224-cdn4" async></script>`)
     .replace('<link rel="icon" href="/logo.png">', `<link rel="icon" href="${base}/logo.png">`)
+    .replace('<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">', `<link rel="apple-touch-icon" sizes="180x180" href="${base}/apple-touch-icon.png">`)
+    .replace(/content="https:\/\/apply\.fantasmearts\.com\/share-logo\.png"/g, `content="${base}/share-logo.png"`)
     .replace(/<link rel="stylesheet" href="(\/app\/(?:app|reqdb|ai)\.css(?:\?v=[A-Za-z0-9._-]+)?)">/g, (_, p) => `<link rel="stylesheet" href="${base}${p}" data-fallback="${p}">`)
     .replace(/<img src="\/logo\.png"/g, `<img src="${base}/logo.png" data-fallback="/logo.png"`)
-    .replace(/<script src="(\/(?:login\.js|app\/(?:app|ai)\.js)(?:\?v=[A-Za-z0-9._-]+)?)"( defer)?><\/script>/g, (_, p, d) => `<script src="${base}${p}" data-fallback="${p}"${d || ""}></script>`);
+    .replace(/<img src="\/share-logo\.png"/g, `<img src="${base}/share-logo.png" data-fallback="/share-logo.png"`)
+    .replace(/<script src="(\/(?:login\.js|pwa-guide\.js|app\/(?:app|ai)\.js)(?:\?v=[A-Za-z0-9._-]+)?)"( defer)?><\/script>/g, (_, p, d) => `<script src="${base}${p}" data-fallback="${p}"${d || ""}></script>`);
 }
 async function Wn(t, e, i) {
   let n = i.pathname,

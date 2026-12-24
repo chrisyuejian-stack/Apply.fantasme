@@ -2,21 +2,29 @@
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#3B2A5E">
-<title>登录 / 免费注册 · 枫琴申请工作站（音乐留学申请管理系统）· 枫琴国际艺术</title>
-<meta name="description" content="枫琴申请工作站登录与免费自主注册入口：面向英美音乐留学学员、家长与DIY自主申请者的透明化申请工作台，6阶段逐校追踪选校、曲目、考试日程与文书定稿，0密码留存。">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="枫琴申请">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>枫琴申请工作站 · 音乐留学申请与免费DIY工具</title>
+<meta name="description" content="75+音乐学院曲目、语言与截止日查询，6阶段进度追踪，免费注册解锁3校，0密码留存。">
 <meta name="keywords" content="枫琴申请工作站,枫琴申请管理系统,音乐留学申请工作台,音乐留学DIY免费工具,枫琴国际艺术">
 <link rel="canonical" href="https://apply.fantasmearts.com/login">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/logo.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="枫琴国际艺术学院">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:url" content="https://apply.fantasmearts.com/login">
-<meta property="og:title" content="登录 / 免费注册 · 枫琴申请工作站（音乐留学申请管理系统）· 枫琴国际艺术">
-<meta property="og:description" content="枫琴申请工作站登录与免费自主注册入口：面向英美音乐留学学员、家长与DIY自主申请者的透明化申请工作台，6阶段逐校追踪选校、曲目、考试日程与文书定稿，0密码留存。">
-<meta property="og:image" content="https://www.fantasmearts.com/assets/img/hero-hall.jpg">
-<meta itemprop="name" content="登录 / 免费注册 · 枫琴申请工作站（音乐留学申请管理系统）· 枫琴国际艺术">
-<meta itemprop="description" content="枫琴申请工作站登录与免费自主注册入口：面向英美音乐留学学员、家长与DIY自主申请者的透明化申请工作台，6阶段逐校追踪选校、曲目、考试日程与文书定稿，0密码留存。">
-<meta itemprop="image" content="https://www.fantasmearts.com/assets/img/hero-hall.jpg">
-<link rel="icon" href="/logo.png">
+<meta property="og:title" content="枫琴申请工作站 · 音乐留学申请与免费DIY工具">
+<meta property="og:description" content="75+音乐学院曲目/语言/截止日查询，6阶段进度追踪，注册免费解锁3校">
+<meta property="og:image" content="https://apply.fantasmearts.com/share-logo.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="512">
+<meta property="og:image:height" content="512">
+<meta itemprop="name" content="枫琴申请工作站 · 音乐留学申请与免费DIY工具">
+<meta itemprop="description" content="75+音乐学院曲目/语言/截止日查询，6阶段进度追踪，注册免费解锁3校">
+<meta itemprop="image" content="https://apply.fantasmearts.com/share-logo.png">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -28,8 +36,8 @@
   "applicationCategory": "EducationalApplication",
   "operatingSystem": "Web",
   "inLanguage": "zh-CN",
-  "description": "枫琴申请工作站登录与免费自主注册入口：面向英美音乐留学学员、家长与DIY自主申请者的透明化申请工作台，6阶段逐校追踪选校、曲目、考试日程与文书定稿，0密码留存。",
-  "image": "https://www.fantasmearts.com/assets/img/hero-hall.jpg",
+  "description": "75+音乐学院曲目、语言与截止日查询，6阶段进度追踪，免费注册解锁3校，0密码留存。",
+  "image": "https://apply.fantasmearts.com/share-logo.png",
   "mainEntityOfPage": "https://www.fantasmearts.com/platform",
   "isPartOf": {
     "@type": "WebPage",
@@ -54,6 +62,7 @@
 <style>
 :root{--bg:#EEEBF1;--fg:#1E1A26;--muted:#6B6476;--muted2:#8E8798;--line:#DDD8E4;--line2:#CEC7D7;--accent:#3B2A5E;--focus:#8E2F8C;--err:#A52F38;--errbg:#FBEAEC;--ok:#2F7D4F;--okbg:#E9F5EC;--warnbg:#FDF1E1}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font:14px/1.55 "Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+.fq-wx-thumb{position:fixed;left:-9999px;top:-9999px;width:300px;height:300px;opacity:.01;pointer-events:none;z-index:-1}
 .ribbon{height:5px;background:linear-gradient(90deg,#7A3FC0,#E8352E 55%,#F6A54A)}
 .wrap{min-height:calc(100vh - 5px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px 16px}
 .auth-shell{width:min(1020px,100%);display:grid;grid-template-columns:1.28fr 1fr;gap:22px;align-items:stretch}
@@ -110,7 +119,7 @@ select{width:100%;border:1px solid var(--line2);border-radius:9px;padding:9px 11
 .fq-embedded .wrap{min-height:0;padding:12px}.fq-embedded .ribbon,.fq-embedded .back{display:none}.fq-embedded .card{width:100%;box-shadow:none;border-radius:18px}.fq-embedded{background:transparent}
 @media(min-width:861px){.hero-poster{align-self:start}}
 </style>
-</head><body><div class="ribbon"></div>
+</head><body><img src="/share-logo.png" class="fq-wx-thumb" width="300" height="300" alt="枫琴申请工作站"><div class="ribbon"></div>
 <div class="wrap"><div class="auth-shell">
   <section class="hero-poster" aria-label="枫琴音乐学院申请工作站亮点">
     <svg class="fq-wm" viewBox="0 0 120 120" fill="none" aria-hidden="true" focusable="false"><path d="M22 92C26 56 44 26 86 18C68 32 56 50 52 72C48 92 38 102 22 92Z" fill="currentColor"/><path d="M48 102C54 74 70 50 104 42C88 58 78 72 74 90C70 102 60 108 48 102Z" fill="currentColor" opacity=".72"/><circle cx="92" cy="28" r="5" fill="currentColor" opacity=".65"/></svg>
@@ -183,6 +192,8 @@ select{width:100%;border:1px solid var(--line2);border-radius:9px;padding:9px 11
   <a href="https://www.fantasmearts.com/platform" rel="noopener">了解枫琴申请工作站功能介绍 →</a>
   <span class="sep" aria-hidden="true">·</span>
   <a href="https://selftest.fantasmearts.com/" rel="noopener">3 分钟免费音乐留学测评 →</a>
+  <span class="sep" aria-hidden="true">·</span>
+  <a href="#install" id="fqOpenPwaGuide">安装桌面 / 手机应用</a>
 </footer>
 <noscript>
   <section class="noscript-note" aria-label="枫琴申请工作站简介">
@@ -192,4 +203,5 @@ select{width:100%;border:1px solid var(--line2);border-radius:9px;padding:9px 11
 </noscript>
 </div>
 <script src="/login.js?v=20261224-cdn3"></script>
+<script src="/pwa-guide.js?v=20261224-cdn4" defer></script>
 </body></html>

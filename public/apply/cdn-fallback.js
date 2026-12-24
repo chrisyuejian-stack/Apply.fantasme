@@ -18,6 +18,7 @@
     if (!el || loadedScripts.has(el)) return true;
     var fb = (el.dataset && el.dataset.fallback) || '';
     if (/^\/login\.js(?:$|\?)/.test(fb) && window.__fqlogin) return true;
+    if (/^\/pwa-guide\.js(?:$|\?)/.test(fb) && window.__fqPwaGuide) return true;
     if (/^\/app\/app\.js(?:$|\?)/.test(fb) && window.FQAPP) return true;
     if (/^\/app\/ai\.js(?:$|\?)/.test(fb) && (window.__fqai || window.FQAI)) return true;
     return false;

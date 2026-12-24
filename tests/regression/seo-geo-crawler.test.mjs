@@ -186,10 +186,10 @@ test('SEO/GEO 3: /login HTML domestic SEO meta, Open Graph, WeChat itemprop, Web
     const appIndexHtml = await readText('public/apply/app/index.html');
     assert.match(appIndexHtml, /<meta name="robots" content="noindex,nofollow">/);
 
-    // 2. Canonical, title, description, keywords
+    // 2. Canonical, title, description, keywords (optimized to avoid WeChat share truncation while preserving SEO keywords)
     assert.ok(html.includes('<link rel="canonical" href="https://apply.fantasmearts.com/login">'));
-    assert.ok(html.includes('<title>登录 / 免费注册 · 枫琴申请工作站（音乐留学申请管理系统）· 枫琴国际艺术</title>'));
-    assert.ok(html.includes('<meta name="description" content="枫琴申请工作站登录与免费自主注册入口：面向英美音乐留学学员、家长与DIY自主申请者的透明化申请工作台，6阶段逐校追踪选校、曲目、考试日程与文书定稿，0密码留存。">'));
+    assert.ok(html.includes('<title>枫琴申请工作站 · 音乐留学申请与免费DIY工具</title>'));
+    assert.ok(html.includes('<meta name="description" content="75+音乐学院曲目、语言与截止日查询，6阶段进度追踪，免费注册解锁3校，0密码留存。">'));
     assert.ok(html.includes('<meta name="keywords" content="枫琴申请工作站,枫琴申请管理系统,音乐留学申请工作台,音乐留学DIY免费工具,枫琴国际艺术">'));
 
     // 3. Open Graph & WeChat/QQ itemprop
@@ -197,11 +197,11 @@ test('SEO/GEO 3: /login HTML domestic SEO meta, Open Graph, WeChat itemprop, Web
     assert.ok(html.includes('<meta property="og:site_name" content="枫琴国际艺术学院">'));
     assert.ok(html.includes('<meta property="og:locale" content="zh_CN">'));
     assert.ok(html.includes('<meta property="og:url" content="https://apply.fantasmearts.com/login">'));
-    assert.ok(html.includes('<meta property="og:title" content="登录 / 免费注册 · 枫琴申请工作站（音乐留学申请管理系统）· 枫琴国际艺术">'));
-    assert.ok(html.includes('<meta property="og:image" content="https://www.fantasmearts.com/assets/img/hero-hall.jpg">'));
-    assert.ok(html.includes('<meta itemprop="name" content="登录 / 免费注册 · 枫琴申请工作站（音乐留学申请管理系统）· 枫琴国际艺术">'));
-    assert.ok(html.includes('<meta itemprop="description" content="枫琴申请工作站登录与免费自主注册入口：面向英美音乐留学学员、家长与DIY自主申请者的透明化申请工作台，6阶段逐校追踪选校、曲目、考试日程与文书定稿，0密码留存。">'));
-    assert.ok(html.includes('<meta itemprop="image" content="https://www.fantasmearts.com/assets/img/hero-hall.jpg">'));
+    assert.ok(html.includes('<meta property="og:title" content="枫琴申请工作站 · 音乐留学申请与免费DIY工具">'));
+    assert.ok(html.includes('<meta property="og:image" content="https://apply.fantasmearts.com/share-logo.png">'));
+    assert.ok(html.includes('<meta itemprop="name" content="枫琴申请工作站 · 音乐留学申请与免费DIY工具">'));
+    assert.ok(html.includes('<meta itemprop="description" content="75+音乐学院曲目/语言/截止日查询，6阶段进度追踪，注册免费解锁3校">'));
+    assert.ok(html.includes('<meta itemprop="image" content="https://apply.fantasmearts.com/share-logo.png">'));
 
     // 4. WebApplication JSON-LD valid JSON & linked to https://www.fantasmearts.com/platform
     const ldMatch = html.match(/<script type="application\/ld\+json">\s*([\s\S]*?)\s*<\/script>/);
