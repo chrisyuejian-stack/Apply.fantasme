@@ -2422,6 +2422,40 @@
       });
     }).finally(() => ye.loading.delete(e))), ye.loading.get(e)) : Promise.resolve();
   }
+  const FQ_REQHEAD_LS_STAFF = "fq:reqdb_head_v1",
+    FQ_REQHEAD_LS_DIY = "fq:diy_reqdb_head_v1";
+  function fqReadReqHeadCache(t) {
+    try {
+      const e = "undefined" != typeof localStorage ? localStorage.getItem(t) : null;
+      if (!e) return null;
+      const s = JSON.parse(e);
+      return s && "string" == typeof s.rev && s.rev && s.reqdb && Array.isArray(s.reqdb.schools) ? s : null;
+    } catch (t) {
+      return null;
+    }
+  }
+  function fqWriteReqHeadCache(t, e, s) {
+    if (!e || !s || !Array.isArray(s.schools)) return;
+    try {
+      "undefined" != typeof localStorage && localStorage.setItem(t, JSON.stringify({
+        rev: e,
+        reqdb: {
+          format: s.format,
+          version: s.version,
+          exportedAt: s.exportedAt,
+          taxonomy: s.taxonomy,
+          schools: s.schools,
+          records: []
+        }
+      }));
+    } catch (t) {}
+  }
+  function fqClearReqHeadCache() {
+    st.reqRev = "";
+    try {
+      "undefined" != typeof localStorage && (localStorage.removeItem(FQ_REQHEAD_LS_STAFF), localStorage.removeItem(FQ_REQHEAD_LS_DIY));
+    } catch (t) {}
+  }
   if (t) {
     const t = pt;
     pt = function (e) {
@@ -2433,19 +2467,27 @@
       pendingByKey: {},
       generation: 0,
       lastLoad: 0,
+      reqRev: "",
       async load() {
-        this.apply(await ge.call("GET", "/bootstrap"));
+        const t = this.reqRev && this.reqdb ? {
+          rev: this.reqRev,
+          reqdb: this.reqdb
+        } : fqReadReqHeadCache(FQ_REQHEAD_LS_STAFF);
+        let e = await ge.call("GET", t?.rev ? "/bootstrap?reqRev=" + encodeURIComponent(t.rev) : "/bootstrap");
+        e && e.reqdbUnchanged && !t?.reqdb && (e = await ge.call("GET", "/bootstrap")), this.apply(e, t);
       },
-      apply(t) {
+      apply(t, s = null) {
         this.features=t.features||{};
         for (const e of tt) "users" !== e && (this.data[e] = t.data[e] || []);
         this.data.users = t.users || [], this.stamps = {};
         for (const t of tt) for (const e of this.data[t]) e.updatedAt && (this.stamps[t + ":" + e.id] = e.updatedAt);
         se.user = t.me;
-        const e = (this.reqdb?.records || []).filter(t => ye.loaded.has(t.school));
-        this.reqdb = t.reqdb ? Object.assign({
-          records: e
-        }, t.reqdb) : null, this.lastLoad = Date.now();
+        const e = (this.reqdb?.records || []).filter(t => ye.loaded.has(t.school)),
+          a = t.reqdbUnchanged && s?.reqdb ? s.reqdb : t.reqdb,
+          i = Array.isArray(t.reqdb?.records) && t.reqdb.records.length ? t.reqdb.records : e;
+        this.reqRev = t.reqRev || "", this.reqdb = a ? Object.assign({}, a, {
+          records: i
+        }) : null, !t.reqdbUnchanged && this.reqRev && this.reqdb && fqWriteReqHeadCache(FQ_REQHEAD_LS_STAFF, this.reqRev, this.reqdb), this.lastLoad = Date.now();
       },
       persist() {},
       persistAll() {},
@@ -6722,11 +6764,18 @@
   }
   async function ia() {
     try {
-      const t = await ge.call("GET", "/diy/bootstrap"),
+      const cached = ea.reqRev && ea.reqdb?.schools?.length ? {
+        rev: ea.reqRev,
+        reqdb: ea.reqdb
+      } : fqReadReqHeadCache(FQ_REQHEAD_LS_DIY);
+      let t = await ge.call("GET", cached?.rev ? "/diy/bootstrap?reqRev=" + encodeURIComponent(cached.rev) : "/diy/bootstrap");
+      t && t.reqdbUnchanged && !cached?.reqdb && (t = await ge.call("GET", "/diy/bootstrap"));
+      const baseReqdb = t.reqdbUnchanged && cached?.reqdb ? cached.reqdb : t.reqdb,
         prevRecs = (ea.reqdb?.records || []).filter(r => diyLoadedSchools.has(r.school)),
         inRecs = t.reqdb?.records || [];
       for (const r of inRecs) r.school && diyLoadedSchools.add(r.school);
       const mergedRecs = inRecs.length ? inRecs : prevRecs;
+      ea.reqRev = t.reqRev || "";
       ea.d = {
         config: Object.assign(la(), t.config || {}),
         accounts: [t.me],
@@ -6741,7 +6790,7 @@
         refRequests: t.data?.refRequests || [],
         versions: t.data?.versions || [],
         activity: t.data?.activity || []
-      }, ea.reqdb = Object.assign({}, t.reqdb || { schools: [] }, { taxonomy: Object.assign({ majors: [], levels: [], countries: [], cats: [], stages: [] }, t.reqdb?.taxonomy), records: mergedRecs }), st.reqdb = ea.reqdb, st.lastLoad = Date.now(), Ys = t.templates || [], Ks = t.lockedTemplates || 0, va.id = t.me.id, Vs(), window.FQAI?.refresh?.(), t.me.mustChange && setTimeout(() => ms["diy-pw"](), 50);
+      }, ea.reqdb = Object.assign({}, baseReqdb || { schools: [] }, { taxonomy: Object.assign({ majors: [], levels: [], countries: [], cats: [], stages: [] }, baseReqdb?.taxonomy), records: mergedRecs }), !t.reqdbUnchanged && ea.reqRev && baseReqdb && fqWriteReqHeadCache(FQ_REQHEAD_LS_DIY, ea.reqRev, ea.reqdb), st.reqdb = ea.reqdb, st.lastLoad = Date.now(), Ys = t.templates || [], Ks = t.lockedTemplates || 0, va.id = t.me.id, Vs(), window.FQAI?.refresh?.(), t.me.mustChange && setTimeout(() => ms["diy-pw"](), 50);
     } catch (t) {
       document.getElementById("app").innerHTML = `<div class="login"><div class="notice err">${I("alert")}<div><strong>无法加载数据</strong>${a(t.message)}</div></div></div>`;
     }
@@ -8988,6 +9037,8 @@
     fqReqState.loadedKey = "";
     fqReqState.loadingKey = "";
     fqReqState.recordsByCountry.clear();
+    if (typeof fqClearReqHeadCache === "function") fqClearReqHeadCache();
+    if (typeof ea === "object" && ea) ea.reqRev = "";
   }
 
   function fqReqPerms(mode) {
@@ -13940,12 +13991,23 @@
       va.logout();
     }
     if (Ua(), !ae() || "supervisor" !== ae().role || ae().mustChange) return;
-    if (t && (!ea.d && Date.now() - daAt > 15e3 || Date.now() - daAt > 15e3 && ["diy-students", "diy-student", "diy-settings"].includes(Ps().name))) return void (da || na().then(t => {
-      (t || ["diy-students", "diy-student", "diy-settings"].includes(Ps().name)) && Vs();
-    }));
-    const e = Ps(),
-      s = document.querySelector('.nav-btn[data-href="#/diy-students"]');
-    if (s && s.insertAdjacentHTML("beforebegin", '<div class="nav-sec">DIY 会员与私域运营</div>'), !["diy-students", "diy-student", "diy-settings"].includes(e.name)) return;
+    const s = document.querySelector('.nav-btn[data-href="#/diy-students"]');
+    s && s.insertAdjacentHTML("beforebegin", '<div class="nav-sec">DIY 会员与私域运营</div>');
+    if (t && Date.now() - daAt > 15e3 && ["diy-students", "diy-student", "diy-settings"].includes(Ps().name)) {
+      ea._idleTimer && (clearTimeout(ea._idleTimer), ea._idleTimer = null);
+      return void (da || na().then(t => {
+        (t || ["diy-students", "diy-student", "diy-settings"].includes(Ps().name)) && Vs();
+      }));
+    }
+    const e = Ps();
+    if (!["diy-students", "diy-student", "diy-settings"].includes(e.name)) {
+      t && !ea.d && !da && Date.now() - daAt > 15e3 && !ea._idleTimer && (ea._idleTimer = setTimeout(() => {
+        ea._idleTimer = null, !ea.d && !da && Date.now() - daAt > 15e3 && "supervisor" === ae()?.role && !ae()?.mustChange && na().then(t => {
+          t && we() && Vs();
+        });
+      }, 1500));
+      return;
+    }
     const i = document.querySelector(".content");
     if (!i) return;
     if (!ea.d) return void (i.innerHTML = da ? '<div class="panel"><div class="panel-body small muted">正在加载 DIY 运营数据…</div></div>' : `<div class="notice err">${I("alert")}<div><strong>DIY 运营数据暂时无法加载</strong>请稍后重试或检查网络连接。</div></div>`);

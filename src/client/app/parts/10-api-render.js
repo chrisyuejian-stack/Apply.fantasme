@@ -37,6 +37,40 @@
       });
     }).finally(() => ye.loading.delete(e))), ye.loading.get(e)) : Promise.resolve();
   }
+  const FQ_REQHEAD_LS_STAFF = "fq:reqdb_head_v1",
+    FQ_REQHEAD_LS_DIY = "fq:diy_reqdb_head_v1";
+  function fqReadReqHeadCache(t) {
+    try {
+      const e = "undefined" != typeof localStorage ? localStorage.getItem(t) : null;
+      if (!e) return null;
+      const s = JSON.parse(e);
+      return s && "string" == typeof s.rev && s.rev && s.reqdb && Array.isArray(s.reqdb.schools) ? s : null;
+    } catch (t) {
+      return null;
+    }
+  }
+  function fqWriteReqHeadCache(t, e, s) {
+    if (!e || !s || !Array.isArray(s.schools)) return;
+    try {
+      "undefined" != typeof localStorage && localStorage.setItem(t, JSON.stringify({
+        rev: e,
+        reqdb: {
+          format: s.format,
+          version: s.version,
+          exportedAt: s.exportedAt,
+          taxonomy: s.taxonomy,
+          schools: s.schools,
+          records: []
+        }
+      }));
+    } catch (t) {}
+  }
+  function fqClearReqHeadCache() {
+    st.reqRev = "";
+    try {
+      "undefined" != typeof localStorage && (localStorage.removeItem(FQ_REQHEAD_LS_STAFF), localStorage.removeItem(FQ_REQHEAD_LS_DIY));
+    } catch (t) {}
+  }
   if (t) {
     const t = pt;
     pt = function (e) {
@@ -48,19 +82,27 @@
       pendingByKey: {},
       generation: 0,
       lastLoad: 0,
+      reqRev: "",
       async load() {
-        this.apply(await ge.call("GET", "/bootstrap"));
+        const t = this.reqRev && this.reqdb ? {
+          rev: this.reqRev,
+          reqdb: this.reqdb
+        } : fqReadReqHeadCache(FQ_REQHEAD_LS_STAFF);
+        let e = await ge.call("GET", t?.rev ? "/bootstrap?reqRev=" + encodeURIComponent(t.rev) : "/bootstrap");
+        e && e.reqdbUnchanged && !t?.reqdb && (e = await ge.call("GET", "/bootstrap")), this.apply(e, t);
       },
-      apply(t) {
+      apply(t, s = null) {
         this.features=t.features||{};
         for (const e of tt) "users" !== e && (this.data[e] = t.data[e] || []);
         this.data.users = t.users || [], this.stamps = {};
         for (const t of tt) for (const e of this.data[t]) e.updatedAt && (this.stamps[t + ":" + e.id] = e.updatedAt);
         se.user = t.me;
-        const e = (this.reqdb?.records || []).filter(t => ye.loaded.has(t.school));
-        this.reqdb = t.reqdb ? Object.assign({
-          records: e
-        }, t.reqdb) : null, this.lastLoad = Date.now();
+        const e = (this.reqdb?.records || []).filter(t => ye.loaded.has(t.school)),
+          a = t.reqdbUnchanged && s?.reqdb ? s.reqdb : t.reqdb,
+          i = Array.isArray(t.reqdb?.records) && t.reqdb.records.length ? t.reqdb.records : e;
+        this.reqRev = t.reqRev || "", this.reqdb = a ? Object.assign({}, a, {
+          records: i
+        }) : null, !t.reqdbUnchanged && this.reqRev && this.reqdb && fqWriteReqHeadCache(FQ_REQHEAD_LS_STAFF, this.reqRev, this.reqdb), this.lastLoad = Date.now();
       },
       persist() {},
       persistAll() {},

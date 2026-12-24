@@ -74,8 +74,10 @@ for(const count of [10,100,500]) test('Stage A differential: '+count+' students,
       assert.equal(current.status,expected.status);
       const actual=await current.json(),baseline=await expected.json();
       assert.deepEqual(actual.features,{boardV12:false});
-      // The feature advertisement and student recommender _locked hint are additive; all legacy business payloads remain identical.
+      assert.match(actual.reqRev,/^(staff|stu):/);
+      // Additive top-level fields (features, reqRev) and student recommender _locked hint; all legacy business payloads remain identical.
       baseline.features={boardV12:false};
+      baseline.reqRev=actual.reqRev;
       if(user.role==='student' && user.studentId) {
         const lockedIds=new Set((await db.prepare("SELECT data FROM records WHERE tbl='refRequests' AND student_id=?").bind(user.studentId).all()).results.map(r=>JSON.parse(r.data).recommenderId).filter(Boolean));
         baseline.data.recommenders=baseline.data.recommenders.map(r=>lockedIds.has(r.id)?{...r,_locked:true}:r);

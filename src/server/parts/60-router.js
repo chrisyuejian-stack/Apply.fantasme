@@ -34,7 +34,7 @@ function fqRewriteHtmlForCdn(html, cdnOrigin) {
   const base = cdnOrigin + "/cdn-assets";
   return html
     .replace('<html lang="zh-CN">', `<html lang="zh-CN" data-cdn="${cdnOrigin}">`)
-    .replace('<meta charset="utf-8">', `<meta charset="utf-8"><link rel="preconnect" href="${cdnOrigin}" crossorigin><script src="/cdn-fallback.js?v=20261224-cdn1"></script>`)
+    .replace('<meta charset="utf-8">', `<meta charset="utf-8"><link rel="preconnect" href="${cdnOrigin}" crossorigin><script src="/cdn-fallback.js?v=20261224-cdn2" async></script>`)
     .replace('<link rel="icon" href="/logo.png">', `<link rel="icon" href="${base}/logo.png">`)
     .replace(/<link rel="stylesheet" href="(\/app\/(?:app|reqdb|ai)\.css(?:\?v=[A-Za-z0-9._-]+)?)">/g, (_, p) => `<link rel="stylesheet" href="${base}${p}" data-fallback="${p}">`)
     .replace(/<img src="\/logo\.png"/g, `<img src="${base}/logo.png" data-fallback="/logo.png"`)
@@ -192,7 +192,7 @@ async function Yn(t, e, i) {
   if(reviewChecks) return fqReviewChecks(t,e,s,reviewChecks[1]);
   const fqAction = n.match(/^\/documents\/([A-Za-z0-9_-]{2,80})\/(revise|proxy-confirm|review)$/);
   if (fqAction && o === 'POST') return fqDocumentAction(t,e,s,fqAction[1],fqAction[2]);
-  if (n === "/bootstrap" && o === "GET") return Jn(e, s);
+  if (n === "/bootstrap" && o === "GET") return Jn(e, s, i.searchParams.get("reqRev") || "");
   let a;
   if ((a = n.match(/^\/reqdb\/school\/([A-Za-z0-9_-]+)$/)) && o === "GET") {
     if(!ve(s)&&!(await fqReqdbStudentIds(e,s)).has(a[1]))throw new I(403,'尚未申请该院校');

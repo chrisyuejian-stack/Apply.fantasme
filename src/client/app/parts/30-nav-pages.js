@@ -522,11 +522,18 @@
   }
   async function ia() {
     try {
-      const t = await ge.call("GET", "/diy/bootstrap"),
+      const cached = ea.reqRev && ea.reqdb?.schools?.length ? {
+        rev: ea.reqRev,
+        reqdb: ea.reqdb
+      } : fqReadReqHeadCache(FQ_REQHEAD_LS_DIY);
+      let t = await ge.call("GET", cached?.rev ? "/diy/bootstrap?reqRev=" + encodeURIComponent(cached.rev) : "/diy/bootstrap");
+      t && t.reqdbUnchanged && !cached?.reqdb && (t = await ge.call("GET", "/diy/bootstrap"));
+      const baseReqdb = t.reqdbUnchanged && cached?.reqdb ? cached.reqdb : t.reqdb,
         prevRecs = (ea.reqdb?.records || []).filter(r => diyLoadedSchools.has(r.school)),
         inRecs = t.reqdb?.records || [];
       for (const r of inRecs) r.school && diyLoadedSchools.add(r.school);
       const mergedRecs = inRecs.length ? inRecs : prevRecs;
+      ea.reqRev = t.reqRev || "";
       ea.d = {
         config: Object.assign(la(), t.config || {}),
         accounts: [t.me],
@@ -541,7 +548,7 @@
         refRequests: t.data?.refRequests || [],
         versions: t.data?.versions || [],
         activity: t.data?.activity || []
-      }, ea.reqdb = Object.assign({}, t.reqdb || { schools: [] }, { taxonomy: Object.assign({ majors: [], levels: [], countries: [], cats: [], stages: [] }, t.reqdb?.taxonomy), records: mergedRecs }), st.reqdb = ea.reqdb, st.lastLoad = Date.now(), Ys = t.templates || [], Ks = t.lockedTemplates || 0, va.id = t.me.id, Vs(), window.FQAI?.refresh?.(), t.me.mustChange && setTimeout(() => ms["diy-pw"](), 50);
+      }, ea.reqdb = Object.assign({}, baseReqdb || { schools: [] }, { taxonomy: Object.assign({ majors: [], levels: [], countries: [], cats: [], stages: [] }, baseReqdb?.taxonomy), records: mergedRecs }), !t.reqdbUnchanged && ea.reqRev && baseReqdb && fqWriteReqHeadCache(FQ_REQHEAD_LS_DIY, ea.reqRev, ea.reqdb), st.reqdb = ea.reqdb, st.lastLoad = Date.now(), Ys = t.templates || [], Ks = t.lockedTemplates || 0, va.id = t.me.id, Vs(), window.FQAI?.refresh?.(), t.me.mustChange && setTimeout(() => ms["diy-pw"](), 50);
     } catch (t) {
       document.getElementById("app").innerHTML = `<div class="login"><div class="notice err">${I("alert")}<div><strong>无法加载数据</strong>${a(t.message)}</div></div></div>`;
     }

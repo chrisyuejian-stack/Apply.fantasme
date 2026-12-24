@@ -146,9 +146,12 @@ var $t = {
           'Cache-Control': i.searchParams.has('v') ? 'public, max-age=31536000, immutable' : 'public, max-age=86400'
         });
       }
-      // Anonymous login HTML has no database dependency. Setup/session validation
-      // still runs on authenticated requests and all API operations as before.
-      if ((t.method === 'GET' || t.method === 'HEAD') && ['/login','/login.html','/embed-login'].includes(n) && !Xe(t,'__Host-fq_session') && !Xe(t,Kt)) return await Wn(t,e,i);
+      // Anonymous login HTML and root redirect have no database dependency. Setup/session
+      // validation still runs on authenticated requests and all API operations as before.
+      if ((t.method === 'GET' || t.method === 'HEAD') && !Xe(t,'__Host-fq_session') && !Xe(t,Kt)) {
+        if (n === '/' || n === '/index.html') return Response.redirect(i.origin + '/login', 302);
+        if (['/login','/login.html','/embed-login'].includes(n)) return await Wn(t,e,i);
+      }
       await Hn(e);
       return n.startsWith('/api/') ? await Yn(t,e,i) : await Wn(t,e,i);
     } catch (o) {

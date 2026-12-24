@@ -1,4 +1,4 @@
-async function Jn(t, e) {
+async function Jn(t, e, clientReqRev = "") {
   let i = await de(t, e),
     n = (e.role === 'supervisor'
       ? await t.DB.prepare("SELECT tbl, data FROM records WHERE tbl NOT GLOB '__imp:*'").all()
@@ -23,7 +23,30 @@ async function Jn(t, e) {
     });
     d && o[a.tbl].push(d);
   }
-  let s = await xe(t);
+  const headRow = await t.DB.prepare("SELECT value FROM meta WHERE key = 'reqdb:head'").first(),
+    rawHead = headRow?.value || "";
+  let scopeRev = "";
+  if (rawHead) {
+    if (ve(e)) {
+      scopeRev = "staff:" + fqFastRev(rawHead);
+    } else {
+      const appIds = [...new Set(o.applications.map(d => d.schoolId).filter(Boolean))].sort().join(",");
+      scopeRev = "stu:" + e.id + ":" + fqFastRev(rawHead + "|" + appIds);
+    }
+  }
+  if (scopeRev && clientReqRev === scopeRev) {
+    return D({
+      me: e,
+      users: Nt(i, await Zt(t)),
+      data: o,
+      reqdb: null,
+      reqdbUnchanged: !0,
+      reqRev: scopeRev,
+      features: {boardV12: fqBoardV12(t)},
+      serverTime: j()
+    });
+  }
+  let s = rawHead ? JSON.parse(rawHead) : null;
   if(s&&(s.format==='fantasme-reqdb'||s.taxonomy?.platforms))s=fqReqdbPublicHead({...s,taxonomy:{...s.taxonomy,platforms:fqValidatePlatforms(s.taxonomy?.platforms ?? undefined)}});
   else if(s)s=fqReqdbPublicHead(s);
   if (s && !ve(e)) {
@@ -38,6 +61,7 @@ async function Jn(t, e) {
     users: Nt(i, await Zt(t)),
     data: o,
     reqdb: s,
+    reqRev: scopeRev,
     features: {boardV12: fqBoardV12(t)},
     serverTime: j()
   });

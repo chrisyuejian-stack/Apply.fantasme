@@ -192,8 +192,25 @@ async function Vt(t, e, i, n, o) {
     return Fn(t, e, i.slice(10), n, l.user, o);
   }
   if (!i.startsWith("/diy/")) return null;
-  let f = i.slice(4),
-    u = await o.reqdbHead(e),
+  let f = i.slice(4);
+  if (f === "/login" && n === "POST") {
+    let l = await a(t),
+      v = U(l.phone, 20),
+      T = "diy:" + v + "|" + p,
+      A = await Le(e, T);
+    if (A) throw new s(429, `\u767B\u5F55\u5931\u8D25\u6B21\u6570\u8FC7\u591A\uFF0C\u8BF7 ${A} \u5206\u949F\u540E\u518D\u8BD5`);
+    let S = await e.DB.prepare("SELECT * FROM diy_accounts WHERE phone = ?").bind(v).first();
+    if (!(S && S.active && (await ae(String(l.password || ""), S.pw_hash, S.pw_salt)))) throw await Re(e, T), new s(401, "\u624B\u673A\u53F7\u6216\u5BC6\u7801\u4E0D\u6B63\u786E");
+    await Oe(e, T);
+    let m = fe(),
+      g = Date.now();
+    return await e.DB.batch([e.DB.prepare("DELETE FROM diy_sessions WHERE expires_at < ?").bind(g), e.DB.prepare("INSERT INTO diy_sessions (token_hash, acct, expires_at, created_at) VALUES (?,?,?,?)").bind(await ge(m), S.id, g + ze * 36e5, g), e.DB.prepare("UPDATE diy_accounts SET last_login = ? WHERE id = ?").bind(_e(), S.id), e.DB.prepare("DELETE FROM diy_sessions WHERE acct=? AND token_hash NOT IN (SELECT token_hash FROM diy_sessions WHERE acct=? AND expires_at>=? ORDER BY created_at DESC,rowid DESC LIMIT 2)").bind(S.id,S.id,g)]), r({
+      ok: !0
+    }, 200, {
+      "Set-Cookie": et(m, ze * 3600)
+    });
+  }
+  let u = await o.reqdbHead(e),
     c = await nt(e, u);
   if (f === "/status" && n === "GET") return r({
     openRegister: !!c.openRegister,
@@ -248,23 +265,6 @@ async function Vt(t, e, i, n, o) {
       ok: !0
     });
   }
-  if (f === "/login" && n === "POST") {
-    let l = await a(t),
-      v = U(l.phone, 20),
-      T = "diy:" + v + "|" + p,
-      A = await Le(e, T);
-    if (A) throw new s(429, `\u767B\u5F55\u5931\u8D25\u6B21\u6570\u8FC7\u591A\uFF0C\u8BF7 ${A} \u5206\u949F\u540E\u518D\u8BD5`);
-    let S = await e.DB.prepare("SELECT * FROM diy_accounts WHERE phone = ?").bind(v).first();
-    if (!(S && S.active && (await ae(String(l.password || ""), S.pw_hash, S.pw_salt)))) throw await Re(e, T), new s(401, "\u624B\u673A\u53F7\u6216\u5BC6\u7801\u4E0D\u6B63\u786E");
-    await Oe(e, T);
-    let m = fe(),
-      g = Date.now();
-    return await e.DB.batch([e.DB.prepare("DELETE FROM diy_sessions WHERE expires_at < ?").bind(g), e.DB.prepare("INSERT INTO diy_sessions (token_hash, acct, expires_at, created_at) VALUES (?,?,?,?)").bind(await ge(m), S.id, g + ze * 36e5, g), e.DB.prepare("UPDATE diy_accounts SET last_login = ? WHERE id = ?").bind(_e(), S.id), e.DB.prepare("DELETE FROM diy_sessions WHERE acct=? AND token_hash NOT IN (SELECT token_hash FROM diy_sessions WHERE acct=? AND expires_at>=? ORDER BY created_at DESC,rowid DESC LIMIT 2)").bind(S.id,S.id,g)]), r({
-      ok: !0
-    }, 200, {
-      "Set-Cookie": et(m, ze * 3600)
-    });
-  }
   let h = await Ne(e, t);
   if (!h) throw new s(401, "\u767B\u5F55\u5DF2\u8FC7\u671F\uFF0C\u8BF7\u91CD\u65B0\u767B\u5F55");
   let y = h.acct;
@@ -286,36 +286,53 @@ async function Vt(t, e, i, n, o) {
     });
   }
   if (f === "/bootstrap" && n === "GET") {
+    const openKey = y.entitlements.allSchools ? "ALL" : (u?.schools || []).filter(sch => qt(c, y, sch.id)).map(sch => sch.id).join(","),
+      diyRev = u?._rawRev ? `diy:${y.id}:${u._rawRev}:${fqFastRev(openKey)}` : "",
+      clientRev = new URL(t.url).searchParams.get("reqRev") || "";
+    let T = (await e.DB.prepare("SELECT tbl, data FROM diy_records WHERE acct = ?").bind(y.id).all()).results,
+      A = Object.fromEntries(Gt.map(E => [E, []]));
+    for (let E of T) A[E.tbl] && A[E.tbl].push(JSON.parse(E.data));
+    let S = ce.filter(E => jn(c, y, E.id));
+    const cfgOut = {
+      qr: c.qr,
+      advisorWechat: U(c.advisorWechat, 60),
+      shopUrl: Ft(c.shopUrl),
+      shopLabel: U(c.shopLabel, 40),
+      serviceTitle: c.serviceTitle,
+      serviceText: c.serviceText,
+      freeSchools: c.freeSchools,
+      freeSchoolQuota: Math.min(100, Math.max(1, Number(c.freeSchoolQuota) || 3)),
+      starterSchoolQuota: Math.min(100, Math.max(1, Number(c.starterSchoolQuota) || 5)),
+      proSchoolQuota: Math.min(100, Math.max(1, Number(c.proSchoolQuota) || 8)),
+      escortSchoolQuota: Math.max(0, Math.min(500, Math.floor(Number(c.escortSchoolQuota) || 0))),
+      majorSchools: c.majorSchools || fqDiyDefaultMajorSchools,
+      freeTemplates: c.freeTemplates.filter(E => S.some(m => m.id === E))
+    };
+    if (diyRev && clientRev === diyRev) {
+      return r({
+        me: y,
+        data: A,
+        templates: S,
+        lockedTemplates: ce.length - S.length,
+        config: cfgOut,
+        reqdb: null,
+        reqdbUnchanged: !0,
+        reqRev: diyRev
+      });
+    }
     const l=(u?.schools||[]).map(school=>{
       if(qt(c,y,school.id)) {const result={...fqReqdbStudentSchool(school),open:true};delete result.recordCount;return result;}
       const lockedNotOffered=school.notOffered&&typeof school.notOffered==='object'?Object.fromEntries(Object.keys(school.notOffered).map(k=>[k,true])):{};
       return {id:school.id,abbr:school.abbr,en:school.en,zh:school.zh,country:school.country,city_zh:school.city_zh,system:school.system,majors:school.majors,levels:school.levels,order:school.order,offers:school.offers,related:school.related,notOffered:lockedNotOffered,recordCount:school.recordCount,logo:school.logo||'',logoBg:school.logoBg||'',portalCount:(school.portals||[]).length,portalPlatforms:[...new Set((school.portals||[]).map(portal=>portal.platform))],open:false};
     });
     const v=[];
-    let T = (await e.DB.prepare("SELECT tbl, data FROM diy_records WHERE acct = ?").bind(y.id).all()).results,
-      A = Object.fromEntries(Gt.map(E => [E, []]));
-    for (let E of T) A[E.tbl] && A[E.tbl].push(JSON.parse(E.data));
-    let S = ce.filter(E => jn(c, y, E.id));
     return r({
       me: y,
       data: A,
       templates: S,
       lockedTemplates: ce.length - S.length,
-      config: {
-        qr: c.qr,
-        advisorWechat: U(c.advisorWechat, 60),
-        shopUrl: Ft(c.shopUrl),
-        shopLabel: U(c.shopLabel, 40),
-        serviceTitle: c.serviceTitle,
-        serviceText: c.serviceText,
-        freeSchools: c.freeSchools,
-        freeSchoolQuota: Math.min(100, Math.max(1, Number(c.freeSchoolQuota) || 3)),
-        starterSchoolQuota: Math.min(100, Math.max(1, Number(c.starterSchoolQuota) || 5)),
-        proSchoolQuota: Math.min(100, Math.max(1, Number(c.proSchoolQuota) || 8)),
-        escortSchoolQuota: Math.max(0, Math.min(500, Math.floor(Number(c.escortSchoolQuota) || 0))),
-        majorSchools: c.majorSchools || fqDiyDefaultMajorSchools,
-        freeTemplates: c.freeTemplates.filter(E => S.some(m => m.id === E))
-      },
+      config: cfgOut,
+      reqRev: diyRev,
       reqdb: {
         taxonomy: {...(u?.taxonomy || {
           majors: [],

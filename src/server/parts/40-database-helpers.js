@@ -1,43 +1,86 @@
 var qn = ["CREATE TABLE IF NOT EXISTS records (tbl TEXT NOT NULL, id TEXT NOT NULL, student_id TEXT, data TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY (tbl, id))", "CREATE INDEX IF NOT EXISTS records_student ON records (tbl, student_id)", "CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, username TEXT NOT NULL UNIQUE COLLATE NOCASE, name TEXT NOT NULL, role TEXT NOT NULL, student_id TEXT, active INTEGER NOT NULL DEFAULT 1, pw_hash TEXT, pw_salt TEXT, must_change INTEGER NOT NULL DEFAULT 1, created_at TEXT, updated_at TEXT, last_login TEXT)", "CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires_at INTEGER NOT NULL, created_at INTEGER, ip TEXT, ua TEXT)", "CREATE TABLE IF NOT EXISTS login_attempts (key TEXT PRIMARY KEY, count INTEGER, locked_until INTEGER, updated_at INTEGER)", "CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)", "CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, user_id TEXT, action TEXT, tbl TEXT, rec_id TEXT, detail TEXT)"],
-  Wt = new WeakSet();
+  Wt = new WeakSet(),
+  fqCfD1Ready = !1,
+  fqCachedBootStamp = "";
+function fqFastRev(str) {
+  const s = String(str || "");
+  let h1 = 2166136261 >>> 0, h2 = 5381 >>> 0;
+  for (let k = 0; k < s.length; k++) {
+    const c = s.charCodeAt(k);
+    h1 = Math.imul(h1 ^ c, 16777619) >>> 0;
+    h2 = (Math.imul(h2, 33) ^ c) >>> 0;
+  }
+  return s.length.toString(36) + "-" + h1.toString(36) + h2.toString(36);
+}
+function fqBootStamp() {
+  if (!fqCachedBootStamp) {
+    const schools = Array.isArray(Ye?.reqdb?.schools) ? Ye.reqdb.schools : [];
+    const sig = schools.map(s => `${s.id}:${s.logo || ""}:${s.logoBg || ""}:${(s.portals || []).length}`).join("|");
+    fqCachedBootStamp = `boot:v1:${Ye?.reqdb?.taxonomy?.version || 0}:${schools.length}:${fqFastRev(sig)}`;
+  }
+  return fqCachedBootStamp;
+}
+globalThis.__fqResetCfD1Ready = () => { fqCfD1Ready = !1; fqCachedBootStamp = ""; };
 async function Hn(t) {
-  if (!t.DB || !Wt.has(t.DB)) {
-    if (!t.DB) throw new I(500, "\u7533\u8BF7\u7CFB\u7EDF\u672A\u7ED1\u5B9A D1 \u6570\u636E\u5E93\uFF08wrangler.toml \u4E2D\u7684 APPLY_DB\uFF09");
-    await t.DB.batch([...qn, ...Ht].map(e => t.DB.prepare(e)));
+  if (!t.DB) throw new I(500, "\u7533\u8BF7\u7CFB\u7EDF\u672A\u7ED1\u5B9A D1 \u6570\u636E\u5E93\uFF08wrangler.toml \u4E2D\u7684 APPLY_DB\uFF09");
+  const isCfD1 = t.DB.constructor?.name === "D1Database";
+  if (isCfD1) {
+    if (fqCfD1Ready) return;
     try {
-      let e = await t.DB.prepare("SELECT value FROM meta WHERE key = 'reqdb:head'").first();
-      if (e && e.value) {
-        let i = JSON.parse(e.value);
-        if (i && i.format === "fantasme-reqdb" && Array.isArray(i.schools) && i.schools.some(s => s.id === "rcm") && Array.isArray(Ye?.reqdb?.schools)) {
-          let n = new Set(i.schools.map(s => s.id)),
-            o = Ye.reqdb.schools.filter(s => !n.has(s.id)&&!(i._deletedSchoolIds||[]).includes(s.id));
-          const before=JSON.stringify(i);
-          i.taxonomy ||= {};
-          for(const key of ['groups','majors','platforms']) {
-            const base=Ye.reqdb.taxonomy?.[key]||(key==='platforms'?FQ_DEFAULT_PLATFORMS:[]);
-            if(i.taxonomy[key]==null||Array.isArray(i.taxonomy[key])) {
-              const rows=i.taxonomy[key]||[],ids=new Set(rows.map(row=>row.id));
-              i.taxonomy[key]=[...rows,...base.filter(row=>!ids.has(row.id))];
-            }
-          }
-          if(Number(i.taxonomy.version||0)<Number(Ye.reqdb.taxonomy?.version||0))i.taxonomy.version=Ye.reqdb.taxonomy.version;
-          for (const school of i.schools) {
-            const seed=Ye.reqdb.schools.find(item=>item.id===school.id);if(!seed)continue;
-            for(const key of ['logo','logoBg','portals'])if(Object.hasOwn(seed,key)&&!Object.hasOwn(school,key))school[key]=seed[key];
-          }
-          if (o.length || before!==JSON.stringify(i)) {
-            let r = [];
-            for (let s of o) {
-              let a = (Ye.reqdb.records || []).filter(c => c.school === s.id);
-              i.schools.push(Object.assign({}, s, { recordCount: a.length }));
-              r.push(t.DB.prepare("INSERT OR IGNORE INTO meta (key, value) VALUES (?,?)").bind("reqdb:school:" + s.id, JSON.stringify(a)));
-            }
-            r.push(t.DB.prepare("UPDATE meta SET value=? WHERE key='reqdb:head' AND value=?").bind(JSON.stringify(i),e.value));
-            await t.DB.batch(r);
-          }
-        }
+      const boot = await t.DB.prepare("SELECT value FROM meta WHERE key = 'fq:boot_ready'").first();
+      if (boot && boot.value === fqBootStamp()) {
+        fqCfD1Ready = !0;
+        return;
       }
     } catch {}
+  } else if (Wt.has(t.DB)) {
+    return;
+  }
+  await t.DB.batch([...qn, ...Ht].map(e => t.DB.prepare(e)));
+  let hasHead = !1;
+  try {
+    let e = await t.DB.prepare("SELECT value FROM meta WHERE key = 'reqdb:head'").first();
+    if (e && e.value) {
+      hasHead = !0;
+      let i = JSON.parse(e.value);
+      if (i && i.format === "fantasme-reqdb" && Array.isArray(i.schools) && i.schools.some(s => s.id === "rcm") && Array.isArray(Ye?.reqdb?.schools)) {
+        let n = new Set(i.schools.map(s => s.id)),
+          o = Ye.reqdb.schools.filter(s => !n.has(s.id)&&!(i._deletedSchoolIds||[]).includes(s.id));
+        const before=JSON.stringify(i);
+        i.taxonomy ||= {};
+        for(const key of ['groups','majors','platforms']) {
+          const base=Ye.reqdb.taxonomy?.[key]||(key==='platforms'?FQ_DEFAULT_PLATFORMS:[]);
+          if(i.taxonomy[key]==null||Array.isArray(i.taxonomy[key])) {
+            const rows=i.taxonomy[key]||[],ids=new Set(rows.map(row=>row.id));
+            i.taxonomy[key]=[...rows,...base.filter(row=>!ids.has(row.id))];
+          }
+        }
+        if(Number(i.taxonomy.version||0)<Number(Ye.reqdb.taxonomy?.version||0))i.taxonomy.version=Ye.reqdb.taxonomy.version;
+        for (const school of i.schools) {
+          const seed=Ye.reqdb.schools.find(item=>item.id===school.id);if(!seed)continue;
+          for(const key of ['logo','logoBg','portals'])if(Object.hasOwn(seed,key)&&!Object.hasOwn(school,key))school[key]=seed[key];
+        }
+        if (o.length || before!==JSON.stringify(i)) {
+          let r = [];
+          for (let s of o) {
+            let a = (Ye.reqdb.records || []).filter(c => c.school === s.id);
+            i.schools.push(Object.assign({}, s, { recordCount: a.length }));
+            r.push(t.DB.prepare("INSERT OR IGNORE INTO meta (key, value) VALUES (?,?)").bind("reqdb:school:" + s.id, JSON.stringify(a)));
+          }
+          r.push(t.DB.prepare("UPDATE meta SET value=? WHERE key='reqdb:head' AND value=?").bind(JSON.stringify(i),e.value));
+          await t.DB.batch(r);
+        }
+      }
+    }
+  } catch {}
+  if (isCfD1) {
+    if (hasHead) {
+      try {
+        await t.DB.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('fq:boot_ready', ?)").bind(fqBootStamp()).run();
+        fqCfD1Ready = !0;
+      } catch {}
+    }
+  } else {
     Wt.add(t.DB);
   }
 }
@@ -156,11 +199,17 @@ async function at(t, e) {
     schools: e.schools.map(r => Object.assign({}, r, {
       recordCount: o[r.id] || 0
     }))
-  }))), await t.DB.batch(n);
+  })));
+  if (t.DB.constructor?.name === "D1Database") n.push(t.DB.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('fq:boot_ready', ?)").bind(fqBootStamp()));
+  await t.DB.batch(n);
+  if (t.DB.constructor?.name === "D1Database") fqCfD1Ready = !0;
 }
 async function xe(t) {
   let e = await t.DB.prepare("SELECT value FROM meta WHERE key = 'reqdb:head'").first();
-  return e ? JSON.parse(e.value) : null;
+  if (!e || !e.value) return null;
+  const parsed = JSON.parse(e.value);
+  if (parsed && typeof parsed === "object") Object.defineProperty(parsed, "_rawRev", { value: fqFastRev(e.value), enumerable: !1 });
+  return parsed;
 }
 async function Xt(t) {
   let e = await xe(t);
