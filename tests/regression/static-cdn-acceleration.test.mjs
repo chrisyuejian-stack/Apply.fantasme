@@ -84,7 +84,7 @@ test('Static CDN 2: STATIC_CDN_ORIGIN HTML rewriting, strict CSP (connect-src st
     assert.match(loginCsp, /img-src 'self' data: https:\/\/fq-static\.yijiexingtu\.com;/);
     assert.match(loginCsp, /connect-src 'self';/, 'connect-src must remain strictly self so zero API data goes to CDN');
     assert.ok(loginRes.text.includes(`<html lang="zh-CN" data-cdn="${CDN}">`));
-    assert.ok(loginRes.text.includes('<script src="/cdn-fallback.js?v=20261224-cdn1"></script>'));
+    assert.ok(loginRes.text.includes('<script src="/cdn-fallback.js?v=20261224-cdn2" async></script>'));
     assert.ok(loginRes.text.includes(`src="${CDN}/cdn-assets/logo.png" data-fallback="/logo.png"`));
     assert.match(loginRes.text, /<script src="https:\/\/fq-static\.yijiexingtu\.com\/cdn-assets\/login\.js\?v=[^"]+" data-fallback="\/login\.js\?v=[^"]+"><\/script>/);
 
@@ -106,7 +106,7 @@ test('Static CDN 2: STATIC_CDN_ORIGIN HTML rewriting, strict CSP (connect-src st
     const staffHome = await h.call('/', { cookie: supCookie });
     assert.equal(staffHome.status, 200);
     assert.ok(staffHome.text.includes(`<html lang="zh-CN" data-cdn="${CDN}">`));
-    assert.ok(staffHome.text.includes('<script src="/cdn-fallback.js?v=20261224-cdn1"></script>'));
+    assert.ok(staffHome.text.includes('<script src="/cdn-fallback.js?v=20261224-cdn2" async></script>'));
     assert.match(staffHome.text, /href="https:\/\/fq-static\.yijiexingtu\.com\/cdn-assets\/app\/app\.css\?v=[^"]+" data-fallback="\/app\/app\.css\?v=[^"]+"/);
     assert.match(staffHome.text, /src="https:\/\/fq-static\.yijiexingtu\.com\/cdn-assets\/app\/app\.js\?v=[^"]+" data-fallback="\/app\/app\.js\?v=[^"]+" defer/);
     assert.match(staffHome.text, /src="https:\/\/fq-static\.yijiexingtu\.com\/cdn-assets\/app\/ai\.js\?v=[^"]+" data-fallback="\/app\/ai\.js\?v=[^"]+" defer/);

@@ -2242,12 +2242,23 @@
       va.logout();
     }
     if (Ua(), !ae() || "supervisor" !== ae().role || ae().mustChange) return;
-    if (t && (!ea.d && Date.now() - daAt > 15e3 || Date.now() - daAt > 15e3 && ["diy-students", "diy-student", "diy-settings"].includes(Ps().name))) return void (da || na().then(t => {
-      (t || ["diy-students", "diy-student", "diy-settings"].includes(Ps().name)) && Vs();
-    }));
-    const e = Ps(),
-      s = document.querySelector('.nav-btn[data-href="#/diy-students"]');
-    if (s && s.insertAdjacentHTML("beforebegin", '<div class="nav-sec">DIY 会员与私域运营</div>'), !["diy-students", "diy-student", "diy-settings"].includes(e.name)) return;
+    const s = document.querySelector('.nav-btn[data-href="#/diy-students"]');
+    s && s.insertAdjacentHTML("beforebegin", '<div class="nav-sec">DIY 会员与私域运营</div>');
+    if (t && Date.now() - daAt > 15e3 && ["diy-students", "diy-student", "diy-settings"].includes(Ps().name)) {
+      ea._idleTimer && (clearTimeout(ea._idleTimer), ea._idleTimer = null);
+      return void (da || na().then(t => {
+        (t || ["diy-students", "diy-student", "diy-settings"].includes(Ps().name)) && Vs();
+      }));
+    }
+    const e = Ps();
+    if (!["diy-students", "diy-student", "diy-settings"].includes(e.name)) {
+      t && !ea.d && !da && Date.now() - daAt > 15e3 && !ea._idleTimer && (ea._idleTimer = setTimeout(() => {
+        ea._idleTimer = null, !ea.d && !da && Date.now() - daAt > 15e3 && "supervisor" === ae()?.role && !ae()?.mustChange && na().then(t => {
+          t && we() && Vs();
+        });
+      }, 1500));
+      return;
+    }
     const i = document.querySelector(".content");
     if (!i) return;
     if (!ea.d) return void (i.innerHTML = da ? '<div class="panel"><div class="panel-body small muted">正在加载 DIY 运营数据…</div></div>' : `<div class="notice err">${I("alert")}<div><strong>DIY 运营数据暂时无法加载</strong>请稍后重试或检查网络连接。</div></div>`);

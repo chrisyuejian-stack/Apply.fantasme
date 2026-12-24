@@ -79,9 +79,22 @@ function fqaiSameOrigin(req) {
 
 /* ---------- 自用表（仅新增，不触碰原表） ---------- */
 const fqaiReady = new WeakMap();
+let fqaiCfD1Ready = null;
+globalThis.__fqResetCfAiD1Ready = () => { fqaiCfD1Ready = null; };
 async function fqaiTables(db) {
-  if (fqaiReady.has(db)) return fqaiReady.get(db);
+  const isCfD1 = db?.constructor?.name === 'D1Database';
+  if (isCfD1) {
+    if (fqaiCfD1Ready) return fqaiCfD1Ready;
+  } else if (fqaiReady.has(db)) {
+    return fqaiReady.get(db);
+  }
   const p = (async () => {
+    if (isCfD1) {
+      try {
+        const boot = await db.prepare("SELECT value FROM meta WHERE key = 'fq:ai_tables_ready'").first();
+        if (boot && boot.value === 'ai:v2') return;
+      } catch {}
+    }
     await db.batch([
       db.prepare('CREATE TABLE IF NOT EXISTS fq_ai_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, user_id TEXT, kind TEXT, question TEXT, tools TEXT, tokens_in INTEGER, tokens_out INTEGER, ms INTEGER, ok INTEGER, detail TEXT)'),
       db.prepare('CREATE INDEX IF NOT EXISTS fq_ai_log_at ON fq_ai_log (at)'),
@@ -103,8 +116,18 @@ async function fqaiTables(db) {
       try { await db.prepare(sql).run(); }
       catch (err) { if (!/duplicate column/i.test(String(err?.message || ''))) throw err; }
     }
-  })().catch(e => { fqaiReady.delete(db); throw e; });
-  fqaiReady.set(db, p);
+    if (isCfD1) {
+      try {
+        await db.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('fq:ai_tables_ready', 'ai:v2')").run();
+      } catch {}
+    }
+  })().catch(e => {
+    if (isCfD1) fqaiCfD1Ready = null;
+    else fqaiReady.delete(db);
+    throw e;
+  });
+  if (isCfD1) fqaiCfD1Ready = p;
+  else fqaiReady.set(db, p);
   return p;
 }
 const fqaiDay = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10); // 北京时间

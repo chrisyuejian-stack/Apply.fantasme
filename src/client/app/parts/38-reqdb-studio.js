@@ -187,6 +187,8 @@
     fqReqState.loadedKey = "";
     fqReqState.loadingKey = "";
     fqReqState.recordsByCountry.clear();
+    if (typeof fqClearReqHeadCache === "function") fqClearReqHeadCache();
+    if (typeof ea === "object" && ea) ea.reqRev = "";
   }
 
   function fqReqPerms(mode) {
