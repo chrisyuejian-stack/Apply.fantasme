@@ -23,7 +23,9 @@ async function Wn(t, e, i) {
       const base=i.hostname.replace(/^apply\./,'');
       origins=['https://'+base,'https://www.'+base];
     }
-    const html = (await (await r('/login.html')).text()).replace('<body>','<body class="fq-embedded"'+(o||s?' data-session-ready="1"':'')+'>');
+    const html = (await (await r('/login.html')).text())
+      .replace('<head>', '<head><meta name="robots" content="noindex,nofollow,noarchive">')
+      .replace('<body>','<body class="fq-embedded"'+(o||s?' data-session-ready="1"':'')+'>');
     const res = Te(new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8'}}),{'Cache-Control':'no-store','Content-Security-Policy':ot['Content-Security-Policy'].replace("frame-ancestors 'none'","frame-ancestors "+origins.join(' '))});
     res.headers.delete('X-Frame-Options'); return res;
   }
@@ -49,7 +51,14 @@ async function Wn(t, e, i) {
     headers: ot
   }) : Te(await e.ASSETS.fetch(t), {
     "Cache-Control": "private, no-cache"
-  }) : Te(await e.ASSETS.fetch(t), {"Cache-Control":"no-cache"});
+  }) : Te(new Response(t.method === "HEAD" ? null : "Not Found", {
+    status: 404,
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8"
+    }
+  }), {
+    "Cache-Control": "no-store"
+  });
 }
 function fqApplicationSameOrigin(request) {
   if (request.method === 'GET' || request.method === 'HEAD') return;
