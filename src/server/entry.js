@@ -76,7 +76,9 @@ const worker = {
         SETUP_KEY: env.APPLY_SETUP_KEY,
         PBKDF2_ITERATIONS: env.PBKDF2_ITERATIONS,
         SITE_URL: env.SITE_URL,
-        STATIC_CDN_ORIGIN: env.STATIC_CDN_ORIGIN,
+        STATIC_CDN_ORIGIN: env.STATIC_CDN_ORIGIN !== undefined
+          ? env.STATIC_CDN_ORIGIN
+          : (url.hostname === "apply.fantasmearts.com" ? "https://fq-static.yijiexingtu.com" : ""),
       });
     }
     return fqWithRobotsPolicy(response, request, url);
