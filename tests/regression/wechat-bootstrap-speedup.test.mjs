@@ -255,3 +255,23 @@ test('WeChat Speedup 4: async cdn-fallback.js does NOT double-inject app.js/ai.j
   for (const t of timers) t.fn();
   assert.equal(appendedScripts.length, 0, 'Already-initialized FQAPP + __fqai must never be re-injected when async cdn-fallback.js arrives late');
 });
+
+test('WeChat Speedup 5: login free-registration tab renders immediately in initial HTML and supervisor DIY admin routes never flash 404/error while loading', async () => {
+  const loginHtml = await readText('public/apply/login.html');
+  const loginJs = await readText('public/apply/login.js');
+  const actionsSrc = await readText('src/client/app/parts/20-actions.js');
+  const diyBootSrc = await readText('src/client/app/parts/40-diy-boot.js');
+
+  // 1. Login page shows #seg and #heroGoReg on frame 1 (zero hidden attribute waiting for /api/diy/status) and pre-populates majors
+  assert.ok(loginHtml.includes('<div class="seg" id="seg">'), '#seg must be visible in initial HTML without hidden attribute');
+  assert.ok(loginHtml.includes('<button type="button" class="hero-cta" id="heroGoReg">'), '#heroGoReg must be visible in initial HTML without hidden attribute');
+  const optionCount = (loginHtml.match(/<select id="rm">[\s\S]*?<\/select>/)?.[0].match(/<option /g) || []).length;
+  assert.ok(optionCount >= 19, `Initial login.html #rm must pre-populate majors (got ${optionCount})`);
+  assert.match(loginJs, /let openRegister = true;/);
+  assert.match(loginJs, /if \(!openRegister\)/, 'login.js must still hide registration if supervisor disables openRegister');
+
+  // 2. Supervisor DIY admin routes never flash "页面不存在。" in Ua() or Vs()
+  assert.match(actionsSrc, /case "diy-students":\s*case "diy-student":\s*case "diy-settings":\s*d = de\(\) \? '<div class="panel"><div class="panel-body small muted">正在加载 DIY 运营数据…<\/div><\/div>' : Qe\("页面不存在。"\);/);
+  assert.match(diyBootSrc, /if \(!ea\.d\) \{\s*const c = document\.querySelector\("\.content"\);\s*c && \(c\.innerHTML = '<div class="panel"><div class="panel-body small muted">正在加载 DIY 运营数据…<\/div><\/div>'\);\s*return;\s*\}/);
+});
+

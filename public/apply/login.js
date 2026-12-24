@@ -17,7 +17,7 @@
   };
   const msg = (id, text, ok) => { const m = $(id); m.textContent = text; m.className = 'msg ' + (ok ? 'ok' : 'err'); };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  let openRegister = false;
+  let openRegister = true;
   const heroBtn = $('heroGoReg');
   const tab = t => {
     for (const b of $('seg').querySelectorAll('button')) b.classList.toggle('on', b.dataset.tab === t);
@@ -27,7 +27,10 @@
   };
 
   if (embedded && document.body.dataset.sessionReady) {
-    $('login').hidden=true;
+    $('login').hidden = true;
+    $('reg').hidden = true;
+    $('seg').hidden = true;
+    if (heroBtn) heroBtn.hidden = true;
     const panel=document.createElement('div');
     const title=document.createElement('h2'); title.textContent='已登录申请管理系统';
     const detail=document.createElement('p'); detail.textContent='当前账号可以直接进入申请工作台。';
@@ -36,7 +39,8 @@
     return;
   }
 
-  // Login fields are present in the initial HTML. Optional checks never block typing.
+  // Login and registration controls are visible in initial HTML; background checks never delay first paint.
+  if (wantRegTab) tab('reg');
   function focusIfIdle(){ if(!embedded && !wantRegTab && document.activeElement===document.body) $('u').focus(); }
   call('/setup-status').then(r => {
     if (r.needsSetup && embedded) { msg('loginMsg','登录服务尚未初始化，请联系工作人员'); return; }
@@ -49,13 +53,20 @@
   }).catch(() => { /* The login API remains authoritative even when this check fails. */ });
   call('/diy/status').then(d => {
     openRegister = !!d.openRegister;
-    $('rm').innerHTML = (d.majors || []).map(m => `<option value="${esc(m.id)}">${esc(m.zh)} · ${esc(m.en)}</option>`).join('');
-    if (openRegister && $('setup').hidden) {
-      $('seg').hidden = false;
-      if (heroBtn) heroBtn.hidden = false;
-      if (wantRegTab) tab('reg');
+    if (Array.isArray(d.majors) && d.majors.length) {
+      const sel = $('rm'), prev = sel.value;
+      sel.innerHTML = d.majors.map(m => `<option value="${esc(m.id)}">${esc(m.zh)} · ${esc(m.en)}</option>`).join('');
+      if (prev && d.majors.some(m => m.id === prev)) sel.value = prev;
     }
-  }).catch(() => { /* Registration options are optional for existing account login. */ });
+    if (!openRegister) {
+      $('seg').hidden = true;
+      if (heroBtn) heroBtn.hidden = true;
+      if (!$('reg').hidden && $('setup').hidden) tab('login');
+    } else if ($('setup').hidden) {
+      $('seg').hidden = false;
+      if (heroBtn) heroBtn.hidden = !$('reg').hidden;
+    }
+  }).catch(() => { /* Registration options stay available from initial HTML when check is slow. */ });
   focusIfIdle();
 
   $('seg').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) tab(b.dataset.tab); });

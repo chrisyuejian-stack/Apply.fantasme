@@ -127,7 +127,7 @@ select{width:100%;border:1px solid var(--line2);border-radius:9px;padding:9px 11
         <div class="hero-perk"><strong>首校排期表</strong><b>算清语言要求 + 截止日期</b><span>对照目标校直录线算出差几分，主网申与预审哪周该交，一张表倒推出来。</span></div>
         <div class="hero-perk"><strong>送 2 次 AI 流程排雷</strong><b>逐校避坑检查</b><span>对着你的目标校清单，提前查出双通道漏交、曲目时期缺项与推荐信盲区。</span></div>
       </div>
-      <button type="button" class="hero-cta" id="heroGoReg" hidden>免费注册，先解锁 3 所目标校 →</button>
+      <button type="button" class="hero-cta" id="heroGoReg">免费注册，先解锁 3 所目标校 →</button>
     </div>
     <div class="hero-foot">
       <span>覆盖英·美·欧·加·澳·新·港 75+ 所（Berklee · Juilliard · RCM · RAM · Curtis · NEC · Guildhall 等）</span>
@@ -138,7 +138,7 @@ select{width:100%;border:1px solid var(--line2);border-radius:9px;padding:9px 11
   <div class="card">
     <div class="brand"><img src="/logo.png" alt="Fantasme"><div><b>枫琴申请工作站</b><i>Fantasme Application Center</i></div></div>
 
-    <div class="seg" id="seg" hidden><button type="button" data-tab="login" class="on">已有账号登录</button><button type="button" data-tab="reg">免费注册体验</button></div>
+    <div class="seg" id="seg"><button type="button" data-tab="login" class="on">已有账号登录</button><button type="button" data-tab="reg">免费注册体验</button></div>
     <form id="login">
       <label for="u">手机号 / 登录账号</label><input id="u" type="text" autocomplete="username" placeholder="请输入注册手机号或专属登录账号" required>
       <label for="p">登录密码</label><input id="p" type="password" autocomplete="current-password" required>
@@ -150,7 +150,7 @@ select{width:100%;border:1px solid var(--line2);border-radius:9px;padding:9px 11
     <form id="reg" hidden>
       <div class="reg-perk-pill">🎁 <b>免费自选解锁 3 所目标校 + 2 次 AI 避坑检查</b> · 30 秒建好你的第 1 所申请档案</div>
       <div class="row2"><div><label for="rp">手机号（登录账号）</label><input id="rp" type="text" inputmode="numeric" autocomplete="tel" placeholder="11 位手机号" required></div><div><label for="rn">学生姓名 / 称呼</label><input id="rn" type="text" placeholder="如 林知音" required></div></div>
-      <div class="row2"><div><label for="rwc">微信号（推荐填写，方便顾问联系）</label><input id="rwc" type="text" placeholder="微信号，或填“同手机号”"></div><div><label for="rm">主申专业方向</label><select id="rm"></select></div></div>
+      <div class="row2"><div><label for="rwc">微信号（推荐填写，方便顾问联系）</label><input id="rwc" type="text" placeholder="微信号，或填“同手机号”"></div><div><label for="rm">主申专业方向</label><select id="rm"><option value="piano">古典钢琴 · Piano</option><option value="voice">古典声乐 · Classical Voice</option><option value="violin">小提琴 · Violin</option><option value="viola">中提琴 · Viola</option><option value="cello">大提琴 · Cello</option><option value="doublebass">低音提琴 · Double Bass</option><option value="collab">钢琴伴奏 / 艺术指导 · Collaborative Piano</option><option value="composition">古典作曲 · Composition</option><option value="jazzvoice">爵士演唱 · Jazz Voice</option><option value="jazzinst">爵士器乐 · Jazz Instruments</option><option value="popvoice">流行演唱 · Popular Voice</option><option value="popinst">流行器乐 · Popular Instruments</option><option value="songwriting">词曲创作 · Songwriting</option><option value="production">音乐制作 · Music Production</option><option value="musictech">音乐科技 · Music Technology</option><option value="filmscoring">电影音乐 · Film Scoring</option><option value="musicaltheatre">音乐剧 · Musical Theatre</option><option value="musiced">音乐教育 · Music Education</option><option value="musicbiz">音乐商业 · Music Business</option><option value="percussion">古典打击乐 · Classical Percussion &amp; Timpani</option><option value="conducting">指挥（管弦 / 合唱 / 管乐） · Conducting (Orchestral / Choral / Wind)</option><option value="musicology">音乐学（音乐学 / 理论 / 民族音乐学） · Musicology (Musicology / Theory / Ethnomusicology)</option></select></div></div>
       <div class="row2"><div><label for="rl">申请层次</label><select id="rl"><option value="PG">研究生</option><option value="UG">本科</option></select></div><div><label for="rs">目标入学季</label><input id="rs" type="text" value="2027 Fall" placeholder="如 2027 Fall"></div></div>
       <div class="row2"><div><label for="rw">设置密码</label><input id="rw" type="password" autocomplete="new-password" placeholder="8 位以上，含字母和数字" required></div><div><label for="rw2">确认密码</label><input id="rw2" type="password" autocomplete="new-password" required></div></div>
       <label class="agree"><input type="checkbox" id="ra"> 同意枫琴规划老师就留学申请事宜与我联系</label>
@@ -191,5 +191,5 @@ select{width:100%;border:1px solid var(--line2);border-radius:9px;padding:9px 11
   </section>
 </noscript>
 </div>
-<script src="/login.js?v=20261224-cdn2"></script>
+<script src="/login.js?v=20261224-cdn3"></script>
 </body></html>
