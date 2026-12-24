@@ -3004,6 +3004,11 @@
         case "preview":
           d = !le() && ce.seeStudent(i.a) ? ls(i.a) : Qe("无法预览。");
           break;
+        case "diy-students":
+        case "diy-student":
+        case "diy-settings":
+          d = de() ? '<div class="panel"><div class="panel-body small muted">正在加载 DIY 运营数据…</div></div>' : Qe("页面不存在。");
+          break;
         default:
           d = Qe("页面不存在。");
       }

@@ -2246,15 +2246,20 @@
     s && s.insertAdjacentHTML("beforebegin", '<div class="nav-sec">DIY 会员与私域运营</div>');
     if (t && Date.now() - daAt > 15e3 && ["diy-students", "diy-student", "diy-settings"].includes(Ps().name)) {
       ea._idleTimer && (clearTimeout(ea._idleTimer), ea._idleTimer = null);
-      return void (da || na().then(t => {
-        (t || ["diy-students", "diy-student", "diy-settings"].includes(Ps().name)) && Vs();
-      }));
+      da || na().then(t => {
+        (t || ["diy-students", "diy-student", "diy-settings"].includes(Ps().name)) && (!ea.d || "function" != typeof we || we()) && Vs();
+      });
+      if (!ea.d) {
+        const c = document.querySelector(".content");
+        c && (c.innerHTML = '<div class="panel"><div class="panel-body small muted">正在加载 DIY 运营数据…</div></div>');
+        return;
+      }
     }
     const e = Ps();
     if (!["diy-students", "diy-student", "diy-settings"].includes(e.name)) {
       t && !ea.d && !da && Date.now() - daAt > 15e3 && !ea._idleTimer && (ea._idleTimer = setTimeout(() => {
         ea._idleTimer = null, !ea.d && !da && Date.now() - daAt > 15e3 && "supervisor" === ae()?.role && !ae()?.mustChange && na().then(t => {
-          t && we() && Vs();
+          t && ("function" != typeof we || we()) && Vs();
         });
       }, 1500));
       return;
