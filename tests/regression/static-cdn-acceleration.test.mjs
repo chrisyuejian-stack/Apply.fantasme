@@ -150,6 +150,30 @@ test('Static CDN 2: STATIC_CDN_ORIGIN HTML rewriting, strict CSP (connect-src st
       hBad.db.close();
     }
   }
+
+  // 5. Production hostname apply.fantasmearts.com defaults to https://fq-static.yijiexingtu.com, while STATIC_CDN_ORIGIN="off" disables it
+  const hProdDefault = await createWorkerHarness();
+  try {
+    const prodReq = new Request('https://apply.fantasmearts.com/login');
+    const prodRes = await hProdDefault.worker.fetch(prodReq, hProdDefault.env);
+    const prodHtml = await prodRes.text();
+    assert.equal(prodRes.status, 200);
+    assert.ok(prodHtml.includes('data-cdn="https://fq-static.yijiexingtu.com"'));
+    assert.match(prodRes.headers.get('Content-Security-Policy') || '', /script-src 'self' https:\/\/fq-static\.yijiexingtu\.com;/);
+
+    const hProdOff = await createWorkerHarness({ STATIC_CDN_ORIGIN: 'off' });
+    try {
+      const offRes = await hProdOff.worker.fetch(new Request('https://apply.fantasmearts.com/login'), hProdOff.env);
+      const offHtml = await offRes.text();
+      assert.equal(offRes.status, 200);
+      assert.equal(offHtml.includes('data-cdn='), false, 'STATIC_CDN_ORIGIN=off must disable CDN rewriting immediately');
+      assert.match(offRes.headers.get('Content-Security-Policy') || '', /script-src 'self';/);
+    } finally {
+      hProdOff.db.close();
+    }
+  } finally {
+    hProdDefault.db.close();
+  }
 });
 
 test('Static CDN 3: /cdn-fallback.js automatic failover preserves app.js -> ai.js execution order (async=false) and image/CSS fallback', async () => {
