@@ -2091,6 +2091,7 @@
       </nav>
       <div class="side-bottom">
         <div class="me">${Ve(s.name)}<div><b>${a(s.name)}</b><span>${a(pm.name)}</span></div><span class="spacer"></span><button class="btn icon ghost" data-act="diy-logout" title="退出登录">${I("logout")}</button></div>
+        <button class="btn sm fq-pwa-side-btn" data-act="pwa-guide">${I("download")} 安装到桌面</button>
         <div class="tiny muted2">枫琴音乐留学 · ${a(pm.short)}</div>
       </div>
     </aside>
