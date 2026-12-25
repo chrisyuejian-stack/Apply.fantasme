@@ -87,7 +87,7 @@ async function Wn(t, e, i) {
         "Content-Security-Policy": htmlCsp
       });
     }
-    return Response.redirect(i.origin + "/login", 302);
+    return Response.redirect(i.origin + "/login" + (i.search || ""), 302);
   }
   if (n === "/login" || n === "/login.html") {
     if (o || s) return Response.redirect(i.origin + "/", 302);
@@ -117,18 +117,54 @@ async function Wn(t, e, i) {
     "Cache-Control": "no-store"
   });
 }
+function fqBrandHubRelay(env, ctx, path, payload, req) {
+  try {
+    const rawOrigin = env && typeof env.BRAND_HUB_ORIGIN === "string" ? env.BRAND_HUB_ORIGIN.trim() : "";
+    if (rawOrigin === "off" || rawOrigin === "0") return;
+    const reqHost = req ? new URL(req.url).hostname.toLowerCase() : "";
+    const isLiveHost = reqHost === "fantasmearts.com" || reqHost.endsWith(".fantasmearts.com") || reqHost.endsWith(".pages.dev");
+    if (!rawOrigin && !isLiveHost) return;
+    const base = (rawOrigin || "https://brand.fantasmearts.com").replace(/\/+$/, "");
+    const headers = { "Content-Type": "application/json", "X-FQ-Source": "apply" };
+    if (env && env.BRAND_BRIDGE_KEY) headers["X-FQ-Bridge-Key"] = String(env.BRAND_BRIDGE_KEY);
+    const task = fetch(base + path, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload)
+    }).catch(() => {});
+    if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(task);
+  } catch {}
+}
 function fqApplicationSameOrigin(request) {
   if (request.method === 'GET' || request.method === 'HEAD') return;
   const origin = request.headers.get('Origin');
   if ((origin !== null && origin !== new URL(request.url).origin) || request.headers.get('Sec-Fetch-Site') === 'cross-site') throw new I(403, '请求来源不一致');
 }
-async function Yn(t, e, i) {
+async function Yn(t, e, i, ctx) {
   let n = i.pathname.replace(/^\/api/, ""),
     o = t.method;
   if (n === "/integrations/assistant" || n.startsWith("/integrations/assistant/")) return fqAssistant(t,e,i);
   if (n === "/internal/req-snapshot") return fqInternalReqSnapshot(t, e);
   if (!["GET", "HEAD"].includes(o) && t.headers.get("X-FQ") !== "1") throw new I(403, "\u8BF7\u6C42\u88AB\u62D2\u7EDD");
   fqApplicationSameOrigin(t);
+  if (n === "/utm" && o === "POST") {
+    const p = await X(t).catch(() => ({}));
+    const ua = t.headers.get("User-Agent") || "";
+    const ip = t.headers.get("CF-Connecting-IP") || t.headers.get("X-Forwarded-For") || "local";
+    fqBrandHubRelay(e, ctx, "/t/e", {
+      product: "apply",
+      event_type: ["pageview", "engage", "convert"].includes(p.event_type) ? p.event_type : "pageview",
+      utm_source: String(p.utm_source || "").trim().slice(0, 80),
+      utm_medium: String(p.utm_medium || "").trim().slice(0, 80),
+      utm_campaign: String(p.utm_campaign || "").trim().slice(0, 120),
+      utm_content: String(p.utm_content || "").trim().slice(0, 120),
+      path: String(p.path || "/login").trim().slice(0, 200),
+      referrer: String(p.referrer || "").trim().slice(0, 200),
+      visitor_seed: `${ip}|${ua.slice(0, 100)}`,
+      is_wechat: /MicroMessenger/i.test(ua)
+    }, t);
+    return D({ ok: !0 });
+  }
   if (n === "/setup-status" && o === "GET") {
     let d = await e.DB.prepare("SELECT COUNT(*) AS n FROM users").first();
     return D({
@@ -142,6 +178,7 @@ async function Yn(t, e, i) {
     HttpError: I,
     body: X,
     audit: N,
+    ctx,
     readSession: Ce,
     reqdbHead: xe,
     reqdbSchool: async (p, f) => {

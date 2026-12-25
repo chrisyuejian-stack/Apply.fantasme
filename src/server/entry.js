@@ -53,7 +53,7 @@ function fqWithRobotsPolicy(response, request, url) {
 }
 
 const worker = {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     let response;
     if (url.pathname.startsWith("/api/ai/") || url.pathname.startsWith("/api/diy/ai/")) {
@@ -76,6 +76,8 @@ const worker = {
         BOARD_V12_ENABLED: env.BOARD_V12_ENABLED,
         ASSISTANT_BRIDGE_SECRET: env.ASSISTANT_BRIDGE_SECRET,
         REQ_API_TOKEN: env.REQ_API_TOKEN,
+        BRAND_HUB_ORIGIN: env.BRAND_HUB_ORIGIN,
+        BRAND_BRIDGE_KEY: env.BRAND_BRIDGE_KEY,
         DIY_CODE_ENV: env.DIY_CODE_ENV,
         ASSETS: applicationAssets(env),
         SETUP_KEY: env.APPLY_SETUP_KEY,
@@ -84,7 +86,7 @@ const worker = {
         STATIC_CDN_ORIGIN: env.STATIC_CDN_ORIGIN !== undefined
           ? env.STATIC_CDN_ORIGIN
           : (url.hostname === "apply.fantasmearts.com" ? "https://fq-static.yijiexingtu.com" : ""),
-      });
+      }, ctx);
     }
     return fqWithRobotsPolicy(response, request, url);
   },
