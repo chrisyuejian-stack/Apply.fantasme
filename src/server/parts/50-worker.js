@@ -95,7 +95,7 @@ var FQ_PUBLIC_STATIC_EXACT = new Set([
   "/apple-touch-icon.png"
 ]);
 var $t = {
-  async fetch(t, e) {
+  async fetch(t, e, ctx) {
     let i = new URL(t.url),
       n = i.pathname;
     try {
@@ -184,11 +184,11 @@ var $t = {
       // Anonymous login HTML and root redirect have no database dependency. Setup/session
       // validation still runs on authenticated requests and all API operations as before.
       if ((t.method === 'GET' || t.method === 'HEAD') && !Xe(t,'__Host-fq_session') && !Xe(t,Kt)) {
-        if (n === '/' || n === '/index.html') return Response.redirect(i.origin + '/login', 302);
+        if (n === '/' || n === '/index.html') return Response.redirect(i.origin + '/login' + (i.search || ''), 302);
         if (['/login','/login.html','/embed-login'].includes(n)) return await Wn(t,e,i);
       }
       await Hn(e);
-      return n.startsWith('/api/') ? await Yn(t,e,i) : await Wn(t,e,i);
+      return n.startsWith('/api/') ? await Yn(t,e,i,ctx) : await Wn(t,e,i);
     } catch (o) {
       return o instanceof I ? D(Object.assign({
         error: o.message

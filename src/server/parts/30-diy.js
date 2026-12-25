@@ -151,6 +151,7 @@ function it(t) {
     wechat: e.wechat || "",
     wechatAdded: !!e.wechatAdded,
     budgetNote: e.budgetNote || "",
+    utm: e.utm && typeof e.utm === "object" && !Array.isArray(e.utm) ? e.utm : {},
     onboarding: e.onboarding && typeof e.onboarding === "object" && !Array.isArray(e.onboarding) ? e.onboarding : null,
     grants: Object.assign({
       schools: [],
@@ -237,31 +238,58 @@ async function Vt(t, e, i, n, o) {
     if (!S.agree) throw new s(400, "请先同意枫琴规划老师就留学申请事宜与你联系");
     if (await e.DB.prepare("SELECT 1 FROM diy_accounts WHERE phone = ?").bind(E).first()) throw new s(409, "\u8BE5\u624B\u673A\u53F7\u5DF2\u6CE8\u518C\uFF0C\u8BF7\u76F4\u63A5\u767B\u5F55");
     let k = (u?.taxonomy?.majors || []).map(C => C.id),
+      rawUtm = S.utm && typeof S.utm === "object" && !Array.isArray(S.utm) ? S.utm : {},
+      cleanUtm = {
+        utm_source: U(rawUtm.utm_source, 80),
+        utm_medium: U(rawUtm.utm_medium, 80),
+        utm_campaign: U(rawUtm.utm_campaign, 120),
+        utm_content: U(rawUtm.utm_content, 120)
+      },
+      majorId = k.includes(S.majorId) ? S.majorId : k[0] || "",
+      majorObj = (u?.taxonomy?.majors || []).find(C => C.id === majorId),
       M = {
         level: ["UG", "PG"].includes(S.level) ? S.level : "PG",
-        majorId: k.includes(S.majorId) ? S.majorId : k[0] || "",
+        majorId,
         season: U(S.season, 30),
         wechat: U(S.wechat, 60),
+        utm: cleanUtm,
         onboarding: { step: 1, appId: "", skipped: !1, dismissed: !1, tasksDone: !1, aiDone: !1, completedAt: "" }
       },
       P = await H(S.password),
       R = "diy-" + fe(9).replace(/[^A-Za-z0-9]/g, "").slice(0, 12),
-      nowIso = _e();
+      nowIso = _e(),
+      leadPayload = {
+        lead_type: "diy_register",
+        product: "apply",
+        name: m,
+        contact: M.wechat && M.wechat !== E ? `${E} / 微信:${M.wechat}` : E,
+        stage: [M.level === "UG" ? "本科" : "硕士/研究生", M.season].filter(Boolean).join(" · "),
+        direction: majorObj ? majorObj.zh : majorId,
+        note: "新注册申请工作站免费体验版",
+        ...cleanUtm,
+        landing: "/login"
+      };
     if (S.autoLogin === !0) {
       let tok = fe();
-      return await e.DB.batch([
+      await e.DB.batch([
         e.DB.prepare("INSERT INTO diy_accounts (id, phone, name, pw_hash, pw_salt, active, must_change, profile, grants, requests, created_at, last_login) VALUES (?,?,?,?,?,1,0,?,?,?,?,?)").bind(R, E, m, P.hash, P.salt, JSON.stringify(M), JSON.stringify({plan:"free",cycle_key:"free",unlocked_school_ids:c.freeSchools||[]}), "[]", nowIso, nowIso),
         e.DB.prepare("INSERT INTO login_attempts (key, count, locked_until, updated_at) VALUES (?,?,0,?) ON CONFLICT(key) DO UPDATE SET count = excluded.count, updated_at = excluded.updated_at").bind(l, A + 1, A ? T.updated_at : v),
         e.DB.prepare("DELETE FROM diy_sessions WHERE expires_at < ?").bind(v),
         e.DB.prepare("INSERT INTO diy_sessions (token_hash, acct, expires_at, created_at) VALUES (?,?,?,?)").bind(await ge(tok), R, v + ze * 36e5, v)
-      ]), await d(e, "diy:" + R, "diy-register", "diy", R, E.slice(0, 3) + "****" + E.slice(-4)), r({
+      ]);
+      await d(e, "diy:" + R, "diy-register", "diy", R, E.slice(0, 3) + "****" + E.slice(-4));
+      fqBrandHubRelay(e, o.ctx, "/t/lead", leadPayload, t);
+      return r({
         ok: !0,
         autoLogin: !0
       }, 200, {
         "Set-Cookie": et(tok, ze * 3600)
       });
     }
-    return await e.DB.batch([e.DB.prepare("INSERT INTO diy_accounts (id, phone, name, pw_hash, pw_salt, active, must_change, profile, grants, requests, created_at, last_login) VALUES (?,?,?,?,?,1,0,?,?,?,?,NULL)").bind(R, E, m, P.hash, P.salt, JSON.stringify(M), JSON.stringify({plan:"free",cycle_key:"free",unlocked_school_ids:c.freeSchools||[]}), "[]", nowIso), e.DB.prepare("INSERT INTO login_attempts (key, count, locked_until, updated_at) VALUES (?,?,0,?) ON CONFLICT(key) DO UPDATE SET count = excluded.count, updated_at = excluded.updated_at").bind(l, A + 1, A ? T.updated_at : v)]), await d(e, "diy:" + R, "diy-register", "diy", R, E.slice(0, 3) + "****" + E.slice(-4)), r({
+    await e.DB.batch([e.DB.prepare("INSERT INTO diy_accounts (id, phone, name, pw_hash, pw_salt, active, must_change, profile, grants, requests, created_at, last_login) VALUES (?,?,?,?,?,1,0,?,?,?,?,NULL)").bind(R, E, m, P.hash, P.salt, JSON.stringify(M), JSON.stringify({plan:"free",cycle_key:"free",unlocked_school_ids:c.freeSchools||[]}), "[]", nowIso), e.DB.prepare("INSERT INTO login_attempts (key, count, locked_until, updated_at) VALUES (?,?,0,?) ON CONFLICT(key) DO UPDATE SET count = excluded.count, updated_at = excluded.updated_at").bind(l, A + 1, A ? T.updated_at : v)]);
+    await d(e, "diy:" + R, "diy-register", "diy", R, E.slice(0, 3) + "****" + E.slice(-4));
+    fqBrandHubRelay(e, o.ctx, "/t/lead", leadPayload, t);
+    return r({
       ok: !0
     });
   }
@@ -580,6 +608,17 @@ async function fqDiyMemberRoute(request,env,path,method,acct,cfg,head,o) {
     const voucher={...g.voucher_state,status:'booked',choice:body.choice,note:U(body.note,1000),bookedAt:_e()};
     requests.push({id:'req-'+crypto.randomUUID(),kind:'voucher',orderId:voucher.orderId,choice:body.choice,note:voucher.note,at:_e(),done:false});
     const saved=await fqDiyTxn(env,row,{grants:{voucher_state:voucher},requests},'diy:'+acct.id,'voucher-book',{orderId:voucher.orderId});
+    fqBrandHubRelay(env,o.ctx,'/t/lead',{
+      lead_type:'diy_request',
+      product:'apply',
+      name:acct.name,
+      contact:acct.wechat&&acct.wechat!==acct.phone?`${acct.phone} / 微信:${acct.wechat}`:acct.phone,
+      stage:[acct.level==='UG'?'本科':'硕士/研究生',acct.season].filter(Boolean).join(' · '),
+      direction:acct.majorId||'',
+      note:`预约尊享专家体检券（${body.choice==='essay'?'文书精评':'选校与曲目评估'}）${voucher.note?' · '+voucher.note:''}`,
+      ...(acct.utm||{}),
+      landing:'/app/#voucher'
+    },request);
     return o.json({ok:true,me:fqDiyAccount(saved,cfg)});
   }
   if(path==='/profile'&&method==='POST'){
@@ -626,6 +665,18 @@ async function fqDiyMemberRoute(request,env,path,method,acct,cfg,head,o) {
       if(!requests.some(item=>!item.done&&item.kind===kind&&item.ref===ref)){
         if(requests.length>=100)throw new I(409,'预约登记已达上限，请直接联系枫琴顾问');requests.push({id:'req-'+crypto.randomUUID(),kind,ref,at:_e(),done:false});
         try{await fqDiyTxn(env,row,{requests},'diy:'+acct.id,'request',{kind});}catch(error){if(error.status===409&&attempt<2)continue;throw error;}
+        const kindZh={school:'解锁院校要求',template:'解锁申请模板',report:'导出无水印报告',library:'解锁院校库',service:'全程申请服务/升级咨询'}[kind]||kind;
+        fqBrandHubRelay(env,o.ctx,'/t/lead',{
+          lead_type:'diy_request',
+          product:'apply',
+          name:acct.name,
+          contact:acct.wechat&&acct.wechat!==acct.phone?`${acct.phone} / 微信:${acct.wechat}`:acct.phone,
+          stage:[acct.level==='UG'?'本科':'硕士/研究生',acct.season].filter(Boolean).join(' · '),
+          direction:acct.majorId||'',
+          note:`工作站内发起顾问/升级请求：${kindZh}${ref?'（'+ref+'）':''}`,
+          ...(acct.utm||{}),
+          landing:'/app/#request'
+        },request);
       }
       return o.json({ok:true,requests});
     }
@@ -837,6 +888,18 @@ async function fqDiyRedeem(request,env,acct,cfg,o,ip){
       env.DB.prepare('DELETE FROM login_attempts WHERE key=? AND '+guard).bind(keys[1],...bind)
     ],{sql:' AND EXISTS(SELECT 1 FROM meta WHERE key=? AND value=? AND json_extract(value,\'$.status\')=\'unused\')',values:[key,source.value]});
   }catch(error){if(error.status!==409)throw error;const after=tt((await env.DB.prepare('SELECT value FROM meta WHERE key=?').bind(key).first())?.value,{});const response=await checkRetry(after);if(response)return response;if(after.status==='unused')throw error;return fail();}
+  const planZh={starter_599:'启航版(599)',pro_899:'联申进阶版(899)',escort_1299:'尊享护航版(1299)'}[ledger.plan]||ledger.plan;
+  fqBrandHubRelay(env,o.ctx,'/t/lead',{
+    lead_type:'diy_redeem',
+    product:'apply',
+    name:acct.name,
+    contact:acct.wechat&&acct.wechat!==acct.phone?`${acct.phone} / 微信:${acct.wechat}`:acct.phone,
+    stage:[acct.level==='UG'?'本科':'硕士/研究生',acct.season].filter(Boolean).join(' · '),
+    direction:acct.majorId||'',
+    note:`兑换码激活 ${planZh}（${ledger.days} 天，渠道：${ledger.channel||'未知'}）`,
+    ...(acct.utm||{}),
+    landing:'/app/#redeem'
+  },request);
   return o.json({ok:true,plan:ledger.plan,expiresAt:grants.expires_at,me:fqDiyAccount(saved,cfg)});
 }
 

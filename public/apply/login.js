@@ -9,6 +9,32 @@
     new ResizeObserver(()=>parent.postMessage({type:'fq-login-height',height:document.body.scrollHeight},'*')).observe(document.body);
   }
   const $ = id => document.getElementById(id);
+  const utm = (() => {
+    const keys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'];
+    let cur = {};
+    try { cur = JSON.parse(sessionStorage.getItem('fq_utm_v1') || '{}') || {}; } catch {}
+    const sp = new URLSearchParams(location.search);
+    let dirty = false;
+    for (const k of keys) {
+      const v = (sp.get(k) || '').trim().slice(0, 120);
+      if (v) { cur[k] = v; dirty = true; }
+    }
+    if (dirty) { try { sessionStorage.setItem('fq_utm_v1', JSON.stringify(cur)); } catch {} }
+    return cur;
+  })();
+  const sendUtm = (eventType) => {
+    try {
+      fetch('/api/utm', {
+        method: 'POST',
+        credentials: 'same-origin',
+        keepalive: true,
+        headers: { 'Content-Type': 'application/json', 'X-FQ': '1' },
+        body: JSON.stringify({ event_type: eventType, ...utm, path: location.pathname, referrer: document.referrer || '' })
+      }).catch(() => {});
+    } catch {}
+  };
+  let regEngaged = false;
+  if (!embedded) sendUtm('pageview');
   const call = async (path, body) => {
     const res = await fetch('/api' + path, { method: body ? 'POST' : 'GET', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-FQ': '1' }, body: body ? JSON.stringify(body) : undefined });
     let data = {}; try { data = await res.json(); } catch (e) { }
@@ -23,6 +49,7 @@
     for (const b of $('seg').querySelectorAll('button')) b.classList.toggle('on', b.dataset.tab === t);
     $('login').hidden = t !== 'login'; $('reg').hidden = t !== 'reg';
     if (heroBtn) heroBtn.hidden = !openRegister || t === 'reg';
+    if (t === 'reg' && !regEngaged && !embedded) { regEngaged = true; sendUtm('engage'); }
     if (!embedded) (t === 'login' ? $('u') : $('rp')).focus();
   };
 
@@ -99,7 +126,7 @@
     try {
       const phone = $('rp').value.trim(), rawWc = ($('rwc') ? $('rwc').value.trim() : '');
       const wechat = /^同手机/.test(rawWc) ? phone : rawWc;
-      const res = await call('/diy/register', { phone, name: $('rn').value.trim(), wechat, password: $('rw').value, level: $('rl').value, season: $('rs').value.trim(), majorId: $('rm').value, agree: true, autoLogin: true });
+      const res = await call('/diy/register', { phone, name: $('rn').value.trim(), wechat, password: $('rw').value, level: $('rl').value, season: $('rs').value.trim(), majorId: $('rm').value, agree: true, autoLogin: true, utm });
       if (res && res.autoLogin) {
         msg('regMsg', '✓ 注册成功！正在为你开启首校建档向导…', true);
         enterApp('#/onboarding');
