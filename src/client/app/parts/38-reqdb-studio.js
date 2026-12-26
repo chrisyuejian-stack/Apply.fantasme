@@ -479,7 +479,11 @@
     return out;
   }
   function fqReqDeadlineRows(s) {
-    const ui = fqReqState.ui, mj = fqReqMajorById(ui.major) || {};
+    const ui = fqReqState.ui;
+    if (typeof fqFilterSpecificDeadlines === "function") {
+      return fqFilterSpecificDeadlines(s.deadlines || [], ui.level, ui.major).slice().sort((x, y) => (x.d || "9999").localeCompare(y.d || "9999"));
+    }
+    const mj = fqReqMajorById(ui.major) || {};
     const score = row => {
       if (!(row.lv === "ALL" || !row.lv || row.lv === ui.level)) return -1;
       let best = -1;
@@ -491,8 +495,21 @@
     };
     const rows = (s.deadlines || []).map(r => [score(r), r]).filter(x => x[0] >= 0);
     if (!rows.length) return [];
-    const mx = Math.max(...rows.map(x => x[0]));
-    return rows.filter(x => x[0] === mx).map(x => x[1]).sort((x, y) => (x.d || "9999").localeCompare(y.d || "9999"));
+    const byKindDated = {}, byKindAll = {};
+    for (const [sc, r] of rows) {
+      const hasD = /^\d{4}-\d{2}-\d{2}/.test(String(r.d || ""));
+      for (const k of fqReqDlKinds(r)) {
+        byKindAll[k] = Math.max(byKindAll[k] ?? -1, sc);
+        if (hasD) byKindDated[k] = Math.max(byKindDated[k] ?? -1, sc);
+      }
+    }
+    return rows.filter(([sc, r]) => {
+      const hasD = /^\d{4}-\d{2}-\d{2}/.test(String(r.d || ""));
+      return fqReqDlKinds(r).some(k => {
+        const mxD = byKindDated[k] ?? -1;
+        return hasD ? sc >= mxD : mxD < 0 ? sc >= (byKindAll[k] ?? -1) : sc > mxD;
+      });
+    }).map(x => x[1]).sort((x, y) => (x.d || "9999").localeCompare(y.d || "9999"));
   }
   function fqReqPreModel(s, recs) {
     const ui = fqReqState.ui, items = [];

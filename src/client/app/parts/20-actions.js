@@ -160,9 +160,11 @@
         })}${Le("schoolName", "院校名称（手动）", "", "text", {
           placeholder: "仅“其他院校”需要填写，如 IU Jacobs"
         })}\n      ${Le("level", "学位层次", s.level, "select", {
-          options: us
+          options: us,
+          attrs: 'data-act="app-school-change"'
         })}${Le("majorId", "专业方向", s.majorId, "select", {
-          options: cs()
+          options: cs(),
+          attrs: 'data-act="app-school-change"'
         })}\n      ${Le("program", "具体项目名称", "", "text", {
           placeholder: "如 BMus (Hons)",
           required: !0
@@ -200,24 +202,26 @@
               skipTpl: [],
               parts: []
             },
-            a = s.schoolId ? mt(s).find(t => t.d) : null;
+            o_dls = s.schoolId ? mt(s) : [],
+            a = o_dls.length ? fqPickBestDeadline(o_dls, ["app"], l(), s.program) || o_dls.find(t => t.d && !fqDeadlineKinds(t).every(t => ["pre", "rec", "doc"].includes(t))) || o_dls.find(t => t.d) : null,
+            r_mediaDl = o_dls.length ? fqPickBestDeadline(o_dls, ["pre", "rec"], l(), s.program) || a : null;
           s.parts.push(hs(e, t.platform, t.subName, "主申请", a ? {
             date: a.d,
             verified: !1,
-            note: "院校库预填，待核实"
+            note: a.p ? `院校库预填（${a.p}），待核实` : "院校库预填，待核实"
           } : {
             date: "",
             verified: !1,
             note: ""
           })), st.put("applications", s);
-          const d = vt(s.schoolId);
+          const d = vt(s.schoolId, s.level);
           for (const n of t.rounds || []) st.put("rounds", {
             id: i("rd"),
             studentId: e,
             applicationId: s.id,
             kind: n,
             platform: L[n].media && d ? `${d}（${ft(s)}）` : "",
-            deadline: ["prescreen", "recorded", "portfolio"].includes(n) && a?.d || "",
+            deadline: ["prescreen", "recorded", "portfolio"].includes(n) && (r_mediaDl?.d || a?.d) || "",
             date: "",
             location: "",
             status: L[n].media ? "preparing" : "waiting",
@@ -1599,32 +1603,45 @@
   }
   function fqTaskSemanticKey(item, sid) {
     if (item?.semanticKey) return String(item.semanticKey);
-    const byTpl = { "tpl-docs": "docs", "tpl-account": "account", "tpl-ref": "ref", "tpl-submit": "submit", "tpl-received": "received", "tpl-rep": "rep", "tpl-teacher": "teacher", "tpl-upload": "upload", "tpl-live": "live", "tpl-offer": "offer" };
+    const byTpl = {
+      "tpl-docs": "docs", "tpl-account": "account", "tpl-ref": "ref", "tpl-submit": "submit", "tpl-received": "received",
+      "tpl-rep": "rep", "tpl-teacher": "teacher", "tpl-upload": "upload", "tpl-live": "live", "tpl-offer": "offer",
+      "dt-lang": "lang", "dt-docs": "docs", "dt-cv": "cv", "dt-account": "account", "dt-ref": "ref", "dt-ps": "ps",
+      "dt-submit": "submit", "dt-rep": "rep", "dt-rec": "rec", "dt-upload": "upload", "dt-live": "live", "dt-offer": "offer"
+    };
     let intent = item?.templateId && byTpl[item.templateId] || "";
     if (!intent) {
       const s = String(item?.title || "");
-      if (/邀请.*推荐人|跟进.*推荐信/.test(s)) intent = "ref";
-      else if (/注册.*申请平台账号|注册.*账号并核对/.test(s)) intent = "account";
-      else if (/复核申请表|正式提交申请/.test(s)) intent = "submit";
+      if (/语言直录|语言考试|语言冲刺|(?:报名|送分).*(?:雅思|托福|多邻国|德福|歌德|语言)|(?:雅思|托福|多邻国|德福|歌德).*送分/i.test(s)) intent = "lang";
+      else if (/收集护照|护照.*成绩单|中英文成绩单|在读.*证明|学位证明|证明材料|语言成绩单/.test(s)) intent = "docs";
+      else if (/简历|\bCV\b/i.test(s)) intent = "cv";
+      else if (/邀请.*推荐|跟进.*推荐|联系推荐|推荐信.*(?:提交|上传)|推荐人|推荐老师/.test(s)) intent = "ref";
+      else if (/注册.*(?:申请|系统|平台).*账号|注册.*账号并核对/.test(s)) intent = "account";
+      else if (/个人陈述|补充文书|\bPS\b|Personal\s*Statement/i.test(s)) intent = "ps";
       else if (/确认学校已收到/.test(s)) intent = "received";
-      else if (/收集护照|护照.*成绩单|语言成绩单/.test(s)) intent = "docs";
-      else if (/确定.*曲目.*录制|确定本校曲目/.test(s)) intent = "rep";
+      else if (/确定.*曲目|敲定.*曲目|面试曲目单|核查.*预审曲目/.test(s)) intent = "rep";
+      else if (/预约录音|预审视频录制|预审录像录制|录制预审|录制预录像/.test(s)) intent = "rec";
+      else if (/作品集乐谱|工程音频|创作阐述|Artist\s*Statement/i.test(s)) intent = "portfolio";
       else if (/专业老师审核.*(?:录像|作品)/.test(s)) intent = "teacher";
-      else if (/上传.*(?:录像|作品集)/.test(s)) intent = "upload";
-      else if (/准备现场.*考试|线上考试.*行程/.test(s)) intent = "live";
-      else if (/跟进录取结果|Offer\s*条件/.test(s)) intent = "offer";
+      else if (/上传.*(?:录像|视频|作品集)|提交.*(?:预审视频|预审录像|Acceptd|SlideRoom|Embark|DecisionDesk)|核对并提交「/i.test(s)) intent = "upload";
+      else if (/复核.*(?:申请表|网申|申请)|正式提交|(?:UCAS|Common\s*App|主网申).*(?:递交|提交)|提交网申/i.test(s)) intent = "submit";
+      else if (/准备现场.*考试|现场.*面试|线上面试|线上考试.*行程/.test(s)) intent = "live";
+      else if (/跟进录取结果|Offer\s*条件/i.test(s)) intent = "offer";
+      else if (/两个(?:独立|官网)截止日|奖学金(?:官网)?截止日|核对当年截止|专业要求细节/.test(s)) intent = "reqcheck";
     }
     if (!intent) return "";
     let scope = item?.scopeKey || "";
     if (!scope) {
-      if ("docs" === intent) scope = "stu:" + sid;
-      else if (["rep", "teacher", "upload", "live", "offer"].includes(intent)) {
+      if (["docs", "lang", "cv"].includes(intent)) scope = "stu:" + sid;
+      else if ("upload" === intent && item?.submissionId && C[bt.sub(item.submissionId)?.platform]?.media) scope = "sub:" + item.submissionId;
+      else if (["rep", "rec", "portfolio", "teacher", "upload", "live", "offer", "reqcheck"].includes(intent)) {
         scope = item?.applicationId ? "app:" + item.applicationId : item?.submissionId ? "sub:" + item.submissionId : "stu:" + sid;
       } else {
         let subId = item?.submissionId || null;
         if (!subId && item?.applicationId) {
-          const parts = bt.app(item.applicationId)?.parts || [];
-          if (1 === parts.length && parts[0]?.submissionId) subId = parts[0].submissionId;
+          const parts = bt.app(item.applicationId)?.parts || [],
+            p0Sub = parts[0]?.submissionId ? bt.sub(parts[0].submissionId) : null;
+          if ((1 === parts.length || kt(p0Sub)) && parts[0]?.submissionId) subId = parts[0].submissionId;
         }
         scope = subId ? "sub:" + subId : item?.applicationId ? "app:" + item.applicationId : "stu:" + sid;
       }
@@ -1655,6 +1672,7 @@
             };
           }(t).date || t.internalDeadline || "",
           allStuTasks = bt.tasksOf(e),
+          schObj = t.schoolId ? dt(t.schoolId) : null,
           l = [];
         for (const s of st.all("templates").filter(t => !1 !== t.active)) {
           if ("media" === s.cond && !d) continue;
@@ -1667,16 +1685,24 @@
             done: bt.activeAppsOf(e).every(Ot),
             ctx: "学生通用",
             prefix: ""
-          });else if ("submission" === s.scope) for (const e of a) e.sub && ("shared" !== s.cond || kt(e.sub)) && v.push({
-            scopeKey: "sub:" + e.sub.id,
-            sub: e.sub,
-            ref: Ct(e.sub.id) || o,
-            done: xt(e.sub),
-            ctx: kt(e.sub) ? `${It(e.sub)}（${wt(e.sub)} 共用）` : `${ft(t)} · ${It(e.sub)}`,
-            prefix: kt(e.sub) ? It(e.sub) : `${ft(t)} · ${It(e.sub)}`
-          });else {
+          });else if ("submission" === s.scope) for (const e of a) {
+            if (!e.sub || "shared" === s.cond && !kt(e.sub)) continue;
+            if (C[e.sub.platform]?.media && ("tpl-ref" === s.id || "tpl-received" === s.id)) continue;
+            const subLab = It(e.sub),
+              schLab = ft(t),
+              dupPrefix = subLab && (subLab.toLowerCase().startsWith(schLab.toLowerCase()) || schObj?.zh && subLab.startsWith(schObj.zh) || schObj?.en && subLab.toLowerCase().startsWith(schObj.en.toLowerCase())),
+              fullLab = kt(e.sub) ? subLab : dupPrefix ? subLab : `${schLab} · ${subLab}`;
+            v.push({
+              scopeKey: "sub:" + e.sub.id,
+              sub: e.sub,
+              ref: Ct(e.sub.id) || o,
+              done: xt(e.sub),
+              ctx: kt(e.sub) ? `${subLab}（${wt(e.sub)} 共用）` : fullLab,
+              prefix: fullLab
+            });
+          } else {
             if ("shared" === s.cond && !a.some(t => kt(t.sub))) continue;
-            const e = "media" === s.cond ? d?.deadline || o : "live" === s.cond && n?.date || o;
+            const e = "media" === s.cond ? d?.deadline || o : "live" === s.cond ? n?.date || "" : o;
             v.push({
               scopeKey: "app:" + t.id,
               ref: e,
@@ -1696,7 +1722,7 @@
             const existing = allStuTasks.find(x => (x.templateId === s.id && x.scopeKey === item.scopeKey) || (semKey && fqTaskSemanticKey(x, e) === semKey)) || null;
             let deferReason = "";
             if ("tpl-received" === s.id && item.sub && !xt(item.sub)) deferReason = "待提交后再跟进";
-            else if ("tpl-live" === s.id && !n?.date && d && !["passed", "submitted"].includes(d.status)) deferReason = "待预审通过或排期后";
+            else if ("tpl-live" === s.id && !n?.date) deferReason = "待预审通过或排期后";
             else if ("tpl-offer" === s.id && !Ot(t) && (!t.outcome?.type || "pending" === t.outcome.type)) deferReason = "待提交申请后再跟进";
             let due = item.ref ? c(item.ref, m) : "",
               needsDate = !1,
@@ -1782,7 +1808,7 @@
                 status: "todo",
                 blocked: !1,
                 blockedReason: "",
-                note: t.needsDate ? `模板日期 ${p(t.oldDate)} 已过，已错峰暂定为 ${p(fb)}，请确认` : t.dueDate ? "" : `没有可参考的截止日期，暂定为 ${p(fb)}，请确认`,
+                note: "",
                 effect: t.tpl.effect || "",
                 templateId: t.tpl.id,
                 scopeKey: t.scopeKey,
