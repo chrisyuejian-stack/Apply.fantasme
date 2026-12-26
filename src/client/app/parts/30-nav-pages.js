@@ -835,8 +835,10 @@
     if (!s) return !0;
     if (/英国|UK/i.test(s) && /英国|UK|Britain|England|Scotland/i.test(a)) return !0;
     if (/美国|US/i.test(s) && /美国|US|America/i.test(a)) return !0;
-    if (/欧洲|\bEU\b/i.test(s) && /德国|奥地利|法国|意大利|瑞士|欧洲|荷兰|芬兰|Netherlands|Finland|^NL$|^FI$|^DE$|^AT$|^CH$|^FR$/i.test(a)) return !0;
-    if (/德国|奥地利|法国|意大利|瑞士/i.test(s) && /德国|奥地利|法国|意大利|瑞士|欧洲|^DE$|^AT$|^CH$|^FR$/i.test(a)) return !0;
+    if (/欧洲|\bEU\b/i.test(s) && /德国|奥地利|法国|意大利|瑞士|欧洲|荷兰|芬兰|Germany|Austria|Netherlands|Finland|^NL$|^FI$|^DE$|^AT$|^CH$|^FR$/i.test(a)) return !0;
+    if (/德国|\bDE\b|Germany/i.test(s) && /德国|Germany|^DE$/i.test(a)) return !0;
+    if (/奥地利|\bAT\b|Austria/i.test(s) && /奥地利|Austria|^AT$/i.test(a)) return !0;
+    if (/法国|意大利|瑞士/i.test(s) && /法国|意大利|瑞士|欧洲|^CH$|^FR$|^IT$/i.test(a)) return !0;
     if (/荷兰|\bNL\b|Netherlands/i.test(s) && /荷兰|Netherlands|^NL$/i.test(a)) return !0;
     if (/芬兰|\bFI\b|Finland/i.test(s) && /芬兰|Finland|^FI$/i.test(a)) return !0;
     if (/加拿大|\bCA\b/i.test(s) && /加拿大|Canada|^CA$/i.test(a)) return !0;
@@ -854,7 +856,12 @@
     rwcmd: "威皇 卡迪夫",
     guildhall: "市政厅 gsmd 伦敦",
     trinity: "三一拉班 tl 伦敦",
-    leeds: "利兹 lcm",
+    leeds: "利兹音乐学院 lcm",
+    leedsuni: "利兹大学 利兹大学音乐学院 university of leeds 英国",
+    surrey: "萨里大学 tonmeister 录音 英国",
+    bristol: "布里斯托大学 布大 电影配乐 英国",
+    york: "约克大学 音乐制作 音乐科技 英国",
+    artsed: "伦敦艺术教育学院 音乐剧 伦敦 英国",
     uclioe: "ucl ioe 伦敦大学学院 教育学院 伦敦",
     mountview: "蒙特维尤 音乐剧 伦敦 uea",
     rcssd: "皇家中央演讲戏剧学院 central cssd 音乐剧 伦敦",
@@ -876,6 +883,8 @@
     cva: "阿姆斯特丹音乐学院 ahk 荷兰 欧洲",
     koncon: "海牙皇家音乐学院 海牙 荷兰 欧洲",
     sibelius: "西贝柳斯 赫尔辛基艺术大学 uniarts 芬兰 欧洲",
+    mdw: "维也纳国立音乐与表演艺术大学 维也纳音乐大学 奥地利 欧洲",
+    eisler: "柏林汉斯艾斯勒音乐学院 艾斯勒 汉斯艾斯勒 hfm berlin 德国 欧洲",
     berklee: "伯克利 波士顿 bcm",
     berkleevalencia: "伯克利 瓦伦西亚 西班牙",
     juilliard: "茱莉亚 朱莉亚 朱丽亚 纽约",
@@ -905,7 +914,20 @@
     vanderbilt: "范德堡 布莱尔 blair 纳什维尔",
     uiuc: "伊利诺伊 香槟 illinois",
     stonybrook: "石溪 纽约州立 suny sbu 纽约",
-    cuboulder: "科罗拉多 博尔德 cu boulder 科州"
+    cuboulder: "科罗拉多 博尔德 cu boulder 科州",
+    umkc: "密苏里堪萨斯城 堪萨斯城 作曲 密苏里",
+    umd: "马里兰大学 马大 帕克分校 noi 马里兰",
+    depaul: "德保罗 芝加哥 srt 录音",
+    uncsa: "北卡艺术学院 北卡罗来纳艺术学院 电影配乐 北卡",
+    syracuse: "雪城大学 setnor bandier 音乐商业 纽约",
+    umn: "明尼苏达大学 明大 双城 音乐治疗 明尼苏达",
+    uwmadison: "威斯康星大学 麦迪逊 wisc mead witter",
+    uw: "华盛顿大学 西雅图 华大 washington",
+    smu: "南卫理公会大学 梅多斯 meadows 达拉斯 德州",
+    uhmoores: "休斯顿大学 摩尔斯 moores 休斯顿 德州",
+    asu: "亚利桑那州立大学 凤凰城 坦佩 流行音乐 音乐剧",
+    ithaca: "伊萨卡学院 srt 录音 音乐剧 纽约",
+    shenandoah: "雪兰多音乐学院 mprt 录音 音乐剧 弗吉尼亚"
   };
   function diyMatchSchoolQ(t, e) {
     const s = String(e || "").trim().toLowerCase();
