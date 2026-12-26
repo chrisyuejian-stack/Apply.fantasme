@@ -156,17 +156,41 @@
       ucas_ug: {
         label: "UCAS Undergraduate",
         shared: !0,
-        note: "基础信息、Personal Statement、推荐信一次提交，覆盖所有志愿（部分音乐学院专业走这里）"
+        note: "基础信息、Personal Statement、推荐信一次提交，覆盖所有志愿（英国综合大学本科走这里）"
       },
       common_app: {
         label: "Common App",
         shared: !0,
-        note: "主文书与基础信息共用；各校可能另有补充申请"
+        note: "主文书与基础信息共用；各校可能另有补充申请（美国综合大学本科走这里）"
       },
       school_portal: {
         label: "学校 / 学院自有申请系统",
         shared: !1,
         note: "每所学校单独提交，可自定义名称（如 Jacobs Supplemental Application）"
+      },
+      acceptd: {
+        label: "Acceptd",
+        shared: !1,
+        media: !0,
+        note: "预审录像、作品集与补充材料上传平台（按学校单独提交）"
+      },
+      slideroom: {
+        label: "SlideRoom",
+        shared: !1,
+        media: !0,
+        note: "作品集与媒体补充材料上传平台（按学校单独提交）"
+      },
+      embark: {
+        label: "Embark",
+        shared: !1,
+        media: !0,
+        note: "部分音乐学院预审与申请上传平台（按学校单独提交）"
+      },
+      decision_desk: {
+        label: "DecisionDesk",
+        shared: !1,
+        media: !0,
+        note: "部分院校预审录像与媒体评审平台（按学校单独提交）"
       },
       direct: {
         label: "邮件 / 纸质直申",
@@ -460,26 +484,178 @@
     nt = t => it().taxonomy.majors.find(e => e.id === t) || null,
     ot = t => nt(t)?.zh || t || "—",
     lt = t => it().taxonomy.cats.find(e => e.id === t)?.zh || t,
-    rt = t => it().taxonomy.stages.find(e => e.id === t)?.zh || t;
+    rt = t => Array.isArray(t) ? t.map(e => it().taxonomy.stages.find(s => s.id === e)?.zh || e).join(" / ") : it().taxonomy.stages.find(e => e.id === t)?.zh || t;
   function ct(t, e) {
     if (!t || !t.length) return !0;
     const s = nt(e);
     return t.some(t => "*" === t || t === e || "@" === t[0] && s && (s.group === t.slice(1) || s.sub === t.slice(1)));
   }
   const ut = (t, e) => !t || "ALL" === t || t === e;
+  function fqDeadlineKinds(t) {
+    const e = Array.isArray(t?.k) ? t.k.filter(Boolean).map(String) : t?.k ? [String(t.k)] : [];
+    return e.length ? e : ["app"];
+  }
+  function fqMajorMatchScore(t, e) {
+    if (!e) return 0;
+    const s = Array.isArray(t) && t.length ? t : ["*"];
+    if (!e) return 0;
+    const a = nt(e);
+    let i = -1;
+    for (const t of s) {
+      const s = t === e ? 3 : a?.sub && t === "@" + a.sub ? 2 : a?.group && t === "@" + a.group ? 1 : "*" === t ? 0 : -1;
+      i = Math.max(i, s);
+    }
+    return i;
+  }
+  function fqFilterSpecificDeadlines(t, e, s) {
+    const a = (t || []).filter(t => ut(t.lv, e) && ct(t.mj, s));
+    if (!a.length) return [];
+    const i = t => {
+        const a = fqMajorMatchScore(t.mj, s);
+        return a < 0 ? -1 : 2 * a + (e && t.lv === e ? 1 : 0);
+      },
+      d = {},
+      n = {};
+    for (const t of a) {
+      const e = i(t);
+      if (e < 0) continue;
+      const s = /^\d{4}-\d{2}-\d{2}/.test(String(t.d || ""));
+      for (const a of fqDeadlineKinds(t)) n[a] = Math.max(n[a] ?? -1, e), s && (d[a] = Math.max(d[a] ?? -1, e));
+    }
+    return a.filter(t => {
+      const e = i(t);
+      if (e < 0) return !1;
+      const s = /^\d{4}-\d{2}-\d{2}/.test(String(t.d || ""));
+      return fqDeadlineKinds(t).some(t => {
+        const a = d[t] ?? -1;
+        return s ? e >= a : a < 0 ? e >= (n[t] ?? -1) : e > a;
+      });
+    });
+  }
+  function fqPickBestDeadline(t, e = ["app"], s = "", a = "") {
+    const i = (t || []).filter(t => /^\d{4}-\d{2}-\d{2}/.test(String(t?.d || "")) && fqDeadlineKinds(t).some(t => e.includes(t)));
+    if (!i.length) return null;
+    const d = String(a || ""),
+      n = /artist\s*diploma|opera\s*studies|演奏家文凭|艺术家文凭|歌剧研究|\bdma\b|\bphd\b|博士/i,
+      o = n.test(d) ? i : i.filter(t => !n.test(`${t.p || ""} ${t.pen || ""}`)),
+      r = (o.length ? o : i).slice().sort((t, e) => String(t.d).localeCompare(String(e.d))),
+      c = s || ("function" == typeof l ? l() : "");
+    if (c) {
+      const t = r.filter(t => String(t.d).slice(0, 10) >= c);
+      if (t.length) return t[0];
+    }
+    return r[r.length - 1] || r[0];
+  }
+  function fqSchoolNotOfferedReason(t, e, s) {
+    const a = fqSchoolObj(t);
+    if (!a || !s) return "";
+    const i = String(e || "PG").toUpperCase();
+    if (Array.isArray(a.offers?.[i]) && a.offers[i].includes(s)) return "";
+    if (Array.isArray(a.related?.[i]) && a.related[i].includes(s)) return "";
+    if (Array.isArray(a.pending?.[i]) && a.pending[i].includes(s)) return "";
+    const d = a.notOffered || {},
+      n = Object.keys(d).find(t => {
+        const [e, a] = String(t).split(":");
+        return ("ALL" === e || e === i) && (a === s || Boolean(a && "@" === a[0] && ct([a], s)));
+      });
+    if (n) return String(d[n] || "该校本学位层次未开设该专业方向");
+    const o = (a.programmeCoverage || []).find(t => ("ALL" === t.level || t.level === i) && t.major === s)?.reason || "";
+    return Array.isArray(a.none?.[i]) && a.none[i].includes(s) ? o || "该校本学位层次未开设该专业方向" : Array.isArray(a.offers?.[i]) && a.offers[i].length ? o || "该校本学位层次未开设该专业方向" : "";
+  }
+  function fqStripNegatedPlatforms(t) {
+    return String(t || "").replace(/(?:非|不走|不通过|不接受|不使用|无需|not\s+(?:on|via|using)|non[-\s]*)\s*(?:ucas(?:\s*conservatoires|\s*undergraduate)?|common\s*app(?:lication)?|acceptd|slideroom|embark|decision\s*desk)/gi, " ");
+  }
+  function fqDetectSchoolChannels(t, e = "") {
+    const s = fqSchoolObj(t),
+      a = String(e || "").toUpperCase(),
+      i = s ? fqResolveSchoolPortals(s, a).filter(t => "web" !== t.id) : [],
+      d = String(s?.system || ""),
+      n = fqStripNegatedPlatforms(d);
+    let o = n;
+    if (a && /[；;\n]/.test(n)) {
+      const t = n.split(/[；;\n]+/).map(t => t.trim()).filter(Boolean),
+        e = "PG" === a ? /研究生|硕士|\bPG\b|\bMaster|\bMM\b|\bMMus\b|\bMA\b/i : /本科|\bUG\b|\bBMus\b|\bBM\b|\bBA\b/i,
+        s = "PG" === a ? /本科|\bUG\b/i : /研究生|硕士|\bPG\b/i,
+        i = t.find(t => e.test(t)) || t.find(t => !s.test(t));
+      i && (o = i);
+    }
+    const l = i.find(t => "primary" === t.role && !C[t.platform]?.media);
+    let r = l?.platform || "";
+    r || (r = /ucas\s*conserv/i.test(o) ? "ucas_conservatoires" : /ucas/i.test(o) ? "ucas_ug" : /common\s*app/i.test(o) ? "common_app" : "school_portal");
+    "PG" === a && ("ucas_ug" === r || "common_app" === r) && (r = "school_portal");
+    const c = [],
+      u = new Set();
+    for (const t of i) if (("media" === t.role || C[t.platform]?.media) && C[t.platform]?.media && !u.has(t.platform)) u.add(t.platform), c.push({
+      platform: t.platform,
+      label: t.label || C[t.platform]?.label || t.platform,
+      url: t.url || ""
+    });
+    for (const [t, e, s] of [["acceptd", /acceptd/i, "Acceptd"], ["slideroom", /slideroom/i, "SlideRoom"], ["embark", /embark/i, "Embark"], ["decision_desk", /decision\s*desk/i, "DecisionDesk"]]) e.test(n) && !u.has(t) && (u.add(t), c.push({
+      platform: t,
+      label: s,
+      url: ""
+    }));
+    const p = C[r]?.shared ? C[r].label : l?.label && "学校官网" !== l.label && !C[r]?.shared ? l.label : d || (s?.en ? `${s.en} 网申系统` : "学校自有申请系统");
+    return {
+      primaryPlatform: r,
+      primaryName: p,
+      isShared: !!C[r]?.shared,
+      mediaPortals: c
+    };
+  }
+  const FQ_PORTFOLIO_MAJORS = new Set(["composition", "filmscoring", "songwriting", "production", "musictech"]),
+    FQ_ACADEMIC_MAJORS = new Set(["musicbiz", "musicology", "musiced"]);
+  function fqMajorTaskProfile(t, e = [], s = null, a = "") {
+    const i = String(t || ""),
+      d = FQ_ACADEMIC_MAJORS.has(i) ? "academic" : FQ_PORTFOLIO_MAJORS.has(i) ? "portfolio" : "performance",
+      n = Array.isArray(e) ? e : [],
+      o = n.filter(t => "audition" === t.cat || "portfolio" === t.cat),
+      l = o.filter(t => "audition" === t.cat),
+      r = l.filter(t => !(t.majors || []).includes("*")),
+      c = l.map(t => [t.zh, t.en, ...(t.stages || []).map(t => `${t.t || ""} ${t.zh || ""} ${t.en || ""}`)].join(" ")).join(" "),
+      u = r.map(t => [t.zh, t.en, ...(t.stages || []).map(t => `${t.t || ""} ${t.zh || ""} ${t.en || ""}`)].join(" ")).join(" "),
+      p = o.flatMap(t => (t.stages || []).flatMap(t => Array.isArray(t.k) ? t.k : t.k ? [t.k] : [])),
+      m = o.length > 0 && o.every(t => "portfolio" !== t.cat && /不考试|无需试音|不设试音|无试音|免试音|不设专业考试|no\s+audition/i.test(`${t.zh || ""} ${t.en || ""}`)),
+      v = l.length > 0 && l.every(t => /免预审|无预审|无需预审|不设预审|no\s+pre-?screen/i.test(`${t.zh || ""} ${t.en || ""}`)),
+      h = s ? mt({
+        schoolId: "string" == typeof s ? s : s.id,
+        level: a,
+        majorId: i
+      }) : [],
+      b = h.some(t => t.d && fqDeadlineKinds(t).some(t => "pre" === t || "rec" === t)),
+      g = p.some(t => "pre" === t || "rec" === t),
+      f = !v && /预审|初筛|初试录像|录像初筛|(?:提交|上传).{0,10}(?:录像|视频)|pre-?screen|recorded\s+audition|video\s+audition/i.test("performance" === d ? c : u),
+      k = "portfolio" === d || n.some(t => "portfolio" === t.cat) || "musiced" === i && /作品集|教学视频|portfolio/i.test(c),
+      w = !m && ("performance" === d || "musiced" === i && l.some(t => !/不考试|无需试音/i.test(t.zh || "")) && /曲目|演奏|演唱|repertoire|audition/i.test(c) || r.some(t => /曲目|演奏|演唱|视奏|repertoire/i.test(`${t.zh || ""} ${t.en || ""}`))),
+      y = !m && !v && "academic" !== d && ("portfolio" !== d ? o.length ? g || f || b : "performance" === d : r.length > 0 && (g || f)),
+      x = !m && (p.some(t => ["final", "live", "audition", "online"].includes(t)) || /现场|线下|复试|终试|线上面试|live\s+audition|online\s+audition/i.test("performance" === d ? c : u) || !o.length && "performance" === d),
+      S = p.some(t => "int" === t || "interview" === t) || ("academic" === d || "portfolio" === d) && /面试|interview|kira|口试/i.test(c || n.map(t => t.zh || "").join(" ")),
+      I = [];
+    return k && I.push("portfolio"), y && I.push("prescreen"), x && I.push(/线上面试|线上考试|online\s+audition/i.test(c) && !/现场|live\s+audition/i.test(c) ? "online" : "live"), S && !I.includes("live") && !I.includes("online") && I.push("interview"), {
+      kind: d,
+      noAudition: m,
+      hasPortfolio: k,
+      needsRepertoire: w,
+      hasPrescreenVideo: y,
+      hasLiveOrOnline: x,
+      hasInterview: S,
+      suggestedRounds: I
+    };
+  }
   function pt(t) {
     return t.schoolId ? it().records.filter(e => e.school === t.schoolId && ut(e.level, t.level) && ct(e.majors, t.majorId)).sort((t, e) => (t.order || 0) - (e.order || 0)) : [];
   }
   function mt(t) {
     const e = dt(t.schoolId);
-    if (!e) return [];
-    const s = (e.deadlines || []).filter(e => ut(e.lv, t.level) && ct(e.mj, t.majorId)),
-      a = s.filter(t => !(t.mj || []).includes("*"));
-    return a.length ? a : s;
+    return e ? fqFilterSpecificDeadlines(e.deadlines || [], t.level, t.majorId) : [];
   }
-  function vt(t) {
-    const e = dt(t)?.system || "";
-    return /acceptd/i.test(e) ? "Acceptd" : /youtube|vimeo/i.test(e) ? "YouTube / Vimeo 链接" : /embark/i.test(e) ? "Embark" : "";
+  function vt(t, e = "") {
+    const s = dt(t);
+    if (!s) return "";
+    const a = fqDetectSchoolChannels(s, e);
+    if (a.mediaPortals.length) return a.mediaPortals[0].label;
+    const i = fqStripNegatedPlatforms(s.system || "");
+    return /youtube|vimeo/i.test(i) ? "YouTube / Vimeo 链接" : "";
   }
   const FQ_DEFAULT_PLATFORMS = [{
       id: "ucas_conservatoires",
@@ -3216,9 +3392,11 @@
         })}${Le("schoolName", "院校名称（手动）", "", "text", {
           placeholder: "仅“其他院校”需要填写，如 IU Jacobs"
         })}\n      ${Le("level", "学位层次", s.level, "select", {
-          options: us
+          options: us,
+          attrs: 'data-act="app-school-change"'
         })}${Le("majorId", "专业方向", s.majorId, "select", {
-          options: cs()
+          options: cs(),
+          attrs: 'data-act="app-school-change"'
         })}\n      ${Le("program", "具体项目名称", "", "text", {
           placeholder: "如 BMus (Hons)",
           required: !0
@@ -3256,24 +3434,26 @@
               skipTpl: [],
               parts: []
             },
-            a = s.schoolId ? mt(s).find(t => t.d) : null;
+            o_dls = s.schoolId ? mt(s) : [],
+            a = o_dls.length ? fqPickBestDeadline(o_dls, ["app"], l(), s.program) || o_dls.find(t => t.d && !fqDeadlineKinds(t).every(t => ["pre", "rec", "doc"].includes(t))) || o_dls.find(t => t.d) : null,
+            r_mediaDl = o_dls.length ? fqPickBestDeadline(o_dls, ["pre", "rec"], l(), s.program) || a : null;
           s.parts.push(hs(e, t.platform, t.subName, "主申请", a ? {
             date: a.d,
             verified: !1,
-            note: "院校库预填，待核实"
+            note: a.p ? `院校库预填（${a.p}），待核实` : "院校库预填，待核实"
           } : {
             date: "",
             verified: !1,
             note: ""
           })), st.put("applications", s);
-          const d = vt(s.schoolId);
+          const d = vt(s.schoolId, s.level);
           for (const n of t.rounds || []) st.put("rounds", {
             id: i("rd"),
             studentId: e,
             applicationId: s.id,
             kind: n,
             platform: L[n].media && d ? `${d}（${ft(s)}）` : "",
-            deadline: ["prescreen", "recorded", "portfolio"].includes(n) && a?.d || "",
+            deadline: ["prescreen", "recorded", "portfolio"].includes(n) && (r_mediaDl?.d || a?.d) || "",
             date: "",
             location: "",
             status: L[n].media ? "preparing" : "waiting",
@@ -4655,32 +4835,45 @@
   }
   function fqTaskSemanticKey(item, sid) {
     if (item?.semanticKey) return String(item.semanticKey);
-    const byTpl = { "tpl-docs": "docs", "tpl-account": "account", "tpl-ref": "ref", "tpl-submit": "submit", "tpl-received": "received", "tpl-rep": "rep", "tpl-teacher": "teacher", "tpl-upload": "upload", "tpl-live": "live", "tpl-offer": "offer" };
+    const byTpl = {
+      "tpl-docs": "docs", "tpl-account": "account", "tpl-ref": "ref", "tpl-submit": "submit", "tpl-received": "received",
+      "tpl-rep": "rep", "tpl-teacher": "teacher", "tpl-upload": "upload", "tpl-live": "live", "tpl-offer": "offer",
+      "dt-lang": "lang", "dt-docs": "docs", "dt-cv": "cv", "dt-account": "account", "dt-ref": "ref", "dt-ps": "ps",
+      "dt-submit": "submit", "dt-rep": "rep", "dt-rec": "rec", "dt-upload": "upload", "dt-live": "live", "dt-offer": "offer"
+    };
     let intent = item?.templateId && byTpl[item.templateId] || "";
     if (!intent) {
       const s = String(item?.title || "");
-      if (/邀请.*推荐人|跟进.*推荐信/.test(s)) intent = "ref";
-      else if (/注册.*申请平台账号|注册.*账号并核对/.test(s)) intent = "account";
-      else if (/复核申请表|正式提交申请/.test(s)) intent = "submit";
+      if (/语言直录|语言考试|语言冲刺|(?:报名|送分).*(?:雅思|托福|多邻国|德福|歌德|语言)|(?:雅思|托福|多邻国|德福|歌德).*送分/i.test(s)) intent = "lang";
+      else if (/收集护照|护照.*成绩单|中英文成绩单|在读.*证明|学位证明|证明材料|语言成绩单/.test(s)) intent = "docs";
+      else if (/简历|\bCV\b/i.test(s)) intent = "cv";
+      else if (/邀请.*推荐|跟进.*推荐|联系推荐|推荐信.*(?:提交|上传)|推荐人|推荐老师/.test(s)) intent = "ref";
+      else if (/注册.*(?:申请|系统|平台).*账号|注册.*账号并核对/.test(s)) intent = "account";
+      else if (/个人陈述|补充文书|\bPS\b|Personal\s*Statement/i.test(s)) intent = "ps";
       else if (/确认学校已收到/.test(s)) intent = "received";
-      else if (/收集护照|护照.*成绩单|语言成绩单/.test(s)) intent = "docs";
-      else if (/确定.*曲目.*录制|确定本校曲目/.test(s)) intent = "rep";
+      else if (/确定.*曲目|敲定.*曲目|面试曲目单|核查.*预审曲目/.test(s)) intent = "rep";
+      else if (/预约录音|预审视频录制|预审录像录制|录制预审|录制预录像/.test(s)) intent = "rec";
+      else if (/作品集乐谱|工程音频|创作阐述|Artist\s*Statement/i.test(s)) intent = "portfolio";
       else if (/专业老师审核.*(?:录像|作品)/.test(s)) intent = "teacher";
-      else if (/上传.*(?:录像|作品集)/.test(s)) intent = "upload";
-      else if (/准备现场.*考试|线上考试.*行程/.test(s)) intent = "live";
-      else if (/跟进录取结果|Offer\s*条件/.test(s)) intent = "offer";
+      else if (/上传.*(?:录像|视频|作品集)|提交.*(?:预审视频|预审录像|Acceptd|SlideRoom|Embark|DecisionDesk)|核对并提交「/i.test(s)) intent = "upload";
+      else if (/复核.*(?:申请表|网申|申请)|正式提交|(?:UCAS|Common\s*App|主网申).*(?:递交|提交)|提交网申/i.test(s)) intent = "submit";
+      else if (/准备现场.*考试|现场.*面试|线上面试|线上考试.*行程/.test(s)) intent = "live";
+      else if (/跟进录取结果|Offer\s*条件/i.test(s)) intent = "offer";
+      else if (/两个(?:独立|官网)截止日|奖学金(?:官网)?截止日|核对当年截止|专业要求细节/.test(s)) intent = "reqcheck";
     }
     if (!intent) return "";
     let scope = item?.scopeKey || "";
     if (!scope) {
-      if ("docs" === intent) scope = "stu:" + sid;
-      else if (["rep", "teacher", "upload", "live", "offer"].includes(intent)) {
+      if (["docs", "lang", "cv"].includes(intent)) scope = "stu:" + sid;
+      else if ("upload" === intent && item?.submissionId && C[bt.sub(item.submissionId)?.platform]?.media) scope = "sub:" + item.submissionId;
+      else if (["rep", "rec", "portfolio", "teacher", "upload", "live", "offer", "reqcheck"].includes(intent)) {
         scope = item?.applicationId ? "app:" + item.applicationId : item?.submissionId ? "sub:" + item.submissionId : "stu:" + sid;
       } else {
         let subId = item?.submissionId || null;
         if (!subId && item?.applicationId) {
-          const parts = bt.app(item.applicationId)?.parts || [];
-          if (1 === parts.length && parts[0]?.submissionId) subId = parts[0].submissionId;
+          const parts = bt.app(item.applicationId)?.parts || [],
+            p0Sub = parts[0]?.submissionId ? bt.sub(parts[0].submissionId) : null;
+          if ((1 === parts.length || kt(p0Sub)) && parts[0]?.submissionId) subId = parts[0].submissionId;
         }
         scope = subId ? "sub:" + subId : item?.applicationId ? "app:" + item.applicationId : "stu:" + sid;
       }
@@ -4711,6 +4904,7 @@
             };
           }(t).date || t.internalDeadline || "",
           allStuTasks = bt.tasksOf(e),
+          schObj = t.schoolId ? dt(t.schoolId) : null,
           l = [];
         for (const s of st.all("templates").filter(t => !1 !== t.active)) {
           if ("media" === s.cond && !d) continue;
@@ -4723,16 +4917,24 @@
             done: bt.activeAppsOf(e).every(Ot),
             ctx: "学生通用",
             prefix: ""
-          });else if ("submission" === s.scope) for (const e of a) e.sub && ("shared" !== s.cond || kt(e.sub)) && v.push({
-            scopeKey: "sub:" + e.sub.id,
-            sub: e.sub,
-            ref: Ct(e.sub.id) || o,
-            done: xt(e.sub),
-            ctx: kt(e.sub) ? `${It(e.sub)}（${wt(e.sub)} 共用）` : `${ft(t)} · ${It(e.sub)}`,
-            prefix: kt(e.sub) ? It(e.sub) : `${ft(t)} · ${It(e.sub)}`
-          });else {
+          });else if ("submission" === s.scope) for (const e of a) {
+            if (!e.sub || "shared" === s.cond && !kt(e.sub)) continue;
+            if (C[e.sub.platform]?.media && ("tpl-ref" === s.id || "tpl-received" === s.id)) continue;
+            const subLab = It(e.sub),
+              schLab = ft(t),
+              dupPrefix = subLab && (subLab.toLowerCase().startsWith(schLab.toLowerCase()) || schObj?.zh && subLab.startsWith(schObj.zh) || schObj?.en && subLab.toLowerCase().startsWith(schObj.en.toLowerCase())),
+              fullLab = kt(e.sub) ? subLab : dupPrefix ? subLab : `${schLab} · ${subLab}`;
+            v.push({
+              scopeKey: "sub:" + e.sub.id,
+              sub: e.sub,
+              ref: Ct(e.sub.id) || o,
+              done: xt(e.sub),
+              ctx: kt(e.sub) ? `${subLab}（${wt(e.sub)} 共用）` : fullLab,
+              prefix: fullLab
+            });
+          } else {
             if ("shared" === s.cond && !a.some(t => kt(t.sub))) continue;
-            const e = "media" === s.cond ? d?.deadline || o : "live" === s.cond && n?.date || o;
+            const e = "media" === s.cond ? d?.deadline || o : "live" === s.cond ? n?.date || "" : o;
             v.push({
               scopeKey: "app:" + t.id,
               ref: e,
@@ -4752,7 +4954,7 @@
             const existing = allStuTasks.find(x => (x.templateId === s.id && x.scopeKey === item.scopeKey) || (semKey && fqTaskSemanticKey(x, e) === semKey)) || null;
             let deferReason = "";
             if ("tpl-received" === s.id && item.sub && !xt(item.sub)) deferReason = "待提交后再跟进";
-            else if ("tpl-live" === s.id && !n?.date && d && !["passed", "submitted"].includes(d.status)) deferReason = "待预审通过或排期后";
+            else if ("tpl-live" === s.id && !n?.date) deferReason = "待预审通过或排期后";
             else if ("tpl-offer" === s.id && !Ot(t) && (!t.outcome?.type || "pending" === t.outcome.type)) deferReason = "待提交申请后再跟进";
             let due = item.ref ? c(item.ref, m) : "",
               needsDate = !1,
@@ -4838,7 +5040,7 @@
                 status: "todo",
                 blocked: !1,
                 blockedReason: "",
-                note: t.needsDate ? `模板日期 ${p(t.oldDate)} 已过，已错峰暂定为 ${p(fb)}，请确认` : t.dueDate ? "" : `没有可参考的截止日期，暂定为 ${p(fb)}，请确认`,
+                note: "",
                 effect: t.tpl.effect || "",
                 templateId: t.tpl.id,
                 scopeKey: t.scopeKey,
@@ -6346,32 +6548,36 @@
       if ("doc-mine" === s) return ts.mine = e.checked, void Vs();
       if ("app-school-change" === s) {
         const t = e.form,
-          s = e.value,
-          i = dt(s);
-        if (i && ke(s) && (document.getElementById("roundHint").textContent = "正在加载院校要求…", Ie(s).then(() => {
+          s = t?.elements?.schoolId ? t.elements.schoolId.value : e.value,
+          i = dt(s),
+          loading = Boolean(i && ke(s));
+        if (loading && (document.getElementById("roundHint").textContent = "正在加载院校要求…", Ie(s).then(() => {
           e.isConnected && e.dispatchEvent(new Event("change", {
             bubbles: !0
           }));
         })), t.elements.schoolName.closest(".field").style.display = "__custom" === s ? "" : "none", i) {
-          const e = function (t, e) {
-            const s = (dt(t)?.system || "").toLowerCase();
-            return s.includes("ucas conservatoires") ? "ucas_conservatoires" : s.includes("ucas") ? "ucas_ug" : s.includes("common app") ? "common_app" : (s.includes("直申") || s.includes("direct") || s.includes("portal"), "school_portal");
-          }(s);
-          t.elements.platform.value = e, document.getElementById("platHint").textContent = `院校库：${i.system}` + (C[e].shared ? " · 共用平台会并入该学生已有的提交记录" : "");
           const d = {
               schoolId: s,
               level: t.elements.level.value,
               majorId: t.elements.majorId.value
             },
-            n = mt(d);
-          document.getElementById("dlHint").innerHTML = n.map(t => `${t.d ? p(t.d) : "未公布"}${t.p ? " · " + a(t.p) : ""}`).join("<br>") + '<div class="tiny muted2">将作为“待核实”预填</div>';
-          const o = f(pt(d).filter(t => "audition" === t.cat || "portfolio" === t.cat).flatMap(t => (t.stages || []).map(t => t.t || rt(t.k)))),
-            l = i.notOffered || {},
-            r = Object.keys(l).find(t => {
-              const [e, s] = t.split(":");
-              return ("ALL" === e || e === d.level) && (s === d.majorId || s && "@" === s[0] && ct([s], d.majorId));
+            ch = fqDetectSchoolChannels(i, d.level),
+            plat = ch.primaryPlatform;
+          t.elements.platform.value = plat;
+          const mediaNote = ch.mediaPortals.length ? ` · 预审/作品集平台：${ch.mediaPortals.map(t => t.label).join(" / ")}` : "";
+          document.getElementById("platHint").textContent = `院校库：${i.system || ch.primaryName}${mediaNote}` + (C[plat]?.shared ? " · 共用平台会并入该学生已有的提交记录" : "");
+          const n = mt(d);
+          document.getElementById("dlHint").innerHTML = (n.length ? n.map(t => `${t.d ? p(t.d) : "未公布"}${t.p ? " · " + a(t.p) : ""}${t.pen && !t.d ? " · " + a(t.pen) : ""}`).join("<br>") : '<span class="muted2">暂无已登记截止日期</span>') + '<div class="tiny muted2">将作为“待核实”预填</div>';
+          if (!loading) {
+            const r_not = fqSchoolNotOfferedReason(i, d.level, d.majorId),
+              recs = r_not ? [] : pt(d),
+              o = f(recs.filter(t => "audition" === t.cat || "portfolio" === t.cat).flatMap(t => (t.stages || []).map(t => t.t || rt(t.k)))),
+              prof = fqMajorTaskProfile(d.majorId, recs, i, d.level);
+            t.querySelectorAll('input[name="rounds"]').forEach(t => {
+              t.checked = !r_not && prof.suggestedRounds.includes(t.value);
             });
-          document.getElementById("roundHint").innerHTML = (r ? `<span style="color:var(--err)">注意：${a(l[r])}</span><br>` : "") + (o.length ? "院校库中的考试路径：" + a(o.join(" / ")) : "院校库没有该专业的考试路径，请手动选择。");
+            document.getElementById("roundHint").innerHTML = (r_not ? `<span style="color:var(--err)">注意：${a(r_not)}</span><br>` : "") + (o.length ? "院校库中的考试路径：" + a(o.join(" / ")) + "（已为你自动勾选对应轮次）" : r_not ? "该校当前学位层次未开设此专业方向，请核实项目。" : prof.noAudition ? "院校库标注该专业无需演奏/演唱考试。" : "已按专业类型预勾选常用轮次，可按需调整。");
+          }
         }
         return;
       }
@@ -6661,7 +6867,7 @@
               id: "dtask-2",
               acct: "diy-1",
               appId: "dapp-1",
-              title: "录制预录像",
+              title: "录制预审录像",
               due: c(e, 20),
               status: "todo",
               src: "院校要求生成"
@@ -7182,6 +7388,55 @@
     const a = [t?.id, t?.en, t?.zh, t?.abbr, t?.country, t?.city_zh, t?.city_en, DIY_SCHOOL_ALIASES[t?.id] || ""].filter(Boolean).join(" ").toLowerCase();
     return s.split(/\s+/).every(t => a.includes(t));
   }
+  function diySchoolNotOfferedReason(t, e, s) {
+    if ("function" == typeof fqSchoolNotOfferedReason) return fqSchoolNotOfferedReason(t, e, s);
+    const a = "string" == typeof t ? dt(t) : t;
+    if (!a || !s) return "";
+    const i = String(e || "PG").toUpperCase();
+    if (Array.isArray(a.offers?.[i]) && a.offers[i].includes(s)) return "";
+    if (Array.isArray(a.related?.[i]) && a.related[i].includes(s)) return "";
+    if (Array.isArray(a.pending?.[i]) && a.pending[i].includes(s)) return "";
+    const d = a.notOffered || {},
+      n = Object.keys(d).find(t => {
+        const [e, a] = String(t).split(":");
+        return ("ALL" === e || e === i) && (a === s || Boolean(a && "@" === a[0] && "function" == typeof ct && ct([a], s)));
+      });
+    return n ? String(d[n] || "该校本学位层次未开设该专业方向") : Array.isArray(a.none?.[i]) && a.none[i].includes(s) || Array.isArray(a.offers?.[i]) && a.offers[i].length ? "该校本学位层次未开设该专业方向" : "";
+  }
+  function diyDetectSchoolChannels(t, e = "") {
+    if ("function" == typeof fqDetectSchoolChannels) return fqDetectSchoolChannels(t, e);
+    const s = "string" == typeof t ? dt(t) : t,
+      a = String(e || "").toUpperCase(),
+      i = String(s?.system || ""),
+      d = i.replace(/(?:非|不走|不通过|不接受|不使用|无需|not\s+(?:on|via|using)|non[-\s]*)\s*(?:ucas(?:\s*conservatoires|\s*undergraduate)?|common\s*app(?:lication)?|acceptd|slideroom|embark|decision\s*desk)/gi, " ");
+    let n = /ucas\s*conserv/i.test(d) ? "ucas_conservatoires" : /ucas/i.test(d) ? "ucas_ug" : /common\s*app/i.test(d) ? "common_app" : "school_portal";
+    "PG" === a && ("ucas_ug" === n || "common_app" === n) && (n = "school_portal");
+    const o = [];
+    for (const [t, e, s] of [["acceptd", /acceptd/i, "Acceptd"], ["slideroom", /slideroom/i, "SlideRoom"], ["embark", /embark/i, "Embark"], ["decision_desk", /decision\s*desk/i, "DecisionDesk"]]) e.test(d) && o.push({ platform: t, label: s, url: "" });
+    const l = "undefined" != typeof C && C[n]?.shared ? C[n].label : i || (s?.en ? `${s.en} 网申系统` : "学校自有申请系统");
+    return { primaryPlatform: n, primaryName: l, isShared: !!("undefined" != typeof C && C[n]?.shared), mediaPortals: o };
+  }
+  function diyMajorTaskProfile(t, e = [], s = null, a = "") {
+    if ("function" == typeof fqMajorTaskProfile) return fqMajorTaskProfile(t, e, s, a);
+    const i = String(t || ""),
+      d = ["musicbiz", "musicology", "musiced"].includes(i) ? "academic" : ["composition", "filmscoring", "songwriting", "production", "musictech"].includes(i) ? "portfolio" : "performance",
+      n = Array.isArray(e) ? e : [],
+      o = n.filter(t => "audition" === t.cat || "portfolio" === t.cat),
+      l = o.filter(t => "audition" === t.cat),
+      r = l.map(t => [t.zh, t.en, ...(t.stages || []).map(t => `${t.t || ""} ${t.zh || ""} ${t.en || ""}`)].join(" ")).join(" "),
+      c = o.flatMap(t => (t.stages || []).flatMap(t => Array.isArray(t.k) ? t.k : t.k ? [t.k] : [])),
+      u = o.length > 0 && o.every(t => "portfolio" !== t.cat && /不考试|无需试音|不设试音|无试音|免试音|不设专业考试|no\s+audition/i.test(`${t.zh || ""} ${t.en || ""}`)),
+      p = l.length > 0 && l.every(t => /免预审|无预审|无需预审|不设预审|no\s+pre-?screen/i.test(`${t.zh || ""} ${t.en || ""}`)),
+      m = s && "function" == typeof mt ? mt({ schoolId: "string" == typeof s ? s : s.id, level: a, majorId: i }) : [],
+      v = m.some(t => t.d && (Array.isArray(t.k) ? t.k : t.k ? [t.k] : []).some(t => "pre" === t || "rec" === t)),
+      h = c.some(t => "pre" === t || "rec" === t),
+      b = !p && /预审|初筛|初试录像|录像初筛|(?:提交|上传).{0,10}(?:录像|视频)|pre-?screen|recorded\s+audition|video\s+audition/i.test(r),
+      g = "portfolio" === d || n.some(t => "portfolio" === t.cat),
+      f = !u && ("performance" === d || "musiced" === i && /曲目|演奏|演唱|repertoire|audition/i.test(r)),
+      k = !u && !p && "academic" !== d && "portfolio" !== d && (o.length ? h || b || v : "performance" === d),
+      w = c.some(t => "int" === t || "interview" === t) || /面试|interview|kira|口试/i.test(r);
+    return { kind: d, noAudition: u, hasPortfolio: g, needsRepertoire: f, hasPrescreenVideo: k, hasLiveOrOnline: !u, hasInterview: w };
+  }
   function diyRecommendSchools(t, e = "") {
     const s = t?.level || "PG",
       a_mj = t?.majorId || "piano",
@@ -7196,11 +7451,11 @@
       if (!diyMatchSchoolQ(o, e)) continue;
       const c_off = o.offers?.[s],
         u_rel = o.related?.[s],
-        p_not = Boolean(o.notOffered && (o.notOffered[s + ":" + a_mj] || o.notOffered["ALL:" + a_mj])),
+        p_notReason = diySchoolNotOfferedReason(o, s, a_mj),
         m_idx = n_pref.indexOf(o.id),
-        v_direct = !Array.isArray(c_off) || c_off.includes(a_mj),
+        v_direct = !p_notReason && (!Array.isArray(c_off) || c_off.includes(a_mj)),
         h_related = Array.isArray(u_rel) && u_rel.includes(a_mj),
-        b_notOff = (Array.isArray(c_off) ? (!v_direct && !h_related) : p_not) && !(isCustomPref && d_custom.includes(o.id)),
+        b_notOff = Boolean(p_notReason || (Array.isArray(c_off) && !v_direct && !h_related)) && !(isCustomPref && d_custom.includes(o.id) && !p_notReason),
         g_cty = diyMatchCountry(t?.countries, o);
       let k = (g_cty ? 100 : 0) + (ua.school(t, o.id) ? 35 : 0) - (o.order || 0);
       m_idx >= 0 && (k += Math.max(20, 85 - 6 * m_idx)), v_direct ? k += 25 : h_related && (k += 10);
@@ -7212,20 +7467,46 @@
   function diyBuildObPitfalls(t, e) {
     const s = e?.schoolId ? dt(e.schoolId) : null,
       a_sys = e?.system || s?.system || "",
+      effLevel = e?.level || t?.level || "PG",
+      effMajor = e?.majorId || t?.majorId || "piano",
       dl = diyOfficialDeadlines(t, e),
       parts = diyPartsOf(t, e),
       mainPart = parts[0] || null,
       sharedSubId = mainPart?.shared && mainPart?.submissionId ? mainPart.submissionId : "",
       sharedLabel = sharedSubId ? mainPart.platformName : "",
       d = diyLangCheck(t, e),
-      n = /英国|UK/i.test(s?.country || "") || /ucas/i.test(a_sys),
+      ch = diyDetectSchoolChannels(s || { system: a_sys }, effLevel),
+      prof = diyMajorTaskProfile(effMajor, "function" == typeof fa ? fa(t, e) : [], s, effLevel),
+      mediaLab = ch.mediaPortals?.[0]?.label || "预审/作品集端口",
       o = [];
-    if (n) {
+    if ("ucas_conservatoires" === ch.primaryPlatform) {
       o.push({
         badge: "双截止日提醒",
-        title: "英国音乐学院 UCAS 主网申与 Acceptd 预审录像往往分两次截止",
-        desc: `${e?.name || "该院校"} 通常需先在 UCAS Conservatoires 提交主网申报名，再于 Acceptd 或学院端口上传预审视频，请分别按对应官网截止日安排。`,
-        task: `确认 ${e?.name || "本校"} UCAS 主网申与预审视频两个官网截止日`,
+        title: "英国音乐学院 UCAS 主网申与预审作品/录像往往分两次截止",
+        desc: `${e?.name || "该院校"} 需先在 UCAS Conservatoires 提交主网申报名，再于 ${mediaLab} 上传预审视频或作品集，请分别按对应官网截止日安排。`,
+        task: `确认 ${e?.name || "本校"} UCAS 主网申与预审提交两个官网截止日`,
+        due: dl.mainDate,
+        appId: e?.id || "",
+        submissionId: "",
+        semanticKey: e?.id ? `app:${e.id}:reqcheck` : ""
+      });
+    } else if ("ucas_ug" === ch.primaryPlatform) {
+      o.push({
+        badge: "本科网申提醒",
+        title: "英国综合大学本科走 UCAS Undergraduate，留意学院补充材料要求",
+        desc: `${e?.name || "该大学"} 本科主网申统一经 UCAS Undergraduate 递交，部分音乐系会在递交后另行邮件通知提交作品集或试音录像。`,
+        task: `核对 ${e?.name || "本校"} UCAS 本科主截止与音乐系补充材料要求`,
+        due: dl.mainDate,
+        appId: e?.id || "",
+        submissionId: "",
+        semanticKey: e?.id ? `app:${e.id}:reqcheck` : ""
+      });
+    } else if ("common_app" === ch.primaryPlatform) {
+      o.push({
+        badge: "双系统提醒",
+        title: "美国综合大学本科需同时完成 Common App 与音乐学院补充系统",
+        desc: `${e?.name || "该校"} 本科通常须同时递交大学主申请（Common App）与音乐学院专业端口（如 ${mediaLab} 或学院附表），两边任一遗漏都会影响审理。`,
+        task: `核对 ${e?.name || "本校"} Common App 与音乐学院专业端口两个官网截止日`,
         due: dl.mainDate,
         appId: e?.id || "",
         submissionId: "",
@@ -7234,25 +7515,60 @@
     } else {
       o.push({
         badge: "多入口提醒",
-        title: "留意主网申、预审作品集与奖学金申报的各自官网截止日",
-        desc: `${e?.name || "独立招生音乐学院"} 常将网申主表、Prescreening 预审视频及奖学金申报设为不同入口或日期，提交前请逐项对照。`,
-        task: `核对 ${e?.name || "本校"} 主网申、预审录像与奖学金官网截止日`,
+        title: "留意学校独立网申、专业作品/预审与奖学金的各自官网截止日",
+        desc: `${e?.name || "独立网申院校"} 采用学校自有申请系统${ch.mediaPortals?.length ? `（另含 ${mediaLab}）` : ""}，网申主表、专业材料与奖学金申报常有不同截止要求，提交前请逐项对照。`,
+        task: `核对 ${e?.name || "本校"} 官网主网申与专业材料/奖学金截止日`,
         due: dl.mainDate,
         appId: e?.id || "",
         submissionId: "",
         semanticKey: e?.id ? `app:${e.id}:reqcheck` : ""
       });
     }
-    o.push({
-      badge: "曲目规范",
-      title: /英国/.test(t.countries || "") && /美国/.test(t.countries || "") ? "英美混申预审曲目单不可直接照搬复用" : "预审与终审曲目须核对风格/时期覆盖、时长与录制规范",
-      desc: "各音乐学院对时期覆盖、禁选曲号、伴奏形式及单曲一镜到底（Unedited single take）要求不同，录制前请对照官方条款。",
-      task: `敲定 ${e?.name || "本校"} 预审与面试曲目单`,
-      due: dl.mediaDate,
-      appId: e?.id || "",
-      submissionId: "",
-      semanticKey: e?.id ? `app:${e.id}:rep` : ""
-    });
+    if ("portfolio" === prof.kind) {
+      o.push({
+        badge: "作品集规范",
+        title: "核对作品集曲数/工程格式、总谱音频与创作阐述要求",
+        desc: "作曲、影视配乐、唱作与音乐制作方向对作品数量、乐谱 PDF / DAW 工程导轨及创作阐述（Artist Statement）格式要求严格，提交前请逐条对照官方细则。",
+        task: `整理 ${e?.name || "本校"} 作品集乐谱/音频与创作阐述`,
+        due: dl.mediaDate,
+        appId: e?.id || "",
+        submissionId: "",
+        semanticKey: e?.id ? `app:${e.id}:portfolio` : ""
+      });
+    } else if ("academic" === prof.kind || prof.noAudition) {
+      o.push({
+        badge: "专业材料与面试",
+        title: "核对学术写作样本、教学/行业案例或线上面试要求",
+        desc: "音乐商业、音乐学与教育类方向侧重英文写作样本（Writing Sample）、项目经历陈述或线上面试问答，无需照搬器乐独奏背谱流程。",
+        task: `准备 ${e?.name || "本校"} 专业附加材料（写作样本/经历）与面试准备`,
+        due: dl.mainDate,
+        appId: e?.id || "",
+        submissionId: "",
+        semanticKey: e?.id ? `app:${e.id}:portfolio` : ""
+      });
+    } else if (!prof.hasPrescreenVideo) {
+      o.push({
+        badge: "面试考核规范",
+        title: "核对现场 / 线上面试自选曲目时长、伴奏与视奏听音环节",
+        desc: "免预审直通面试的院校通常在现场或线上考核自选曲目、视奏、听音辨识与英文问答，请按官方时长与伴奏规定提前排练。",
+        task: `敲定 ${e?.name || "本校"} 面试曲目单`,
+        due: dl.mediaDate,
+        appId: e?.id || "",
+        submissionId: "",
+        semanticKey: e?.id ? `app:${e.id}:rep` : ""
+      });
+    } else {
+      o.push({
+        badge: "曲目规范",
+        title: /英国/.test(t.countries || "") && /美国/.test(t.countries || "") ? "英美混申预审曲目单不可直接照搬复用" : "预审与终审曲目须核对风格/时期覆盖、时长与录制规范",
+        desc: "各音乐学院对时期覆盖、禁选曲号、伴奏形式及单曲一镜到底（Unedited single take）要求不同，录制前请对照官方条款。",
+        task: `敲定 ${e?.name || "本校"} 预审与面试曲目单`,
+        due: dl.mediaDate,
+        appId: e?.id || "",
+        submissionId: "",
+        semanticKey: e?.id ? `app:${e.id}:rep` : ""
+      });
+    }
     o.push("gap" === d.status ? {
       badge: "语言分差",
       title: d.text,
@@ -7265,7 +7581,7 @@
     } : {
       badge: "推荐信通道",
       title: "区分共用网申通道与独立院校网推邮件",
-      desc: "UCAS Conservatoires 为共用推荐信通道，而美系及独立招生院校每申一所都会单独给老师发送上传链接。",
+      desc: "UCAS / Common App 等共用平台一次提交覆盖同平台志愿，而独立网申院校每申一所都会单独给推荐老师发送上传链接。",
       task: sharedSubId ? `联系推荐老师确认 ${sharedLabel} 推荐信提交` : `联系推荐老师确认 ${e?.name || "本校"} 推荐信上传方式`,
       due: dl.mainDate,
       appId: sharedSubId ? "" : (e?.id || ""),
@@ -7311,7 +7627,7 @@
       submissionId: "",
       sub: null,
       platformName: e.system || "未指定平台",
-      shared: /ucas|common\s*app/i.test(e.system || ""),
+      shared: diyDetectSchoolChannels({ system: e.system || "" }, e.level || t?.level).isShared,
       status: (e.stage || 0) >= 2 ? "submitted" : "not_started",
       deadline: { date: diySafeDate(e.deadline), verified: !!e.deadlineVerified, note: "" },
       legacy: !0
@@ -7354,16 +7670,24 @@
   }
   function diyParseIelts(t) {
     const e = String(t || "");
-    let s = e.match(/ielts[^0-9]*([0-9](?:\.[05])?)(?:[^0-9]+([0-9](?:\.[05])?))?/i);
+    let s = e.match(/(?:ielts|雅思)[^0-9]*([0-9](?:\.[05])?)(?:[^0-9]+([0-9](?:\.[05])?))?/i);
     if (!s && /^\s*([4-9]\.[05])(?:\s*[（(,/]\s*([4-9]\.[05]))?/.test(e)) s = e.match(/^\s*([4-9]\.[05])(?:\s*[（(,/]\s*([4-9]\.[05]))?/);
     return s ? { o: parseFloat(s[1]), m: s[2] ? parseFloat(s[2]) : null } : null;
   }
   function diyLangOptsOf(t, e) {
-    return fa(t, e).filter(t => "english" === t.cat && (t.ielts || []).length).flatMap(s => s.ielts.filter(s => !s.mj || ct(s.mj, e.majorId || t.majorId)).map(t => ({
-      o: t.o,
-      m: t.m,
-      label: t.p
-    })));
+    const prog = String(e?.program || "").toLowerCase(),
+      niche = /artist\s*diploma|opera|博士|\bdma\b|\bphd\b/i,
+      rows = fa(t, e).filter(t => "english" === t.cat && (t.ielts || []).length).flatMap(s => s.ielts.filter(s => !s.mj || ct(s.mj, e.majorId || t.majorId)).map(t => ({
+        o: t.o,
+        m: t.m,
+        label: t.p
+      })));
+    if (rows.length <= 1) return rows;
+    return rows.slice().sort((t, e) => {
+      const a = prog && String(t.label || "").toLowerCase().includes(prog) ? 2 : !niche.test(t.label || "") || niche.test(prog) ? 1 : 0,
+        i = prog && String(e.label || "").toLowerCase().includes(prog) ? 2 : !niche.test(e.label || "") || niche.test(prog) ? 1 : 0;
+      return i - a;
+    });
   }
   function diyLangCheck(t, e, s) {
     const a = s || e?.reqConfirmed?.lang || diyLangOptsOf(t, e)[0] || null;
@@ -7861,10 +8185,28 @@
     const safe = typeof diySafeDate === "function" ? diySafeDate : x => (/^\d{4}-\d{2}-\d{2}/.test(String(x || "")) ? String(x).slice(0, 10) : ""),
       list = app?.schoolId && typeof mt === "function" ? (mt({ schoolId: app.schoolId, level: app.level || acct?.level, majorId: app.majorId || acct?.majorId }) || []) : [],
       dated = list.filter(d => safe(d?.d)).slice().sort((x, y) => String(x.d).localeCompare(String(y.d))),
-      hasKind = (d, ks) => Array.isArray(d?.k) && d.k.some(k => ks.includes(k)),
-      appDl = dated.find(d => hasKind(d, ["app"])) || dated.find(d => !hasKind(d, ["pre", "rec", "doc"])) || dated[0] || null,
-      mediaDl = dated.find(d => hasKind(d, ["pre", "rec"])) || null,
-      docDl = dated.find(d => hasKind(d, ["doc"])) || null,
+      kindsOf = d => {
+        const raw = Array.isArray(d?.k) ? d.k.filter(Boolean).map(String) : d?.k ? [String(d.k)] : [];
+        return raw.length ? raw : ["app"];
+      },
+      hasKind = (d, ks) => kindsOf(d).some(k => ks.includes(k)),
+      todayStr = typeof l === "function" ? l() : "",
+      progHint = String(app?.program || ""),
+      pickBest = ks => {
+        if (typeof fqPickBestDeadline === "function") return fqPickBestDeadline(dated, ks, todayStr, progHint);
+        const m = dated.filter(d => hasKind(d, ks));
+        if (!m.length) return null;
+        const niche = /artist\s*diploma|opera\s*studies|演奏家文凭|艺术家文凭|歌剧研究|\bdma\b|\bphd\b|博士/i,
+          pool = niche.test(progHint) ? m : (m.filter(d => !niche.test(`${d.p || ""} ${d.pen || ""}`)).length ? m.filter(d => !niche.test(`${d.p || ""} ${d.pen || ""}`)) : m);
+        if (todayStr) {
+          const up = pool.filter(d => safe(d.d) >= todayStr);
+          if (up.length) return up[0];
+        }
+        return pool[pool.length - 1] || pool[0];
+      },
+      appDl = pickBest(["app"]) || dated.find(d => !hasKind(d, ["pre", "rec", "doc"])) || dated[0] || null,
+      mediaDl = pickBest(["pre", "rec"]) || null,
+      docDl = pickBest(["doc"]) || null,
       primDate = typeof diyPrimaryDeadline === "function" && app ? safe(diyPrimaryDeadline(acct, app)?.date) : "",
       parts = typeof diyPartsOf === "function" && app ? diyPartsOf(acct, app) : (app?.parts || []),
       secPartDate = safe((parts.find(p => p.label && "主申请" !== p.label && p.deadline?.date)?.deadline?.date) || ""),
@@ -7888,20 +8230,20 @@
     };
     if (tplId && byTpl[tplId]) return byTpl[tplId];
     const s = String(title || "").trim();
-    if (/语言直录|语言考试|语言冲刺|(?:报名|送分).*(?:雅思|托福|多邻国|语言)|(?:雅思|托福|多邻国).*送分/i.test(s)) return "lang";
-    if (/护照.*成绩单|中英文成绩单|在读.*证明|学位证明|证明材料/.test(s)) return "docs";
+    if (/语言直录|语言考试|语言冲刺|(?:报名|送分).*(?:雅思|托福|多邻国|德福|歌德|语言)|(?:雅思|托福|多邻国|德福|歌德).*送分/i.test(s)) return "lang";
+    if (/收集护照|护照.*成绩单|中英文成绩单|在读.*证明|学位证明|证明材料/.test(s)) return "docs";
     if (/简历|\bCV\b/i.test(s)) return "cv";
-    if (/注册.*(?:申请|系统|平台).*账号/.test(s)) return "account";
+    if (/注册.*(?:申请|系统|平台).*账号|注册.*账号并核对/.test(s)) return "account";
     if (/推荐人|推荐老师|推荐信/.test(s)) return "ref";
     if (/个人陈述|补充文书|\bPS\b|Personal\s*Statement/i.test(s)) return "ps";
     if (/敲定.*曲目|确定.*曲目|面试曲目单|核查.*预审曲目/.test(s)) return "rep";
     if (/预约录音|预审视频录制|预审录像录制|录制预审|录制预录像/.test(s)) return "rec";
-    if (/作品集乐谱|创作阐述|Artist\s*Statement/i.test(s)) return "portfolio";
-    if (/上传录像|上传.*作品集|核对并提交「/.test(s)) return "upload";
-    if (/复核.*(?:网申|申请)|正式提交/.test(s)) return "submit";
-    if (/现场.*面试|线上面试|现场.*考试/.test(s)) return "live";
+    if (/作品集乐谱|工程音频|创作阐述|Artist\s*Statement|专业附加材料/i.test(s)) return "portfolio";
+    if (/上传.*(?:录像|视频|作品集)|提交.*(?:预审视频|预审录像|Acceptd|SlideRoom|Embark|DecisionDesk)|核对并提交「/i.test(s)) return "upload";
+    if (/复核.*(?:网申|申请)|正式提交|(?:UCAS|Common\s*App|主网申).*(?:递交|提交)|提交网申/i.test(s)) return "submit";
+    if (/现场.*面试|线上面试|现场.*考试|线上考试.*行程/.test(s)) return "live";
     if (/跟进录取结果|Offer\s*条件/i.test(s)) return "offer";
-    if (/两个(?:独立|官网)截止日|奖学金(?:官网)?截止日|核对当年截止|专业要求细节/.test(s)) return "reqcheck";
+    if (/两个(?:独立|官网)截止日|奖学金(?:官网)?截止日|专业材料\/奖学金截止日|音乐系补充材料要求|专业端口两个官网截止日|核对当年截止|专业要求细节|专业开设情况/.test(s)) return "reqcheck";
     return "";
   }
   function diyTaskSemanticKey(acctId, item, acct = null) {
@@ -8124,9 +8466,9 @@
       }
     } else if (4 === curStep) {
       const tips = diyBuildObPitfalls(acct, firstApp),
-        allActiveTasks = ea.of("tasks", acct.id).filter(tk => "na" !== tk.status),
-        taskTitles = new Set(allActiveTasks.map(tk => (tk.title || "").trim())),
-        taskSemKeys = new Set(allActiveTasks.map(tk => diyTaskSemanticKey(acct.id, tk, acct)).filter(Boolean)),
+        allDedupTasks = ea.of("tasks", acct.id),
+        taskTitles = new Set(allDedupTasks.map(tk => (tk.title || "").trim())),
+        taskSemKeys = new Set(allDedupTasks.map(tk => diyTaskSemanticKey(acct.id, tk, acct)).filter(Boolean)),
         isTipDone = tip => taskTitles.has(tip.task) || !!(tip.semanticKey && taskSemKeys.has(tip.semanticKey)),
         adoptedCnt = tips.filter(isTipDone).length;
       body = `<div class="stack">
@@ -9357,7 +9699,11 @@
     return out;
   }
   function fqReqDeadlineRows(s) {
-    const ui = fqReqState.ui, mj = fqReqMajorById(ui.major) || {};
+    const ui = fqReqState.ui;
+    if (typeof fqFilterSpecificDeadlines === "function") {
+      return fqFilterSpecificDeadlines(s.deadlines || [], ui.level, ui.major).slice().sort((x, y) => (x.d || "9999").localeCompare(y.d || "9999"));
+    }
+    const mj = fqReqMajorById(ui.major) || {};
     const score = row => {
       if (!(row.lv === "ALL" || !row.lv || row.lv === ui.level)) return -1;
       let best = -1;
@@ -9369,8 +9715,21 @@
     };
     const rows = (s.deadlines || []).map(r => [score(r), r]).filter(x => x[0] >= 0);
     if (!rows.length) return [];
-    const mx = Math.max(...rows.map(x => x[0]));
-    return rows.filter(x => x[0] === mx).map(x => x[1]).sort((x, y) => (x.d || "9999").localeCompare(y.d || "9999"));
+    const byKindDated = {}, byKindAll = {};
+    for (const [sc, r] of rows) {
+      const hasD = /^\d{4}-\d{2}-\d{2}/.test(String(r.d || ""));
+      for (const k of fqReqDlKinds(r)) {
+        byKindAll[k] = Math.max(byKindAll[k] ?? -1, sc);
+        if (hasD) byKindDated[k] = Math.max(byKindDated[k] ?? -1, sc);
+      }
+    }
+    return rows.filter(([sc, r]) => {
+      const hasD = /^\d{4}-\d{2}-\d{2}/.test(String(r.d || ""));
+      return fqReqDlKinds(r).some(k => {
+        const mxD = byKindDated[k] ?? -1;
+        return hasD ? sc >= mxD : mxD < 0 ? sc >= (byKindAll[k] ?? -1) : sc > mxD;
+      });
+    }).map(x => x[1]).sort((x, y) => (x.d || "9999").localeCompare(y.d || "9999"));
   }
   function fqReqPreModel(s, recs) {
     const ui = fqReqState.ui, items = [];
@@ -11983,18 +12342,31 @@
       dl = typeof diyOfficialDeadlines === "function" ? diyOfficialDeadlines(t, e) : {
         mainDate: (typeof diyPrimaryDeadline === "function" ? diyPrimaryDeadline(t, e)?.date : "") || e?.deadline || "",
         mediaDate: (typeof diyPrimaryDeadline === "function" ? diyPrimaryDeadline(t, e)?.date : "") || e?.deadline || "",
-        docDate: (typeof diyPrimaryDeadline === "function" ? diyPrimaryDeadline(t, e)?.date : "") || e?.deadline || ""
+        docDate: (typeof diyPrimaryDeadline === "function" ? diyPrimaryDeadline(t, e)?.date : "") || e?.deadline || "",
+        mediaDl: null
       },
       parts = typeof diyPartsOf === "function" ? diyPartsOf(t, e) : (e?.parts || []),
       p0 = parts[0] || null,
       sharedSubId = p0?.shared && p0?.submissionId ? p0.submissionId : "",
       sharedName = sharedSubId ? p0.platformName : "",
-      allTasks = (typeof ea !== "undefined" && t?.id ? ea.of("tasks", t.id) || [] : []).filter(tk => "na" !== tk.status),
+      allTasks = typeof ea !== "undefined" && t?.id ? ea.of("tasks", t.id) || [] : [],
       semFn = typeof diyTaskSemanticKey === "function" ? diyTaskSemanticKey : () => "",
       intentFn = typeof diyTaskIntent === "function" ? diyTaskIntent : () => "",
       existSem = new Set(allTasks.map(tk => semFn(t.id, tk, t)).filter(Boolean)),
       existTitles = new Set(allTasks.filter(tk => !(tk.appId || tk.applicationId) || (tk.appId || tk.applicationId) === e.id).map(tk => String(tk.title || "").trim())),
       batchSem = new Set(),
+      effLevel = e?.level || t?.level || "PG",
+      effMajor = e?.majorId || t?.majorId || "piano",
+      notOffReason = e?.schoolId && typeof diySchoolNotOfferedReason === "function" ? diySchoolNotOfferedReason(e.schoolId, effLevel, effMajor) : "",
+      prof = typeof diyMajorTaskProfile === "function" ? diyMajorTaskProfile(effMajor, notOffReason ? [] : a, e?.schoolId || null, effLevel) : {
+        kind: "performance",
+        noAudition: !1,
+        hasPortfolio: a.some(x => "portfolio" === x.cat),
+        needsRepertoire: a.some(x => "audition" === x.cat),
+        hasPrescreenVideo: a.some(x => "audition" === x.cat),
+        hasInterview: !1
+      },
+      ch = e?.schoolId && typeof diyDetectSchoolChannels === "function" ? diyDetectSchoolChannels(e.schoolId, effLevel) : { mediaPortals: [] },
       n = new Set(a.map(t => t.cat)),
       o = [];
     const pushItem = ({ title, due, category, appId = e.id, submissionId = "", semanticKey = "" }) => {
@@ -12014,23 +12386,37 @@
         semanticKey: key
       });
     };
+    if (notOffReason) {
+      pushItem({ title: "核实目标院校本层次专业开设情况与替代方向", due: dl.mainDate, category: "requirements", appId: e.id, semanticKey: `app:${e.id}:reqcheck` });
+      return o;
+    }
     if (a.length) {
-      n.has("english") && pushItem({ title: "核对语言直录要求并规划考试/送分时间", due: dl.docDate, category: "requirements", appId: "", semanticKey: `stu:${t.id}:lang` });
-      n.has("academic") && pushItem({ title: "准备中英文成绩单与在读/学位证明", due: dl.docDate, category: "materials", appId: "", semanticKey: `stu:${t.id}:docs` });
-      if (n.has("audition")) {
-        pushItem({ title: "敲定本校预审与面试曲目单", due: dl.mediaDate, category: "audition", appId: e.id, semanticKey: `app:${e.id}:rep` });
+      const procText = a.filter(r => "process" === r.cat).map(r => r.zh || "").join(" ");
+      (n.has("english") || /语言|雅思|托福|多邻国|德福|歌德|IELTS|TOEFL|TestDaF|Goethe|B2|C1/i.test(procText)) && pushItem({ title: "核对语言直录要求并规划考试/送分时间", due: dl.docDate, category: "requirements", appId: "", semanticKey: `stu:${t.id}:lang` });
+      (n.has("academic") || /成绩单|在读证明|学位证|毕业证|护照|transcript/i.test(procText)) && pushItem({ title: "准备中英文成绩单与在读/学位证明", due: dl.docDate, category: "materials", appId: "", semanticKey: `stu:${t.id}:docs` });
+      if (prof.needsRepertoire) {
+        pushItem({ title: prof.hasPrescreenVideo ? "敲定本校预审与面试曲目单" : "敲定本校面试曲目单", due: dl.mediaDate, category: "audition", appId: e.id, semanticKey: `app:${e.id}:rep` });
+      }
+      if (prof.hasPrescreenVideo) {
         pushItem({ title: "完成本校预审录像录制与检查", due: dl.mediaDate, category: "audition", appId: e.id, semanticKey: `app:${e.id}:rec` });
       }
-      n.has("portfolio") && pushItem({ title: "整理作品集乐谱/音频与创作阐述（Artist Statement）", due: dl.mediaDate, category: "audition", appId: e.id, semanticKey: `app:${e.id}:portfolio` });
+      if (prof.hasPortfolio) {
+        pushItem({ title: "整理作品集乐谱/音频与创作阐述（Artist Statement）", due: dl.mediaDate, category: "audition", appId: e.id, semanticKey: `app:${e.id}:portfolio` });
+      } else if ("academic" === prof.kind || prof.noAudition) {
+        pushItem({ title: prof.hasInterview ? "准备本校专业附加材料（写作样本/经历）与线上面试" : "准备本校专业附加材料（写作样本 / 研究或实践陈述）", due: dl.mainDate, category: "materials", appId: e.id, semanticKey: `app:${e.id}:portfolio` });
+      }
       pushItem(sharedSubId
         ? { title: `联系推荐老师确认 ${sharedName} 推荐信提交`, due: dl.mainDate, category: "materials", appId: "", submissionId: sharedSubId, semanticKey: `sub:${sharedSubId}:ref` }
         : { title: "联系推荐老师确认本校推荐信上传方式", due: dl.mainDate, category: "materials", appId: e.id, semanticKey: `app:${e.id}:ref` });
       pushItem(sharedSubId
         ? { title: `完成 ${sharedName} 个人陈述定稿`, due: dl.mainDate, category: "materials", appId: "", submissionId: sharedSubId, semanticKey: `sub:${sharedSubId}:ps` }
         : { title: "完成本校个人陈述 / 补充文书定稿", due: dl.mainDate, category: "materials", appId: e.id, semanticKey: `app:${e.id}:ps` });
+      let hasSecUploadPart = !1;
       for (const p_part of parts) if (p_part.label && "主申请" !== p_part.label) {
+        hasSecUploadPart = !0;
+        const pLab = p_part.platformName && !p_part.label.toLowerCase().includes(p_part.platformName.toLowerCase()) ? `${p_part.label}（${p_part.platformName}）` : p_part.label;
         pushItem({
-          title: `核对并提交「${p_part.label}（${p_part.platformName}）」`,
+          title: `核对并提交「${pLab}」`,
           due: p_part.deadline?.date || dl.mediaDate,
           category: "submission",
           appId: e.id,
@@ -12038,24 +12424,42 @@
           semanticKey: p_part.submissionId ? `sub:${p_part.submissionId}:upload` : `app:${e.id}:upload:${p_part.id}`
         });
       }
+      if (!hasSecUploadPart && (prof.hasPrescreenVideo || prof.hasPortfolio) && (ch.mediaPortals?.length || dl.mediaDl)) {
+        const mp = ch.mediaPortals?.[0];
+        pushItem({
+          title: mp ? `上传本校预审录像 / 作品集（${mp.label}）` : "上传本校预审录像 / 作品集",
+          due: dl.mediaDate,
+          category: "audition",
+          appId: e.id,
+          semanticKey: `app:${e.id}:upload`
+        });
+      }
       pushItem(sharedSubId
         ? { title: `复核并正式提交 ${sharedName} 网申`, due: dl.mainDate, category: "submission", appId: "", submissionId: sharedSubId, semanticKey: `sub:${sharedSubId}:submit` }
         : { title: "复核网申表并完成正式提交", due: dl.mainDate, category: "submission", appId: e.id, semanticKey: `app:${e.id}:submit` });
     } else {
-      const catByIntent = { lang: "requirements", docs: "materials", cv: "materials", ps: "materials", ref: "materials", account: "submission", submit: "submission", rep: "audition", rec: "audition", upload: "audition", live: "audition", offer: "offer" };
+      const catByIntent = { lang: "requirements", docs: "materials", cv: "materials", ps: "materials", ref: "materials", account: "submission", submit: "submission", rep: "audition", rec: "audition", portfolio: "audition", upload: "audition", live: "audition", offer: "offer" };
       for (const tpl of (typeof Ys !== "undefined" ? Ys : []).filter(x => ua.template(t, x.id))) {
-        const intent = intentFn(tpl.title, tpl.id);
+        let intent = intentFn(tpl.title, tpl.id);
         if (["live", "offer"].includes(intent)) continue;
+        if ("academic" === prof.kind && ["rep", "rec", "upload"].includes(intent)) continue;
+        if ("portfolio" === prof.kind && "rec" === intent) continue;
+        if ("performance" === prof.kind && "rec" === intent && e?.schoolId && !prof.hasPrescreenVideo) continue;
+        let customTitle = "";
+        if ("portfolio" === prof.kind && "rep" === intent) {
+          intent = "portfolio";
+          customTitle = "整理作品集乐谱/音频与创作阐述（Artist Statement）";
+        }
         const isGlobal = ["lang", "docs", "cv"].includes(intent),
           isShared = !isGlobal && sharedSubId && ["account", "ref", "ps", "submit"].includes(intent),
-          dueBase = ["rep", "rec", "upload"].includes(intent) ? dl.mediaDate : ["lang", "docs"].includes(intent) ? dl.docDate : dl.mainDate,
+          dueBase = ["rep", "rec", "portfolio", "upload"].includes(intent) ? dl.mediaDate : ["lang", "docs"].includes(intent) ? dl.docDate : dl.mainDate,
           due = null === tpl.offset ? "" : dueBase;
         pushItem({
-          title: isShared && "ps" === intent ? `完成 ${sharedName} 个人陈述定稿`
+          title: customTitle || (isShared && "ps" === intent ? `完成 ${sharedName} 个人陈述定稿`
             : isShared && "ref" === intent ? `联系推荐老师确认 ${sharedName} 推荐信提交`
             : isShared && "submit" === intent ? `复核并正式提交 ${sharedName} 网申`
             : isShared && "account" === intent ? `注册 ${sharedName} 账号并核对信息`
-            : tpl.title,
+            : tpl.title),
           due,
           category: catByIntent[intent] || "other",
           appId: isGlobal || isShared ? "" : e.id,
@@ -12209,28 +12613,52 @@
         submitLabel: "✓ 添加目标院校",
         onSubmit: t => {
           diyAssertWritable(e);
-          if (ea.of("apps", e.id).length >= diyEnt(e).appLimit) throw new Error(`已达当前方案建档上限（${diyEnt(e).appLimit} 所）`);
+          const curEnt = diyEnt(e);
+          if (ea.of("apps", e.id).length >= curEnt.appLimit) throw new Error(`已达当前方案建档上限（${curEnt.appLimit} 所）`);
           const s = t.schoolId ? dt(t.schoolId) : null;
           if (s && !ua.school(e, s.id)) throw new Error("请先点击解锁该院校要求，或改用下方自主添加");
           if (!s && !t.name) throw new Error("请选择目标院校，或填写自主添加的院校名称");
-          const dlInfo = s ? diyOfficialDeadlines(e, { schoolId: s.id, level: e.level, majorId: e.majorId }) : null,
+          const notOff = s && "function" == typeof diySchoolNotOfferedReason ? diySchoolNotOfferedReason(s, e.level, e.majorId) : "";
+          if (notOff) throw new Error(`${s.zh || s.en} 当前学位层次未开设「${ot(e.majorId)}」：${notOff}`);
+          const dlInfo = s ? diyOfficialDeadlines(e, { schoolId: s.id, level: e.level, majorId: e.majorId, program: t.program }) : null,
             a = dlInfo?.appDl?.d || "",
             d_sys = s && s.system || "",
-            n = /ucas\s*conserv/i.test(d_sys) ? "ucas_conservatoires" : /ucas/i.test(d_sys) ? "ucas_ug" : /common\s*app/i.test(d_sys) ? "common_app" : "school_portal",
-            o = d_sys || a ? (() => {
-              let t = C[n]?.shared ? ea.of("submissions", e.id).find(t => t.platform === n) : null;
-              return t || (t = ea.put("submissions", {
+            ch = s && "function" == typeof diyDetectSchoolChannels ? diyDetectSchoolChannels(s, e.level) : { primaryPlatform: "school_portal", primaryName: d_sys || "学校官网网申", mediaPortals: [] },
+            n = ch.primaryPlatform,
+            o = d_sys || a || ch.mediaPortals?.length ? (() => {
+              let mainSub = C[n]?.shared ? ea.of("submissions", e.id).find(t => t.platform === n) : null;
+              mainSub || (mainSub = ea.put("submissions", {
                 acct: e.id,
                 platform: n,
-                name: C[n]?.shared ? C[n].label : d_sys || (s ? s.en : "主申请通道"),
+                name: C[n]?.shared ? C[n].label : ch.primaryName || d_sys || (s ? s.en : "主申请通道"),
                 status: "not_started"
-              })), [{
+              }));
+              const arr = [{
                 id: i("prt"),
                 label: "主申请",
-                submissionId: t.id,
-                platformName: C[n]?.shared ? C[n].label : d_sys || "学校官网网申",
+                submissionId: mainSub.id,
+                platformName: C[n]?.shared ? C[n].label : ch.primaryName || d_sys || "学校官网网申",
                 deadline: { date: a, verified: !!(s && a), note: dlInfo?.appDl?.p || "" }
               }];
+              if (curEnt.multiSubmission && s && (ch.mediaPortals?.length || (dlInfo?.mediaDl?.d && dlInfo.mediaDl.d !== a))) {
+                const mp = ch.mediaPortals?.[0],
+                  mPlat = mp?.platform && C[mp.platform] ? mp.platform : "school_portal",
+                  mSub = ea.put("submissions", {
+                    acct: e.id,
+                    platform: mPlat,
+                    name: mp?.label || `${s.abbr || s.en} 预审/作品集`,
+                    status: "not_started"
+                  }),
+                  mDate = dlInfo?.mediaDl?.d || a;
+                arr.push({
+                  id: i("prt"),
+                  label: mp ? `${mp.label} 预审/作品集` : "预审 / 作品集",
+                  submissionId: mSub.id,
+                  platformName: mp?.label || C[mPlat]?.label || "预审/作品集端口",
+                  deadline: { date: mDate, verified: !!(s && mDate), note: dlInfo?.mediaDl?.p || "" }
+                });
+              }
+              return arr;
             })() : [],
             l = ea.put("apps", {
               acct: e.id,
@@ -12493,14 +12921,15 @@
       if (!s) return;
       if (!ua.template(e, s.id)) return void Oa("template", s.id);
       const a = document.getElementById("modalForm");
+      a.dataset.fromTpl = s.id;
       a.elements.title.value = s.title;
       const intent = typeof diyTaskIntent === "function" ? diyTaskIntent(s.title, s.id) : "",
-        catByIntent = { lang: "requirements", docs: "materials", cv: "materials", ps: "materials", ref: "materials", account: "submission", submit: "submission", rep: "audition", rec: "audition", upload: "audition", live: "audition", offer: "offer" };
+        catByIntent = { lang: "requirements", docs: "materials", cv: "materials", ps: "materials", ref: "materials", account: "submission", submit: "submission", rep: "audition", rec: "audition", portfolio: "audition", upload: "audition", live: "audition", offer: "offer" };
       if (intent && catByIntent[intent] && a.elements.category) a.elements.category.value = catByIntent[intent];
       const i = a.elements.appId.value,
         d = ea.d.apps.find(t => t.id === i),
         dl = d && typeof diyOfficialDeadlines === "function" ? diyOfficialDeadlines(e, d) : null,
-        n = dl ? (["rep", "rec", "upload"].includes(intent) ? dl.mediaDate : ["lang", "docs"].includes(intent) ? dl.docDate : dl.mainDate) : (d ? diyPrimaryDeadline(e, d).date || d.deadline : "");
+        n = dl ? (["rep", "rec", "portfolio", "upload"].includes(intent) ? dl.mediaDate : ["lang", "docs"].includes(intent) ? dl.docDate : dl.mainDate) : (d ? diyPrimaryDeadline(e, d).date || d.deadline : "");
       if (null === s.offset) a.elements.due.value = "";
       else if (n && !a.elements.due.value) a.elements.due.value = c(n, Number(s.offset) || 0);
     },
@@ -12959,15 +13388,29 @@
       footExtra: s ? `<button type="button" class="btn danger" data-act="diy-task-del" data-id="${a(s.id)}">删除</button>` : "",
       onSubmit: t => {
         diyAssertWritable(e);
-        const semKey = typeof diyTaskSemanticKey === "function" ? diyTaskSemanticKey(e.id, { title: t.title, appId: t.appId, submissionId: t.appId ? "" : (s?.submissionId || "") }, e) : (s?.semanticKey || "");
+        const fromTpl = document.getElementById("modalForm")?.dataset?.fromTpl || "",
+          semKey = typeof diyTaskSemanticKey === "function" ? diyTaskSemanticKey(e.id, { title: t.title, templateId: fromTpl, appId: t.appId, submissionId: t.appId ? "" : (s?.submissionId || "") }, e) : (s?.semanticKey || "");
+        let finalAppId = t.appId,
+          finalSubId = t.appId ? null : (s?.submissionId || null);
+        if (!s && fromTpl && semKey) {
+          if (semKey.startsWith("sub:")) {
+            finalSubId = semKey.split(":")[1] || null;
+            finalAppId = "";
+          } else if (semKey.startsWith("stu:")) {
+            finalSubId = null;
+            finalAppId = "";
+          }
+          const dup = ea.of("tasks", e.id).find(tk => (tk.semanticKey || (typeof diyTaskSemanticKey === "function" ? diyTaskSemanticKey(e.id, tk, e) : "")) === semKey);
+          if (dup) return void Ae(`✓ 清单中已包含同类准备事项「${dup.title}」，无需重复添加`, { ok: !0 });
+        }
         ea.put("tasks", Object.assign(s || {
           acct: e.id,
-          src: "自主添加"
+          src: fromTpl ? "模板生成" : "自主添加"
         }, {
           title: t.title,
-          appId: t.appId,
-          applicationId: t.appId || null,
-          submissionId: t.appId ? null : (s?.submissionId || null),
+          appId: finalAppId,
+          applicationId: finalAppId || null,
+          submissionId: finalSubId,
           semanticKey: semKey || "",
           category: t.category || "other",
           due: t.due,
@@ -13337,37 +13780,61 @@
         n_custom = String(a.customName || "").trim(),
         r_btn = s.querySelector('button[type="submit"]');
       if (!d_sch && !n_custom) return void Ae("请选择一所目标音乐院校，或填写自主添加的院校名称", { error: !0 });
+      const notOff = d_sch && "function" == typeof diySchoolNotOfferedReason ? diySchoolNotOfferedReason(d_sch, t.level, t.majorId) : "";
+      if (notOff) return void Ae(`${d_sch.zh || d_sch.en} 当前学位层次未开设「${ot(t.majorId)}」：${notOff}`, { error: !0 });
       const unlockFormBtn = () => { delete s.dataset.saving, r_btn && (r_btn.disabled = !1); };
       s.dataset.saving = "1", r_btn && (r_btn.disabled = !0);
       const proceedWithSchool = e_sch => {
         const s_apps = ea.of("apps", t.id),
+          curEnt = diyEnt(t),
           l_same = e_sch ? s_apps.find(t => t.schoolId === e_sch.id) : s_apps.find(t => !t.schoolId && t.name === n_custom);
         let r_app = l_same || null;
         if (r_app) {
           if (a.program) { r_app.program = a.program; ea.put("apps", r_app); }
         } else {
-          if (s_apps.length >= diyEnt(t).appLimit) {
+          if (s_apps.length >= curEnt.appLimit) {
             if (s_apps[0]) r_app = s_apps[0];
             else return unlockFormBtn(), void diyOpenPaywall("fourth_school");
           } else {
-            const dlInfo = e_sch ? diyOfficialDeadlines(t, { schoolId: e_sch.id, level: t.level, majorId: t.majorId }) : null,
+            const dlInfo = e_sch ? diyOfficialDeadlines(t, { schoolId: e_sch.id, level: t.level, majorId: t.majorId, program: a.program }) : null,
               s_dl = dlInfo?.appDl?.d || "",
               d_sys = e_sch && e_sch.system || "",
-              o_plat = /ucas\s*conserv/i.test(d_sys) ? "ucas_conservatoires" : /ucas/i.test(d_sys) ? "ucas_ug" : /common\s*app/i.test(d_sys) ? "common_app" : "school_portal",
-              l_parts = d_sys || s_dl ? (() => {
-                let s = C[o_plat]?.shared ? ea.of("submissions", t.id).find(t => t.platform === o_plat) : null;
-                return s || (s = ea.put("submissions", {
+              ch = e_sch && "function" == typeof diyDetectSchoolChannels ? diyDetectSchoolChannels(e_sch, t.level) : { primaryPlatform: "school_portal", primaryName: d_sys || "学校官网网申", mediaPortals: [] },
+              o_plat = ch.primaryPlatform,
+              l_parts = d_sys || s_dl || ch.mediaPortals?.length ? (() => {
+                let mainSub = C[o_plat]?.shared ? ea.of("submissions", t.id).find(t => t.platform === o_plat) : null;
+                mainSub || (mainSub = ea.put("submissions", {
                   acct: t.id,
                   platform: o_plat,
-                  name: C[o_plat]?.shared ? C[o_plat].label : d_sys || (e_sch ? e_sch.en : "主申请通道"),
+                  name: C[o_plat]?.shared ? C[o_plat].label : ch.primaryName || d_sys || (e_sch ? e_sch.en : "主申请通道"),
                   status: "not_started"
-                })), [{
+                }));
+                const arr = [{
                   id: i("prt"),
                   label: "主申请",
-                  submissionId: s.id,
-                  platformName: C[o_plat]?.shared ? C[o_plat].label : d_sys || "学校官网网申",
+                  submissionId: mainSub.id,
+                  platformName: C[o_plat]?.shared ? C[o_plat].label : ch.primaryName || d_sys || "学校官网网申",
                   deadline: { date: s_dl, verified: !!(e_sch && s_dl), note: dlInfo?.appDl?.p || "" }
                 }];
+                if (curEnt.multiSubmission && e_sch && (ch.mediaPortals?.length || (dlInfo?.mediaDl?.d && dlInfo.mediaDl.d !== s_dl))) {
+                  const mp = ch.mediaPortals?.[0],
+                    mPlat = mp?.platform && C[mp.platform] ? mp.platform : "school_portal",
+                    mSub = ea.put("submissions", {
+                      acct: t.id,
+                      platform: mPlat,
+                      name: mp?.label || `${e_sch.abbr || e_sch.en} 预审/作品集`,
+                      status: "not_started"
+                    }),
+                    mDate = dlInfo?.mediaDl?.d || s_dl;
+                  arr.push({
+                    id: i("prt"),
+                    label: mp ? `${mp.label} 预审/作品集` : "预审 / 作品集",
+                    submissionId: mSub.id,
+                    platformName: mp?.label || C[mPlat]?.label || "预审/作品集端口",
+                    deadline: { date: mDate, verified: !!(e_sch && mDate), note: dlInfo?.mediaDl?.p || "" }
+                  });
+                }
+                return arr;
               })() : [];
             r_app = ea.put("apps", {
               acct: t.id,
@@ -13628,10 +14095,12 @@
         subId = t.dataset.sub || "",
         a = (t.dataset.title || "").trim(),
         i = t.dataset.due || "",
-        sem = t.dataset.sem || (typeof diyTaskSemanticKey === "function" && e ? diyTaskSemanticKey(e.id, { title: a, appId: scopeApp, submissionId: subId }, e) : "");
+        sem = t.dataset.sem || (typeof diyTaskSemanticKey === "function" && e ? diyTaskSemanticKey(e.id, { title: a, appId: scopeApp, submissionId: subId }, e) : ""),
+        intent = typeof diyTaskIntent === "function" ? diyTaskIntent(a) : "",
+        catMap = { lang: "requirements", reqcheck: "requirements", docs: "materials", cv: "materials", ref: "materials", ps: "materials", account: "submission", submit: "submission", rep: "audition", rec: "audition", portfolio: "audition", upload: "audition", live: "audition", offer: "offer" };
       if (!e || !a) return;
       try { diyAssertWritable(e); } catch (t) { return void Ae(t.message, { error: !0 }); }
-      const exists = ea.of("tasks", e.id).filter(tk => "na" !== tk.status).some(tk => (sem && (tk.semanticKey === sem || (typeof diyTaskSemanticKey === "function" && diyTaskSemanticKey(e.id, tk, e) === sem))) || ((tk.title || "").trim() === a));
+      const exists = ea.of("tasks", e.id).some(tk => (sem && (tk.semanticKey === sem || (typeof diyTaskSemanticKey === "function" && diyTaskSemanticKey(e.id, tk, e) === sem))) || ((tk.title || "").trim() === a));
       exists || ea.put("tasks", {
         acct: e.id,
         appId: scopeApp || "",
@@ -13641,11 +14110,10 @@
         title: a,
         due: i,
         dueDate: i,
-        category: "requirements",
+        category: catMap[intent] || "requirements",
         status: "todo",
         src: "首校防漏提醒",
-        note: "",
-        ai: !0
+        note: ""
       });
       diySaveOnboarding(e, { aiDone: !0 }), Ae("✓ 已加入待办清单", { ok: !0 }), Vs();
     },

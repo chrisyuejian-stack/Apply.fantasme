@@ -40,7 +40,7 @@ var ce = [{
   offset: 0
 }, {
   id: "dt-rec",
-  title: "\u5F55\u5236\u9884\u5F55\u50CF",
+  title: "\u5F55\u5236\u9884\u5BA1\u5F55\u50CF",
   cat: "\u8003\u8BD5",
   offset: 0
 }, {
@@ -91,7 +91,17 @@ var fqDiyDefaultMajorSchools = {
   violin: ["juilliard", "curtis", "rcm", "ram", "nec", "msm", "peabody", "guildhall"],
   viola: ["juilliard", "curtis", "rcm", "ram", "nec", "msm", "peabody", "guildhall"],
   cello: ["juilliard", "curtis", "rcm", "ram", "nec", "msm", "peabody", "guildhall"],
-  doublebass: ["juilliard", "curtis", "rcm", "ram", "nec", "msm", "peabody", "guildhall"]
+  doublebass: ["juilliard", "curtis", "rcm", "ram", "nec", "msm", "peabody", "guildhall"],
+  percussion: ["juilliard", "curtis", "eastman", "rice", "colburn", "cim", "rcm", "ram"],
+  composition: ["juilliard", "curtis", "eastman", "yale", "rice", "indiana", "rcm", "ram"],
+  conducting: ["juilliard", "curtis", "eastman", "umich", "rice", "indiana", "rcm", "ram"],
+  jazzvoice: ["berklee", "msm", "nec", "newschool", "unt", "frost", "guildhall", "ram"],
+  jazzinst: ["juilliard", "berklee", "msm", "nec", "unt", "frost", "msu", "guildhall"],
+  filmscoring: ["berklee", "usc", "nyu", "berkleevalencia", "ucla", "rcm", "guildhall"],
+  musicaltheatre: ["umich", "cmu", "nyu", "boco", "ccm", "hartt", "ccpa", "ram", "rcs"],
+  musiced: ["tccolumbia", "uclioe", "eduhk", "hkbu", "eastman", "indiana", "umich", "northwestern", "nyu", "msu", "fsu", "uiuc", "vanderbilt", "trinity", "rcs", "rncm"],
+  musicbiz: ["nyu", "berklee", "usc", "belmont", "ucla", "frost", "fsu", "berkleevalencia", "hkbu", "eduhk"],
+  musicology: ["cuhk", "hkbu", "eduhk", "kcl", "edinburgh", "manchester", "mcgill", "utoronto", "ubc", "stonybrook", "cuboulder", "eastman", "indiana", "umich", "northwestern", "nyu"]
 };
 function Gn(t) {
   return {
@@ -981,10 +991,15 @@ async function Fn(request,env,path,method,actor,o){
   return fqDiyLegacyAdmin(request,env,path,method,actor,o);
 }
 
-function fqDiyNormPlatform(sys){
-  const s=String(sys||'');
-  if(['ucas_conservatoires','ucas_ug','common_app','school_portal','acceptd','decision_desk','other'].includes(s))return s;
-  return /ucas\s*conserv/i.test(s)?'ucas_conservatoires':/ucas/i.test(s)?'ucas_ug':/common\s*app/i.test(s)?'common_app':/acceptd/i.test(s)?'acceptd':'school_portal';
+function fqDiyNormPlatform(sys, level=''){
+  const raw=String(sys||'').trim(),lv=String(level||'').toUpperCase();
+  if(['ucas_conservatoires','ucas_ug','common_app','school_portal','acceptd','slideroom','embark','decision_desk','direct','other'].includes(raw)){
+    return lv==='PG'&&(raw==='ucas_ug'||raw==='common_app')?'school_portal':raw;
+  }
+  const s=raw.replace(/(?:非|不走|不通过|不接受|不使用|无需|not\s+(?:on|via|using)|non[-\s]*)\s*(?:ucas(?:\s*conservatoires|\s*undergraduate)?|common\s*app(?:lication)?|acceptd|slideroom|embark|decision\s*desk)/gi,' ');
+  let p=/ucas\s*conserv/i.test(s)?'ucas_conservatoires':/ucas/i.test(s)?'ucas_ug':/common\s*app/i.test(s)?'common_app':/acceptd/i.test(s)?'acceptd':/slideroom/i.test(s)?'slideroom':/embark/i.test(s)?'embark':/decision\s*desk/i.test(s)?'decision_desk':'school_portal';
+  if(lv==='PG'&&(p==='ucas_ug'||p==='common_app'))p='school_portal';
+  return p;
 }
 function fqDiyParseLangTests(lang){
   const s=String(lang||'').trim();if(!s)return [];
@@ -992,6 +1007,12 @@ function fqDiyParseLangTests(lang){
   if(m)return [{type:'IELTS',date:'',overall:m[1],L:m[2]||'',R:m[2]||'',W:m[2]||'',S:m[2]||'',note:'DIY 语言成绩转入'}];
   m=s.match(/(?:toefl|托福)[^0-9]*([0-9]{2,3})/i);
   if(m)return [{type:'TOEFL',date:'',overall:m[1],note:'DIY 语言成绩转入'}];
+  m=s.match(/(?:duolingo|det|多邻国)[^0-9]*([0-9]{2,3})/i);
+  if(m)return [{type:'Duolingo',date:'',overall:m[1],note:'DIY 语言成绩转入'}];
+  m=s.match(/(?:pte)[^0-9]*([0-9]{2,3})/i);
+  if(m)return [{type:'PTE',date:'',overall:m[1],note:'DIY 语言成绩转入'}];
+  m=s.match(/(testdaf|德福|goethe|歌德|dsh|telc|cils|celi|delf|dalf|tcf)\s*([A-C][12]|TDN\s*[3-5]|[1-5](?:x[3-5])?|\d{1,3})?/i);
+  if(m)return [{type:m[1].toUpperCase(),date:'',overall:(m[2]||'已登记').trim(),note:'DIY 语言成绩转入'}];
   return [];
 }
 async function fqDiyConvert(env,row,cfg,actor,body,o){
@@ -1072,7 +1093,7 @@ async function fqDiyConvert(env,row,cfg,actor,body,o){
         return mapped;
       });
       if(!record.parts.length&&(source.system||source.deadline)){
-        const submissionId='sub-'+crypto.randomUUID(),plat=fqDiyNormPlatform(source.system),subStatus=(source.stage||0)>=2?'submitted':'not_started';
+        const submissionId='sub-'+crypto.randomUUID(),plat=fqDiyNormPlatform(source.system,source.schoolId?source.level||'':''),subStatus=(source.stage||0)>=2?'submitted':'not_started';
         const synthSub={id:submissionId,applicationId:record.id,platform:plat,name:source.system||source.name||'主申请',status:subStatus};
         push('submissions',synthSub);convSubs.push(synthSub);
         record.parts=[{id:'p-'+crypto.randomUUID(),label:'主申请',required:true,submissionId,platformName:source.system||'主申请',deadline:{date:String(source.deadline||''),verified:!!source.deadlineVerified,note:''}}];
@@ -1105,6 +1126,16 @@ async function fqDiyConvert(env,row,cfg,actor,body,o){
       record.dueDate=record.dueDate||record.due||'';
       record.category=record.category||'other';
       record.assigneeId=record.assigneeId||(record.documentId&&writerIds[0]?writerIds[0]:advisor.id);
+      if(typeof source.semanticKey==='string'&&source.semanticKey){
+        const segs=source.semanticKey.split(':');
+        if(segs[0]==='stu')segs[1]=studentId;
+        else if(segs[0]==='app'&&maps.apps.has(segs[1]))segs[1]=maps.apps.get(segs[1]);
+        else if(segs[0]==='sub'&&maps.submissions.has(segs[1]))segs[1]=maps.submissions.get(segs[1]);
+        if(segs[3]&&maps.recommenders?.has(segs[3]))segs[3]=maps.recommenders.get(segs[3]);
+        else if(segs[3]&&maps.submissions.has(segs[3]))segs[3]=maps.submissions.get(segs[3]);
+        record.semanticKey=segs.join(':');
+        if(!record.scopeKey&&['stu','app','sub'].includes(segs[0])&&segs[1])record.scopeKey=`${segs[0]}:${segs[1]}`;
+      }
     }
     if(table==='mats'){
       record.kind=source.kind||'other';
