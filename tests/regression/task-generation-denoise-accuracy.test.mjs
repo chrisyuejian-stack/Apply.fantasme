@@ -206,6 +206,16 @@ const SAMPLE_RECORDS = [
     ]
   },
   {
+    id: 'gsmd-eng',
+    school: 'guildhall',
+    level: 'PG',
+    majors: ['*'],
+    cat: 'english',
+    prog: 'Guildhall English Requirement',
+    zh: '仅接受 IELTS for UKVI (SELT) 5.5；不接受 TOEFL（2026 入学政策）。',
+    ielts: [{ p: 'MMus', o: '5.5', m: '5.5' }]
+  },
+  {
     id: 'berk-ug-aud',
     school: 'berklee',
     level: 'UG',
@@ -632,6 +642,16 @@ test('2. Major-type & live-only task accuracy across performance, portfolio, and
   assert.ok(prodTasks.some(t => t.semanticKey === 'app:app-prod:portfolio'), 'Portfolio major must generate portfolio preparation task');
   assert.ok(!prodTasks.some(t => t.semanticKey === 'app:app-prod:rep'), 'Portfolio major must NOT generate solo repertoire task');
   assert.ok(!prodTasks.some(t => t.semanticKey === 'app:app-prod:rec'), 'Portfolio major must NOT generate prescreen video studio task');
+  assert.equal(
+    ctx.fqTaskSemanticKey({ applicationId: 'app-prod', title: 'Guildhall EPM · 准备并提交作品集（CV/EPK、5–10 分钟作品、作品说明）' }, 'stu-1'),
+    'app:app-prod:portfolio',
+    'Portfolio title mentioning (CV/EPK) must map to per-application portfolio intent, not student-global cv'
+  );
+  assert.equal(
+    ctx.diyTaskSemanticKey(acctProd.id, { appId: 'app-prod', submissionId: 'sub-gsmd-p', title: '完成 Guildhall 主申请并缴纳申请费' }),
+    'app:app-prod:submit',
+    'School-name-infixed submit phrasing must map to submit intent'
+  );
 
   // 2C. Academic / music business major (NYU PG musicbiz): no audition, ZERO repertoire or prescreen video task, tailored onboarding pitfalls
   diyStore.apps.length = 0; diyStore.submissions.length = 0; diyStore.tasks.length = 0;
@@ -910,13 +930,17 @@ test('4. Country/language diversity (TOEFL/Duolingo/German certs), multi-school 
     const udkLang = preUdk.result.checks.find(c => c.label.startsWith('语言成绩'));
     assert.ok(udkLang && /TestDaF/.test(udkLang.text) && !['warn', 'bad'].includes(udkLang.level) && !udkLang.text.includes('没有 IELTS'), `German TestDaF student should not get missing-IELTS warning: ${JSON.stringify(udkLang)}`);
 
-    // 4C. Precheck on Guildhall PG production (portfolio round, zero repertoire): ZERO "曲目表中没有这所学校的曲目" warning
+    // 4C. Precheck on Guildhall PG production (portfolio round, zero repertoire, "不接受 TOEFL（2026 入学）"):
+    // - ZERO "曲目表中没有这所学校的曲目" warning
+    // - NEVER slices "2026" into bogus "要求 202"! Instead warns that TOEFL is not accepted/restricted.
     const preGsmd = parseSseResult((await h.call('/api/ai/run', {
       method: 'POST', cookie: sup.cookie,
       body: { action: 'precheck', studentId: 'stu-intl', applicationId: 'app-i-1', web: false }
     })).text);
     assert.equal(preGsmd.err, null);
     assert.ok(!preGsmd.result.checks.some(c => /曲目表中没有/.test(c.text)), 'Portfolio-only major must NOT warn about empty repertoire table');
+    const gsmdLang = preGsmd.result.checks.find(c => c.label.startsWith('语言成绩'));
+    assert.ok(gsmdLang && !gsmdLang.text.includes('202') && /不接受或受限/.test(gsmdLang.text), `Negated TOEFL + 2026 year must NOT parse as requirement 202: ${JSON.stringify(gsmdLang)}`);
 
     // 4D. Precheck on RCM MMus Piano with IELTS 6.5 (6.0) matches MMus tier (6.0/5.5 -> ok), NOT Artist Diploma (7.0/6.5 -> warn)!
     await h.call('/api/t/students/stu-uk', {

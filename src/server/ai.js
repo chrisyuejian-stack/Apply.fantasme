@@ -1750,20 +1750,20 @@ function fqaiSemanticIntent(tplId, title) {
   };
   if (tplId && byTpl[tplId]) return byTpl[tplId];
   const s = String(title || '').trim();
-  if (/语言直录|语言考试|语言冲刺|(?:报名|送分).*(?:雅思|托福|多邻国|德福|歌德|语言)|(?:雅思|托福|多邻国|德福|歌德).*送分/i.test(s)) return 'lang';
-  if (/收集护照|护照.*成绩单|中英文成绩单|在读.*证明|学位证明|证明材料|语言成绩单/.test(s)) return 'docs';
-  if (/简历|\bCV\b/i.test(s)) return 'cv';
+  if (/语言直录|语言考试|语言冲刺|(?:报名|送分|寄送).*(?:雅思|托福|多邻国|德福|歌德|语言|TOEFL|IELTS|Duolingo|DET|PTE)|(?:雅思|托福|多邻国|德福|歌德|TOEFL|IELTS|Duolingo|DET|PTE).*送分/i.test(s)) return 'lang';
+  if (/收集护照|护照.*成绩单|中英文成绩单|在读.*证明|学位证明|证明材料|语言成绩单|(?:高中|本科|官方)?成绩单.*(?:认证|公证|翻译)|学历认证|\bWES\b|\bECE\b/i.test(s)) return 'docs';
+  if (/简历|\bCV\b/i.test(s) && !/作品集/.test(s)) return 'cv';
   if (/注册.*(?:申请|系统|平台).*账号|注册.*账号并核对/.test(s)) return 'account';
   if (/邀请.*推荐|跟进.*推荐|联系推荐|推荐信.*(?:提交|上传)|推荐人|推荐老师/.test(s)) return 'ref';
   if (/个人陈述|补充文书|\bPS\b|Personal\s*Statement/i.test(s)) return 'ps';
   if (/确认学校已收到/.test(s)) return 'received';
   if (/敲定.*曲目|确定.*曲目|面试曲目单|核查.*预审曲目/.test(s)) return 'rep';
   if (/预约录音|预审视频录制|预审录像录制|录制预审|录制预录像/.test(s)) return 'rec';
-  if (/作品集乐谱|工程音频|创作阐述|Artist\s*Statement|专业附加材料/i.test(s)) return 'portfolio';
+  if (/作品集乐谱|工程音频|创作阐述|Artist\s*Statement|专业附加材料|(?:准备|整理|打磨|完成).{0,8}作品集|作品说明|portfolio\s*commentary/i.test(s)) return 'portfolio';
   if (/专业老师审核.*(?:录像|作品)/.test(s)) return 'teacher';
   if (/上传.*(?:录像|视频|作品集)|提交.*(?:预审视频|预审录像|Acceptd|SlideRoom|Embark|DecisionDesk)|核对并提交「/i.test(s)) return 'upload';
-  if (/复核.*(?:申请表|网申|申请)|正式提交|(?:UCAS|Common\s*App|主网申).*(?:递交|提交)|提交网申/i.test(s)) return 'submit';
-  if (/准备现场.*考试|现场.*面试|线上面试|现场.*考试|线上考试.*行程/.test(s)) return 'live';
+  if (/复核.*(?:申请表|网申|申请)|正式提交|(?:UCAS|Common\s*App|主网申).*(?:递交|提交)|(?:提交|完成|递交).{0,20}(?:主申请|申请表|网申)/i.test(s)) return 'submit';
+  if (/准备现场.*考试|现场.*面试|线上面试|现场.*考试|线上考试.*行程|预约.{0,6}(?:试音|面试)|试音.{0,4}面试/.test(s)) return 'live';
   if (/跟进录取结果|Offer\s*条件/i.test(s)) return 'offer';
   if (/两个(?:独立|官网)截止日|奖学金(?:官网)?截止日|专业材料\/奖学金截止日|音乐系补充材料要求|专业端口两个官网截止日|核对当年截止|专业要求细节|专业开设情况/.test(s)) return 'reqcheck';
   return '';
@@ -1967,11 +1967,23 @@ function fqaiPrecheck(B, idx, a, today, isDiy = false) {
     add('语言成绩', `IELTS ${o}（最低单项 ${m}）；要求${L.o ? ' 总分 ' + L.o : ''}${L.m ? ' 单项 ' + L.m : ''}${refTag}${L.auto ? '（按条目文字自动识别，以条目为准）' : ''}${ok ? '' : ' → **未达到**'}`, ok ? 'ok' : 'bad');
   } else if (otherTests.length) {
     const engRec = notOff ? null : fqaiRecsFor(idx, effApp, ['english'])[0];
+    const engText = engRec ? [engRec.zh, engRec.en].join(' ') : '';
     const toeflTest = otherTests.find(x => /TOEFL|托福/i.test(x.type || ''));
-    const toeflReqM = engRec ? [engRec.zh, engRec.en].join(' ').match(/TOEFL[^0-9。；;\n]{0,20}?(\d{2,3})/i) : null;
-    if (toeflTest && toeflReqM && Number.isFinite(parseFloat(toeflTest.overall))) {
-      const scoreVal = parseFloat(toeflTest.overall), reqVal = parseFloat(toeflReqM[1]), ok = scoreVal >= reqVal;
-      add('语言成绩', `TOEFL ${scoreVal}；条目参考要求 ${reqVal} [[${engRec.id}]]${ok ? '' : ' → **未达到**'}`, ok ? 'ok' : 'bad');
+    const detTest = otherTests.find(x => /Duolingo|DET|多邻国/i.test(x.type || ''));
+    const toeflRejected = /(?:不接受|不认可|不支持|does\s+not\s+accept|not\s+accept)[^。；;\n]{0,18}(?:TOEFL|托福)|(?:TOEFL|托福)[^。；;\n]{0,14}(?:不接受|不认可|not\s+accepted)/i.test(engText);
+    const toeflReqM = !toeflRejected && engText ? engText.match(/(?:TOEFL|托福)(?:\s*iBT)?(?![^0-9。；;\n]{0,16}(?:代码|送分码|code|institution))[^0-9。；;\n]{0,20}?(?<![\d.])(\d{2,3})(?![\d.])/i) : null;
+    const toeflReqVal = toeflReqM ? parseFloat(toeflReqM[1]) : 0;
+    const detRejected = /(?:不接受|不认可|不支持|does\s+not\s+accept|not\s+accept)[^。；;\n]{0,18}(?:Duolingo|多邻国)|(?:Duolingo|多邻国)[^。；;\n]{0,14}(?:不接受|不认可|not\s+accepted)/i.test(engText);
+    const detReqM = !detRejected && engText ? engText.match(/(?:Duolingo|DET|多邻国)[^0-9。；;\n]{0,20}?(?<![\d.])(\d{2,3})(?![\d.])/i) : null;
+    const detReqVal = detReqM ? parseFloat(detReqM[1]) : 0;
+    if (toeflTest && toeflReqVal >= 45 && toeflReqVal <= 120 && Number.isFinite(parseFloat(toeflTest.overall))) {
+      const scoreVal = parseFloat(toeflTest.overall), ok = scoreVal >= toeflReqVal;
+      add('语言成绩', `TOEFL ${scoreVal}；条目参考要求 ${toeflReqVal} [[${engRec.id}]]${ok ? '' : ' → **未达到**'}`, ok ? 'ok' : 'bad');
+    } else if (detTest && detReqVal >= 65 && detReqVal <= 160 && Number.isFinite(parseFloat(detTest.overall))) {
+      const scoreVal = parseFloat(detTest.overall), ok = scoreVal >= detReqVal;
+      add('语言成绩', `Duolingo ${scoreVal}；条目参考要求 ${detReqVal} [[${engRec.id}]]${ok ? '' : ' → **未达到**'}`, ok ? 'ok' : 'bad');
+    } else if (toeflTest && toeflRejected && !detTest && engRec) {
+      add('语言成绩', `已登记 TOEFL ${toeflTest.overall || ''}，但院校库条款注明不接受或受限 [[${engRec.id}]]，请核对雅思 / SELT 要求`, 'warn');
     } else {
       const desc = otherTests.map(x => `${x.type} ${x.overall || ''}`.trim()).join('；');
       add('语言成绩', `已登记 ${desc}${engRec ? `（请对照语言要求条款 [[${engRec.id}]] 核对直录线）` : ''}`, 'muted');
@@ -2532,7 +2544,7 @@ async function fqaiWebStep(deps, run, X, body, apps, goal, emit, lim) {
   }
   return web;
 }
-const fqaiWebOut = web => web ? { summary: web.summary || '', findings: web.findings || [], gaps: web.gaps || [], dropped: web.dropped || 0, error: web.error || '', log: web.log || [], sources: web.sources || [] } : null;
+const fqaiWebOut = web => web ? { summary: web.summary || '', findings: web.findings || [], gaps: web.gaps || [], dropped: web.dropped || 0, error: web.error || '', searches: web.searches || 0, opens: web.opens || 0, log: web.log || [], sources: web.sources || [] } : null;
 
 // 让检索员知道系统里已经有哪些文书（只给类型、标题、字数，不给正文）
 function fqaiEssayBrief(B, apps, idx) {
