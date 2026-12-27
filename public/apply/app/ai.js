@@ -466,8 +466,8 @@
       ${w.error ? `<p class="fqai-err">${esc(w.error)}</p>` : ''}${w.summary ? `<p>${esc(w.summary)}</p>` : ''}
       ${f ? `<ul class="fqai-wf">${f}</ul>` : '<p class="fqai-tiny">没有找到能用的官网原文。</p>'}
       ${(w.gaps || []).length ? `<p class="fqai-tiny"><b>没查到：</b>${w.gaps.map(esc).join('；')}</p>` : ''}
-      ${w.dropped ? `<p class="fqai-tiny">另有 ${w.dropped} 条 AI 结论在网页原文里找不到出处，已自动丢弃。</p>` : ''}
-      <p class="fqai-tiny">每条结论的原文都由程序核对过确实出现在网页上；“第三方”来源只作参考，不能直接作为改日期的依据。</p></details>`;
+      ${!IS_DIY() && w.dropped ? `<p class="fqai-tiny">另有 ${w.dropped} 条 AI 结论在网页原文里找不到出处，已自动丢弃。</p>` : ''}
+      <p class="fqai-tiny">${IS_DIY() ? '仅学校官网与官方申请平台原文可作为调整截止日期的依据。' : '每条结论的原文都由程序核对过确实出现在网页上；“第三方”来源只作参考，不能直接作为改日期的依据。'}</p></details>`;
   }
 
   /* ---------------- 建议卡片 ---------------- */
@@ -505,7 +505,7 @@
       if (c.kind === 'update' && Object.entries(c.changes || {}).some(([f, v]) => String(t[f] || '') !== String(v.from || ''))) return 'stale';
     }
     if (c.kind === 'add' && c.key && ap.st.where('tasks', t => t.ai && t.ai.key === c.key).length) return 'dup';
-    if (c.kind === 'add' && IS_DIY() && c.task?.semanticKey && ap.st.where('tasks', t => t.status !== 'na' && t.semanticKey === c.task.semanticKey).length) return 'dup';
+    if (c.kind === 'add' && c.task?.semanticKey && ap.st.where('tasks', t => (!c.studentId || !t.studentId || t.studentId === c.studentId) && t.semanticKey === c.task.semanticKey).length) return 'dup';
     return 'pending';
   }
   function fieldRows(c, ck) {
@@ -1033,7 +1033,7 @@
         <div class="fqai-meta"><span>${esc(LV[r.level] || r.level)}</span><span>${esc(r.catName || r.cat)}</span>${r.verified ? `<span>教研核实 ${esc(r.verified)}</span>` : ''}</div>
         ${r.note ? `<div class="fqai-note"><b>重要提示</b>${para(r.note)}</div>` : ''}
         ${r.zh ? `<p>${para(r.zh)}</p>` : ''}${r.en ? `<p class="fqai-en">${para(r.en)}</p>` : ''}
-        ${(r.stages || []).map(x => `<div class="fqai-stage"><div class="fqai-k">${esc(x.t || x.stage || '')}</div>${x.zh ? `<p>${para(x.zh)}</p>` : ''}${x.en ? `<p class="fqai-en">${para(x.en)}</p>` : ''}</div>`).join('')}
+        ${(r.stages || []).map(x => `<div class="fqai-stage"><div class="fqai-k">${esc(x.t || x.title || (Array.isArray(x.stage) ? x.stage.join(' / ') : x.stage) || '')}</div>${x.zh ? `<p>${para(x.zh)}</p>` : ''}${x.en ? `<p class="fqai-en">${para(x.en)}</p>` : ''}</div>`).join('')}
         ${(r.src || []).length ? `<h4>学校官网参考链接</h4><ul class="fqai-src">${r.src.map(u => `<li><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u)}</a></li>`).join('')}</ul>
           ${canVerify ? `<div class="fqai-verify"><input class="fqai-vq" maxlength="300" placeholder="想核实什么？（可不填）">${proChk()}<button type="button" class="fqai-b pri" data-verify="${esc(r.id)}">${ICON.globe}去官网核实</button></div>` : ''}` : ''}
         ${IS_DIY() ? '' : `<p class="fqai-tiny">条目 ID：${esc(r.id)}</p>`}`;
@@ -1138,8 +1138,13 @@
   function renderReport(r) {
     if (!r) return '';
     const items = (r.items || []).map(x => `<tr><td><b>${esc(x.item)}</b></td><td><div><span class="fqai-k">库内</span>${esc(x.db)}</div><div><span class="fqai-k">官网</span>${esc(x.official)}</div>${x.quote ? `<details><summary>官网原文</summary><blockquote>${esc(x.quote)}</blockquote></details>` : ''}</td><td><span class="fqai-pill ${VERDICT[x.verdict] || 'muted'}">${esc(x.verdict)}</span></td></tr>`).join('');
+    const details = (r.details || []).map(d => {
+      const txt = typeof d === 'string' ? d : (d?.detail || d?.text || d?.item || '');
+      const qt = typeof d === 'object' && d?.quote ? `<details><summary>官网原文</summary><blockquote>${esc(d.quote)}</blockquote></details>` : '';
+      return txt ? `<li>${esc(txt)}${qt}</li>` : '';
+    }).filter(Boolean).join('');
     const src = (r.sources || []).map(s => `<li class="${s.ok ? 'ok' : 'fail'}"><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title || s.url)}</a>${s.found ? ' <span class="fqai-src k-official">官网内搜索找到</span>' : ''}${s.ok ? '' : ` <span class="fqai-tiny">— ${esc(s.error)}</span>`}</li>`).join('');
-    return `<div class="fqai-res"><div class="fqai-res-h">${ICON.globe}<div><b>官网核实 · ${esc(r.record?.school || '')} ${esc(r.record?.prog || '')}</b></div></div>${r.summary ? `<p>${esc(r.summary)}</p>` : ''}${items ? `<div class="fqai-tw"><table class="fqai-vt"><tbody>${items}</tbody></table></div>` : ''}<h4>来源页面</h4><ul class="fqai-src">${src}</ul></div>`;
+    return `<div class="fqai-res"><div class="fqai-res-h">${ICON.globe}<div><b>官网核实 · ${esc(r.record?.school || '')} ${esc(r.record?.prog || '')}</b></div></div>${r.summary ? `<p>${esc(r.summary)}</p>` : ''}${items ? `<div class="fqai-tw"><table class="fqai-vt"><tbody>${items}</tbody></table></div>` : ''}${details ? `<h4>官网补充细节</h4><ul class="fqai-src">${details}</ul>` : ''}<h4>来源页面</h4><ul class="fqai-src">${src}</ul></div>`;
   }
   async function refreshStatus() {
     if (!built) return start(true);

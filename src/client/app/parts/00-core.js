@@ -156,17 +156,41 @@
       ucas_ug: {
         label: "UCAS Undergraduate",
         shared: !0,
-        note: "基础信息、Personal Statement、推荐信一次提交，覆盖所有志愿（部分音乐学院专业走这里）"
+        note: "基础信息、Personal Statement、推荐信一次提交，覆盖所有志愿（英国综合大学本科走这里）"
       },
       common_app: {
         label: "Common App",
         shared: !0,
-        note: "主文书与基础信息共用；各校可能另有补充申请"
+        note: "主文书与基础信息共用；各校可能另有补充申请（美国综合大学本科走这里）"
       },
       school_portal: {
         label: "学校 / 学院自有申请系统",
         shared: !1,
         note: "每所学校单独提交，可自定义名称（如 Jacobs Supplemental Application）"
+      },
+      acceptd: {
+        label: "Acceptd",
+        shared: !1,
+        media: !0,
+        note: "预审录像、作品集与补充材料上传平台（按学校单独提交）"
+      },
+      slideroom: {
+        label: "SlideRoom",
+        shared: !1,
+        media: !0,
+        note: "作品集与媒体补充材料上传平台（按学校单独提交）"
+      },
+      embark: {
+        label: "Embark",
+        shared: !1,
+        media: !0,
+        note: "部分音乐学院预审与申请上传平台（按学校单独提交）"
+      },
+      decision_desk: {
+        label: "DecisionDesk",
+        shared: !1,
+        media: !0,
+        note: "部分院校预审录像与媒体评审平台（按学校单独提交）"
       },
       direct: {
         label: "邮件 / 纸质直申",
@@ -460,26 +484,178 @@
     nt = t => it().taxonomy.majors.find(e => e.id === t) || null,
     ot = t => nt(t)?.zh || t || "—",
     lt = t => it().taxonomy.cats.find(e => e.id === t)?.zh || t,
-    rt = t => it().taxonomy.stages.find(e => e.id === t)?.zh || t;
+    rt = t => Array.isArray(t) ? t.map(e => it().taxonomy.stages.find(s => s.id === e)?.zh || e).join(" / ") : it().taxonomy.stages.find(e => e.id === t)?.zh || t;
   function ct(t, e) {
     if (!t || !t.length) return !0;
     const s = nt(e);
     return t.some(t => "*" === t || t === e || "@" === t[0] && s && (s.group === t.slice(1) || s.sub === t.slice(1)));
   }
   const ut = (t, e) => !t || "ALL" === t || t === e;
+  function fqDeadlineKinds(t) {
+    const e = Array.isArray(t?.k) ? t.k.filter(Boolean).map(String) : t?.k ? [String(t.k)] : [];
+    return e.length ? e : ["app"];
+  }
+  function fqMajorMatchScore(t, e) {
+    if (!e) return 0;
+    const s = Array.isArray(t) && t.length ? t : ["*"];
+    if (!e) return 0;
+    const a = nt(e);
+    let i = -1;
+    for (const t of s) {
+      const s = t === e ? 3 : a?.sub && t === "@" + a.sub ? 2 : a?.group && t === "@" + a.group ? 1 : "*" === t ? 0 : -1;
+      i = Math.max(i, s);
+    }
+    return i;
+  }
+  function fqFilterSpecificDeadlines(t, e, s) {
+    const a = (t || []).filter(t => ut(t.lv, e) && ct(t.mj, s));
+    if (!a.length) return [];
+    const i = t => {
+        const a = fqMajorMatchScore(t.mj, s);
+        return a < 0 ? -1 : 2 * a + (e && t.lv === e ? 1 : 0);
+      },
+      d = {},
+      n = {};
+    for (const t of a) {
+      const e = i(t);
+      if (e < 0) continue;
+      const s = /^\d{4}-\d{2}-\d{2}/.test(String(t.d || ""));
+      for (const a of fqDeadlineKinds(t)) n[a] = Math.max(n[a] ?? -1, e), s && (d[a] = Math.max(d[a] ?? -1, e));
+    }
+    return a.filter(t => {
+      const e = i(t);
+      if (e < 0) return !1;
+      const s = /^\d{4}-\d{2}-\d{2}/.test(String(t.d || ""));
+      return fqDeadlineKinds(t).some(t => {
+        const a = d[t] ?? -1;
+        return s ? e >= a : a < 0 ? e >= (n[t] ?? -1) : e > a;
+      });
+    });
+  }
+  function fqPickBestDeadline(t, e = ["app"], s = "", a = "") {
+    const i = (t || []).filter(t => /^\d{4}-\d{2}-\d{2}/.test(String(t?.d || "")) && fqDeadlineKinds(t).some(t => e.includes(t)));
+    if (!i.length) return null;
+    const d = String(a || ""),
+      n = /artist\s*diploma|opera\s*studies|演奏家文凭|艺术家文凭|歌剧研究|\bdma\b|\bphd\b|博士/i,
+      o = n.test(d) ? i : i.filter(t => !n.test(`${t.p || ""} ${t.pen || ""}`)),
+      r = (o.length ? o : i).slice().sort((t, e) => String(t.d).localeCompare(String(e.d))),
+      c = s || ("function" == typeof l ? l() : "");
+    if (c) {
+      const t = r.filter(t => String(t.d).slice(0, 10) >= c);
+      if (t.length) return t[0];
+    }
+    return r[r.length - 1] || r[0];
+  }
+  function fqSchoolNotOfferedReason(t, e, s) {
+    const a = fqSchoolObj(t);
+    if (!a || !s) return "";
+    const i = String(e || "PG").toUpperCase();
+    if (Array.isArray(a.offers?.[i]) && a.offers[i].includes(s)) return "";
+    if (Array.isArray(a.related?.[i]) && a.related[i].includes(s)) return "";
+    if (Array.isArray(a.pending?.[i]) && a.pending[i].includes(s)) return "";
+    const d = a.notOffered || {},
+      n = Object.keys(d).find(t => {
+        const [e, a] = String(t).split(":");
+        return ("ALL" === e || e === i) && (a === s || Boolean(a && "@" === a[0] && ct([a], s)));
+      });
+    if (n) return String(d[n] || "该校本学位层次未开设该专业方向");
+    const o = (a.programmeCoverage || []).find(t => ("ALL" === t.level || t.level === i) && t.major === s)?.reason || "";
+    return Array.isArray(a.none?.[i]) && a.none[i].includes(s) ? o || "该校本学位层次未开设该专业方向" : Array.isArray(a.offers?.[i]) && a.offers[i].length ? o || "该校本学位层次未开设该专业方向" : "";
+  }
+  function fqStripNegatedPlatforms(t) {
+    return String(t || "").replace(/(?:非|不走|不通过|不接受|不使用|无需|not\s+(?:on|via|using)|non[-\s]*)\s*(?:ucas(?:\s*conservatoires|\s*undergraduate)?|common\s*app(?:lication)?|acceptd|slideroom|embark|decision\s*desk)/gi, " ");
+  }
+  function fqDetectSchoolChannels(t, e = "") {
+    const s = fqSchoolObj(t),
+      a = String(e || "").toUpperCase(),
+      i = s ? fqResolveSchoolPortals(s, a).filter(t => "web" !== t.id) : [],
+      d = String(s?.system || ""),
+      n = fqStripNegatedPlatforms(d);
+    let o = n;
+    if (a && /[；;\n]/.test(n)) {
+      const t = n.split(/[；;\n]+/).map(t => t.trim()).filter(Boolean),
+        e = "PG" === a ? /研究生|硕士|\bPG\b|\bMaster|\bMM\b|\bMMus\b|\bMA\b/i : /本科|\bUG\b|\bBMus\b|\bBM\b|\bBA\b/i,
+        s = "PG" === a ? /本科|\bUG\b/i : /研究生|硕士|\bPG\b/i,
+        i = t.find(t => e.test(t)) || t.find(t => !s.test(t));
+      i && (o = i);
+    }
+    const l = i.find(t => "primary" === t.role && !C[t.platform]?.media);
+    let r = l?.platform || "";
+    r || (r = /ucas\s*conserv/i.test(o) ? "ucas_conservatoires" : /ucas/i.test(o) ? "ucas_ug" : /common\s*app/i.test(o) ? "common_app" : "school_portal");
+    "PG" === a && ("ucas_ug" === r || "common_app" === r) && (r = "school_portal");
+    const c = [],
+      u = new Set();
+    for (const t of i) if (("media" === t.role || C[t.platform]?.media) && C[t.platform]?.media && !u.has(t.platform)) u.add(t.platform), c.push({
+      platform: t.platform,
+      label: t.label || C[t.platform]?.label || t.platform,
+      url: t.url || ""
+    });
+    for (const [t, e, s] of [["acceptd", /acceptd/i, "Acceptd"], ["slideroom", /slideroom/i, "SlideRoom"], ["embark", /embark/i, "Embark"], ["decision_desk", /decision\s*desk/i, "DecisionDesk"]]) e.test(n) && !u.has(t) && (u.add(t), c.push({
+      platform: t,
+      label: s,
+      url: ""
+    }));
+    const p = C[r]?.shared ? C[r].label : l?.label && "学校官网" !== l.label && !C[r]?.shared ? l.label : d || (s?.en ? `${s.en} 网申系统` : "学校自有申请系统");
+    return {
+      primaryPlatform: r,
+      primaryName: p,
+      isShared: !!C[r]?.shared,
+      mediaPortals: c
+    };
+  }
+  const FQ_PORTFOLIO_MAJORS = new Set(["composition", "filmscoring", "songwriting", "production", "musictech"]),
+    FQ_ACADEMIC_MAJORS = new Set(["musicbiz", "musicology", "musiced"]);
+  function fqMajorTaskProfile(t, e = [], s = null, a = "") {
+    const i = String(t || ""),
+      d = FQ_ACADEMIC_MAJORS.has(i) ? "academic" : FQ_PORTFOLIO_MAJORS.has(i) ? "portfolio" : "performance",
+      n = Array.isArray(e) ? e : [],
+      o = n.filter(t => "audition" === t.cat || "portfolio" === t.cat),
+      l = o.filter(t => "audition" === t.cat),
+      r = l.filter(t => !(t.majors || []).includes("*")),
+      c = l.map(t => [t.zh, t.en, ...(t.stages || []).map(t => `${t.t || ""} ${t.zh || ""} ${t.en || ""}`)].join(" ")).join(" "),
+      u = r.map(t => [t.zh, t.en, ...(t.stages || []).map(t => `${t.t || ""} ${t.zh || ""} ${t.en || ""}`)].join(" ")).join(" "),
+      p = o.flatMap(t => (t.stages || []).flatMap(t => Array.isArray(t.k) ? t.k : t.k ? [t.k] : [])),
+      m = o.length > 0 && o.every(t => "portfolio" !== t.cat && /不考试|无需试音|不设试音|无试音|免试音|不设专业考试|no\s+audition/i.test(`${t.zh || ""} ${t.en || ""}`)),
+      v = l.length > 0 && l.every(t => /免预审|无预审|无需预审|不设预审|no\s+pre-?screen/i.test(`${t.zh || ""} ${t.en || ""}`)),
+      h = s ? mt({
+        schoolId: "string" == typeof s ? s : s.id,
+        level: a,
+        majorId: i
+      }) : [],
+      b = h.some(t => t.d && fqDeadlineKinds(t).some(t => "pre" === t || "rec" === t)),
+      g = p.some(t => "pre" === t || "rec" === t),
+      f = !v && /预审|初筛|初试录像|录像初筛|(?:提交|上传).{0,10}(?:录像|视频)|pre-?screen|recorded\s+audition|video\s+audition/i.test("performance" === d ? c : u),
+      k = "portfolio" === d || n.some(t => "portfolio" === t.cat) || "musiced" === i && /作品集|教学视频|portfolio/i.test(c),
+      w = !m && ("performance" === d || "musiced" === i && l.some(t => !/不考试|无需试音/i.test(t.zh || "")) && /曲目|演奏|演唱|repertoire|audition/i.test(c) || r.some(t => /曲目|演奏|演唱|视奏|repertoire/i.test(`${t.zh || ""} ${t.en || ""}`))),
+      y = !m && !v && "academic" !== d && ("portfolio" !== d ? o.length ? g || f || b : "performance" === d : r.length > 0 && (g || f)),
+      x = !m && (p.some(t => ["final", "live", "audition", "online"].includes(t)) || /现场|线下|复试|终试|线上面试|live\s+audition|online\s+audition/i.test("performance" === d ? c : u) || !o.length && "performance" === d),
+      S = p.some(t => "int" === t || "interview" === t) || ("academic" === d || "portfolio" === d) && /面试|interview|kira|口试/i.test(c || n.map(t => t.zh || "").join(" ")),
+      I = [];
+    return k && I.push("portfolio"), y && I.push("prescreen"), x && I.push(/线上面试|线上考试|online\s+audition/i.test(c) && !/现场|live\s+audition/i.test(c) ? "online" : "live"), S && !I.includes("live") && !I.includes("online") && I.push("interview"), {
+      kind: d,
+      noAudition: m,
+      hasPortfolio: k,
+      needsRepertoire: w,
+      hasPrescreenVideo: y,
+      hasLiveOrOnline: x,
+      hasInterview: S,
+      suggestedRounds: I
+    };
+  }
   function pt(t) {
     return t.schoolId ? it().records.filter(e => e.school === t.schoolId && ut(e.level, t.level) && ct(e.majors, t.majorId)).sort((t, e) => (t.order || 0) - (e.order || 0)) : [];
   }
   function mt(t) {
     const e = dt(t.schoolId);
-    if (!e) return [];
-    const s = (e.deadlines || []).filter(e => ut(e.lv, t.level) && ct(e.mj, t.majorId)),
-      a = s.filter(t => !(t.mj || []).includes("*"));
-    return a.length ? a : s;
+    return e ? fqFilterSpecificDeadlines(e.deadlines || [], t.level, t.majorId) : [];
   }
-  function vt(t) {
-    const e = dt(t)?.system || "";
-    return /acceptd/i.test(e) ? "Acceptd" : /youtube|vimeo/i.test(e) ? "YouTube / Vimeo 链接" : /embark/i.test(e) ? "Embark" : "";
+  function vt(t, e = "") {
+    const s = dt(t);
+    if (!s) return "";
+    const a = fqDetectSchoolChannels(s, e);
+    if (a.mediaPortals.length) return a.mediaPortals[0].label;
+    const i = fqStripNegatedPlatforms(s.system || "");
+    return /youtube|vimeo/i.test(i) ? "YouTube / Vimeo 链接" : "";
   }
   const FQ_DEFAULT_PLATFORMS = [{
       id: "ucas_conservatoires",
