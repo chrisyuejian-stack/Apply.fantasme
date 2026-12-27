@@ -1093,7 +1093,7 @@ async function fqDiyConvert(env,row,cfg,actor,body,o){
         return mapped;
       });
       if(!record.parts.length&&(source.system||source.deadline)){
-        const submissionId='sub-'+crypto.randomUUID(),plat=fqDiyNormPlatform(source.system,source.schoolId?source.level||'':''),subStatus=(source.stage||0)>=2?'submitted':'not_started';
+        const submissionId='sub-'+crypto.randomUUID(),plat=fqDiyNormPlatform(source.system,source.schoolId?(source.level||profile.level||''):''),subStatus=(source.stage||0)>=2?'submitted':'not_started';
         const synthSub={id:submissionId,applicationId:record.id,platform:plat,name:source.system||source.name||'主申请',status:subStatus};
         push('submissions',synthSub);convSubs.push(synthSub);
         record.parts=[{id:'p-'+crypto.randomUUID(),label:'主申请',required:true,submissionId,platformName:source.system||'主申请',deadline:{date:String(source.deadline||''),verified:!!source.deadlineVerified,note:''}}];

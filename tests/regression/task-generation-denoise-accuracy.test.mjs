@@ -663,18 +663,34 @@ test('2. Major-type & live-only task accuracy across performance, portfolio, and
   assert.equal(nyuProf.hasPrescreenVideo, false);
 
   const acctBiz = { id: 'diy-biz', level: 'PG', majorId: 'musicbiz', entitlements: { allTemplates: true, multiSubmission: true } };
-  diyStore.submissions.push({ id: 'sub-nyu', acct: acctBiz.id, platform: 'school_portal', name: 'NYU Graduate Portal', status: 'not_started' });
+  const nyuSch = ctx.dt('nyu');
+  const nyuDlInfo = ctx.diyOfficialDeadlines(acctBiz, { schoolId: 'nyu', level: 'PG', majorId: 'musicbiz', program: 'MA Music Business' });
+  const bizInitialParts = ctx.diyBuildInitialAppParts(acctBiz, acctBiz.entitlements, nyuSch, nyuDlInfo, 'PG', 'musicbiz');
+  assert.equal(bizInitialParts.length, 1, 'Paid multiSubmission academic major must NOT auto-create secondary SlideRoom/Acceptd submission part');
+  assert.equal(bizInitialParts[0].label, '主申请');
   const appBiz = {
     id: 'app-biz', acct: acctBiz.id, schoolId: 'nyu', level: 'PG', majorId: 'musicbiz',
     name: '纽约大学 Steinhardt', program: 'MA Music Business',
-    parts: [{ id: 'pn1', label: '主申请', submissionId: 'sub-nyu', deadline: { date: '2027-01-15', verified: true } }]
+    parts: bizInitialParts
   };
   diyStore.apps.push(appBiz);
   const bizTasks = ctx.diyCandidateTasks(acctBiz, appBiz);
-  assert.ok(!bizTasks.some(t => ['app:app-biz:rep', 'app:app-biz:rec'].includes(t.semanticKey)), 'Music business must NOT generate repertoire or prescreen video tasks');
+  assert.ok(!bizTasks.some(t => ['app:app-biz:rep', 'app:app-biz:rec', 'app:app-biz:upload'].includes(t.semanticKey) || String(t.semanticKey || '').endsWith(':upload')), 'Music business must NOT generate repertoire, prescreen video, or media upload tasks');
   const bizTips = ctx.diyBuildObPitfalls(acctBiz, appBiz);
   assert.ok(!/UCAS/.test(bizTips[0].title) && /独立网申/.test(bizTips[0].title), `NYU PG pitfall 1 must describe independent portal, not UCAS: ${bizTips[0].title}`);
+  assert.ok(!/SlideRoom|Acceptd/i.test(bizTips[0].desc), `Academic major pitfall 1 must NOT advertise secondary media portal: ${bizTips[0].desc}`);
   assert.match(bizTips[1].title, /写作样本|行业案例|线上面试/, `NYU PG Music Business pitfall 2 must target academic/interview prep: ${bizTips[1].title}`);
+
+  // Paid multiSubmission on live-only performance school that also has a school-level Acceptd portal configured must NOT create secondary media part
+  const berkWithPortal = Object.assign({}, ctx.dt('berklee'), { portals: [{ id: 'acc', label: 'Acceptd', platform: 'acceptd', role: 'media', url: 'https://app.getacceptd.com' }] });
+  const berkDlInfo = ctx.diyOfficialDeadlines(acctBerk, { schoolId: 'berklee', level: 'UG', majorId: 'popvoice', program: 'BM Vocal Performance' });
+  const berkPaidParts = ctx.diyBuildInitialAppParts(acctBerk, { multiSubmission: true }, berkWithPortal, berkDlInfo, 'UG', 'popvoice');
+  assert.equal(berkPaidParts.length, 1, 'Paid multiSubmission live-only major must NOT auto-create secondary Acceptd submission part');
+
+  // Paid multiSubmission on prescreen performance school (RCM PG piano) MUST still create secondary Acceptd submission part
+  const rcmDlInfo = ctx.diyOfficialDeadlines({ id: 'diy-rcm-pro', level: 'PG', majorId: 'piano' }, { schoolId: 'rcm', level: 'PG', majorId: 'piano', program: 'MMus Piano' });
+  const rcmPaidParts = ctx.diyBuildInitialAppParts({ id: 'diy-rcm-pro', level: 'PG', majorId: 'piano' }, { multiSubmission: true }, ctx.dt('rcm'), rcmDlInfo, 'PG', 'piano');
+  assert.equal(rcmPaidParts.length, 2, 'Paid multiSubmission prescreen performance major must create primary + secondary media submission parts');
 
   // 2D. Single-part Free DIY plan on dual-channel RCM piano STILL generates media upload task (no silent missing upload!)
   diyStore.apps.length = 0; diyStore.submissions.length = 0; diyStore.tasks.length = 0;
@@ -1016,7 +1032,7 @@ test('5. DIY AI persona, stage>=2 submission status sync, European/TOEFL DIY lan
     seenSysPrompts.push({ action: body.fqAction, sys: body.messages?.[0]?.content || '' });
     let req = {};
     try { req = JSON.parse(body.messages?.[1]?.content || '{}'); } catch {}
-    const a0 = req.data?.applications?.[0];
+    const a0 = (req.data?.applications || []).find(a => a.school === 'nyu') || req.data?.applications?.[0];
     return {
       choices: [{
         message: {
@@ -1062,7 +1078,7 @@ test('5. DIY AI persona, stage>=2 submission status sync, European/TOEFL DIY lan
       method: 'POST', cookie: sup.cookie, body: { plan: 'starter_599', days: 365 }
     });
     await h.call(`/api/diy-admin/accounts/${acctId}/grants`, {
-      method: 'PUT', cookie: sup.cookie, body: { grants: { schools: ['nyu', 'rcm'] } }
+      method: 'PUT', cookie: sup.cookie, body: { grants: { schools: ['nyu', 'rcm', 'guildhall'] } }
     });
 
     // Save DIY profile with Duolingo 130 (no IELTS)
@@ -1113,6 +1129,12 @@ test('5. DIY AI persona, stage>=2 submission status sync, European/TOEFL DIY lan
     const diySubCheck = diyPre.result.checks.find(c => c.label.includes('主申请'));
     assert.ok(diySubCheck && diySubCheck.text.includes('已提交'), `stage>=2 DIY app should map non-shared submission status to submitted: ${JSON.stringify(diySubCheck)}`);
 
+    // Legacy ReqDB-linked app without parts[] and without source.level on a PG profile account -> must inherit profile.level ('PG') and normalize UCAS Undergraduate to school_portal
+    await h.call('/api/diy/t/apps/app-diy-legacy-linked', {
+      method: 'PUT', cookie: diyCookie,
+      body: { schoolId: 'guildhall', name: '市政厅音乐戏剧学院', program: 'MMus Electronic', system: 'UCAS Undergraduate / Guildhall Portal', deadline: '2027-01-05', stage: 0 }
+    });
+
     // 5B. Convert DIY account to formal student -> verify semanticKey remapping AND zero mutation of existing task statuses/dueDates/notes
     const conv = await h.call(`/api/diy-admin/accounts/${acctId}/convert-full`, {
       method: 'POST', cookie: sup.cookie,
@@ -1126,8 +1148,11 @@ test('5. DIY AI persona, stage>=2 submission status sync, European/TOEFL DIY lan
     assert.equal(convStu.profile.tests[0].type, 'Duolingo');
     assert.equal(convStu.profile.tests[0].overall, '130');
 
-    const convApp = boot.applications.find(a => a.studentId === newSid);
-    const convSub = boot.submissions.find(s => s.studentId === newSid);
+    const convApp = boot.applications.find(a => a.studentId === newSid && a.schoolId === 'nyu');
+    const convLegacyLinked = boot.applications.find(a => a.studentId === newSid && a.schoolId === 'guildhall');
+    const convLegacySub = boot.submissions.find(s => s.id === convLegacyLinked.parts[0].submissionId);
+    assert.equal(convLegacySub.platform, 'school_portal', 'Legacy ReqDB-linked PG app without source.level must inherit profile.level PG and normalize UCAS Undergraduate to school_portal');
+    const convSub = boot.submissions.find(s => s.id === convApp.parts[0].submissionId);
     const convTasks = boot.tasks.filter(t => t.studentId === newSid);
     assert.equal(convTasks.length, 3);
 

@@ -1067,7 +1067,7 @@
       o.push({
         badge: "多入口提醒",
         title: "留意学校独立网申、专业作品/预审与奖学金的各自官网截止日",
-        desc: `${e?.name || "独立网申院校"} 采用学校自有申请系统${ch.mediaPortals?.length ? `（另含 ${mediaLab}）` : ""}，网申主表、专业材料与奖学金申报常有不同截止要求，提交前请逐项对照。`,
+        desc: `${e?.name || "独立网申院校"} 采用学校自有申请系统${(prof.hasPrescreenVideo || prof.hasPortfolio) && ch.mediaPortals?.length ? `（另含 ${mediaLab}）` : ""}，网申主表、专业材料与奖学金申报常有不同截止要求，提交前请逐项对照。`,
         task: `核对 ${e?.name || "本校"} 官网主网申与专业材料/奖学金截止日`,
         due: dl.mainDate,
         appId: e?.id || "",

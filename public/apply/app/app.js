@@ -7516,7 +7516,7 @@
       o.push({
         badge: "多入口提醒",
         title: "留意学校独立网申、专业作品/预审与奖学金的各自官网截止日",
-        desc: `${e?.name || "独立网申院校"} 采用学校自有申请系统${ch.mediaPortals?.length ? `（另含 ${mediaLab}）` : ""}，网申主表、专业材料与奖学金申报常有不同截止要求，提交前请逐项对照。`,
+        desc: `${e?.name || "独立网申院校"} 采用学校自有申请系统${(prof.hasPrescreenVideo || prof.hasPortfolio) && ch.mediaPortals?.length ? `（另含 ${mediaLab}）` : ""}，网申主表、专业材料与奖学金申报常有不同截止要求，提交前请逐项对照。`,
         task: `核对 ${e?.name || "本校"} 官网主网申与专业材料/奖学金截止日`,
         due: dl.mainDate,
         appId: e?.id || "",
@@ -12471,6 +12471,51 @@
     }
     return o;
   }
+  function diyBuildInitialAppParts(acct, curEnt, sch, dlInfo, level, majorId) {
+    const effLevel = level || acct?.level || "PG",
+      effMajor = majorId || acct?.majorId || "piano",
+      mainDate = dlInfo?.appDl?.d || "",
+      sys = sch && sch.system || "",
+      ch = sch && "function" == typeof diyDetectSchoolChannels ? diyDetectSchoolChannels(sch, effLevel) : { primaryPlatform: "school_portal", primaryName: sys || "学校官网网申", mediaPortals: [] },
+      recs = sch ? ("function" == typeof fa ? fa(acct, { schoolId: sch.id, level: effLevel, majorId: effMajor }) : "function" == typeof pt ? pt({ schoolId: sch.id, level: effLevel, majorId: effMajor }) : []) : [],
+      prof = "function" == typeof diyMajorTaskProfile ? diyMajorTaskProfile(effMajor, recs, sch, effLevel) : { kind: "performance", hasPrescreenVideo: !0, hasPortfolio: !1 },
+      needsMedia = Boolean(prof.hasPrescreenVideo || prof.hasPortfolio);
+    if (!sys && !mainDate && !(needsMedia && ch.mediaPortals?.length)) return [];
+    const plat = ch.primaryPlatform;
+    let mainSub = C[plat]?.shared ? ea.of("submissions", acct.id).find(t => t.platform === plat) : null;
+    mainSub || (mainSub = ea.put("submissions", {
+      acct: acct.id,
+      platform: plat,
+      name: C[plat]?.shared ? C[plat].label : ch.primaryName || sys || (sch ? sch.en : "主申请通道"),
+      status: "not_started"
+    }));
+    const arr = [{
+      id: i("prt"),
+      label: "主申请",
+      submissionId: mainSub.id,
+      platformName: C[plat]?.shared ? C[plat].label : ch.primaryName || sys || "学校官网网申",
+      deadline: { date: mainDate, verified: !!(sch && mainDate), note: dlInfo?.appDl?.p || "" }
+    }];
+    if (curEnt?.multiSubmission && sch && needsMedia && (ch.mediaPortals?.length || (dlInfo?.mediaDl?.d && dlInfo.mediaDl.d !== mainDate))) {
+      const mp = ch.mediaPortals?.[0],
+        mPlat = mp?.platform && C[mp.platform] ? mp.platform : "school_portal",
+        mSub = ea.put("submissions", {
+          acct: acct.id,
+          platform: mPlat,
+          name: mp?.label || `${sch.abbr || sch.en} 预审/作品集`,
+          status: "not_started"
+        }),
+        mDate = dlInfo?.mediaDl?.d || mainDate;
+      arr.push({
+        id: i("prt"),
+        label: mp ? `${mp.label} 预审/作品集` : "预审 / 作品集",
+        submissionId: mSub.id,
+        platformName: mp?.label || C[mPlat]?.label || "预审/作品集端口",
+        deadline: { date: mDate, verified: !!(sch && mDate), note: dlInfo?.mediaDl?.p || "" }
+      });
+    }
+    return arr;
+  }
   function diyOpenTaskPreviewModal(t, e, s = null) {
     const i = diyCandidateTasks(t, e, s);
     if (!i.length) return void Ae("✓ 当前院校与共用通道的准备事项已全部就绪", { ok: !0 });
@@ -12611,55 +12656,23 @@
         wide: !0,
         body: Ca(e, null, t.dataset.school),
         submitLabel: "✓ 添加目标院校",
-        onSubmit: t => {
+        onSubmit: async t => {
           diyAssertWritable(e);
           const curEnt = diyEnt(e);
           if (ea.of("apps", e.id).length >= curEnt.appLimit) throw new Error(`已达当前方案建档上限（${curEnt.appLimit} 所）`);
-          const s = t.schoolId ? dt(t.schoolId) : null;
+          let s = t.schoolId ? dt(t.schoolId) : null;
           if (s && !ua.school(e, s.id)) throw new Error("请先点击解锁该院校要求，或改用下方自主添加");
           if (!s && !t.name) throw new Error("请选择目标院校，或填写自主添加的院校名称");
           const notOff = s && "function" == typeof diySchoolNotOfferedReason ? diySchoolNotOfferedReason(s, e.level, e.majorId) : "";
           if (notOff) throw new Error(`${s.zh || s.en} 当前学位层次未开设「${ot(e.majorId)}」：${notOff}`);
+          if (s && Zs && diyNeedSchoolLoad(e, s.id)) {
+            await diyLoadSchool(s.id);
+            s = dt(s.id) || s;
+          }
           const dlInfo = s ? diyOfficialDeadlines(e, { schoolId: s.id, level: e.level, majorId: e.majorId, program: t.program }) : null,
             a = dlInfo?.appDl?.d || "",
             d_sys = s && s.system || "",
-            ch = s && "function" == typeof diyDetectSchoolChannels ? diyDetectSchoolChannels(s, e.level) : { primaryPlatform: "school_portal", primaryName: d_sys || "学校官网网申", mediaPortals: [] },
-            n = ch.primaryPlatform,
-            o = d_sys || a || ch.mediaPortals?.length ? (() => {
-              let mainSub = C[n]?.shared ? ea.of("submissions", e.id).find(t => t.platform === n) : null;
-              mainSub || (mainSub = ea.put("submissions", {
-                acct: e.id,
-                platform: n,
-                name: C[n]?.shared ? C[n].label : ch.primaryName || d_sys || (s ? s.en : "主申请通道"),
-                status: "not_started"
-              }));
-              const arr = [{
-                id: i("prt"),
-                label: "主申请",
-                submissionId: mainSub.id,
-                platformName: C[n]?.shared ? C[n].label : ch.primaryName || d_sys || "学校官网网申",
-                deadline: { date: a, verified: !!(s && a), note: dlInfo?.appDl?.p || "" }
-              }];
-              if (curEnt.multiSubmission && s && (ch.mediaPortals?.length || (dlInfo?.mediaDl?.d && dlInfo.mediaDl.d !== a))) {
-                const mp = ch.mediaPortals?.[0],
-                  mPlat = mp?.platform && C[mp.platform] ? mp.platform : "school_portal",
-                  mSub = ea.put("submissions", {
-                    acct: e.id,
-                    platform: mPlat,
-                    name: mp?.label || `${s.abbr || s.en} 预审/作品集`,
-                    status: "not_started"
-                  }),
-                  mDate = dlInfo?.mediaDl?.d || a;
-                arr.push({
-                  id: i("prt"),
-                  label: mp ? `${mp.label} 预审/作品集` : "预审 / 作品集",
-                  submissionId: mSub.id,
-                  platformName: mp?.label || C[mPlat]?.label || "预审/作品集端口",
-                  deadline: { date: mDate, verified: !!(s && mDate), note: dlInfo?.mediaDl?.p || "" }
-                });
-              }
-              return arr;
-            })() : [],
+            o = diyBuildInitialAppParts(e, curEnt, s, dlInfo, e.level, e.majorId),
             l = ea.put("apps", {
               acct: e.id,
               schoolId: s ? s.id : "",
@@ -12674,16 +12687,8 @@
               stage: 0,
               parts: o,
               reqConfirmed: null
-            });
-          if (s && t.gen && Zs && diyNeedSchoolLoad(e, s.id)) {
-            Rs("#/app/" + l.id);
-            diyLoadSchool(s.id).finally(() => {
-              const r = Da(e, l);
-              Ae(`✓ 已添加 ${l.name}` + (r ? `，并补充 ${r} 项准备事项` : ""), { ok: !0 }), Vs();
-            });
-            return;
-          }
-          const r = t.gen ? Da(e, l) : 0;
+            }),
+            r = t.gen ? Da(e, l) : 0;
           Ae(`✓ 已添加 ${l.name}` + (r ? `，并补充 ${r} 项准备事项` : ""), { ok: !0 }), Rs("#/app/" + l.id);
         }
       });
@@ -13799,43 +13804,7 @@
             const dlInfo = e_sch ? diyOfficialDeadlines(t, { schoolId: e_sch.id, level: t.level, majorId: t.majorId, program: a.program }) : null,
               s_dl = dlInfo?.appDl?.d || "",
               d_sys = e_sch && e_sch.system || "",
-              ch = e_sch && "function" == typeof diyDetectSchoolChannels ? diyDetectSchoolChannels(e_sch, t.level) : { primaryPlatform: "school_portal", primaryName: d_sys || "学校官网网申", mediaPortals: [] },
-              o_plat = ch.primaryPlatform,
-              l_parts = d_sys || s_dl || ch.mediaPortals?.length ? (() => {
-                let mainSub = C[o_plat]?.shared ? ea.of("submissions", t.id).find(t => t.platform === o_plat) : null;
-                mainSub || (mainSub = ea.put("submissions", {
-                  acct: t.id,
-                  platform: o_plat,
-                  name: C[o_plat]?.shared ? C[o_plat].label : ch.primaryName || d_sys || (e_sch ? e_sch.en : "主申请通道"),
-                  status: "not_started"
-                }));
-                const arr = [{
-                  id: i("prt"),
-                  label: "主申请",
-                  submissionId: mainSub.id,
-                  platformName: C[o_plat]?.shared ? C[o_plat].label : ch.primaryName || d_sys || "学校官网网申",
-                  deadline: { date: s_dl, verified: !!(e_sch && s_dl), note: dlInfo?.appDl?.p || "" }
-                }];
-                if (curEnt.multiSubmission && e_sch && (ch.mediaPortals?.length || (dlInfo?.mediaDl?.d && dlInfo.mediaDl.d !== s_dl))) {
-                  const mp = ch.mediaPortals?.[0],
-                    mPlat = mp?.platform && C[mp.platform] ? mp.platform : "school_portal",
-                    mSub = ea.put("submissions", {
-                      acct: t.id,
-                      platform: mPlat,
-                      name: mp?.label || `${e_sch.abbr || e_sch.en} 预审/作品集`,
-                      status: "not_started"
-                    }),
-                    mDate = dlInfo?.mediaDl?.d || s_dl;
-                  arr.push({
-                    id: i("prt"),
-                    label: mp ? `${mp.label} 预审/作品集` : "预审 / 作品集",
-                    submissionId: mSub.id,
-                    platformName: mp?.label || C[mPlat]?.label || "预审/作品集端口",
-                    deadline: { date: mDate, verified: !!(e_sch && mDate), note: dlInfo?.mediaDl?.p || "" }
-                  });
-                }
-                return arr;
-              })() : [];
+              l_parts = diyBuildInitialAppParts(t, curEnt, e_sch, dlInfo, t.level, t.majorId);
             r_app = ea.put("apps", {
               acct: t.id,
               schoolId: e_sch ? e_sch.id : "",
@@ -13883,6 +13852,8 @@
           if (typeof fqReqInvalidateCache === "function") fqReqInvalidateCache();
           delete t.entitlements, ea.save(), Ae(`✓ 已成功解锁 ${d_sch.en} 官方招生要求`, { ok: !0 }), proceedWithSchool(d_sch);
         }
+      } else if (d_sch && Zs && diyNeedSchoolLoad(t, d_sch.id)) {
+        diyLoadSchool(d_sch.id).finally(() => proceedWithSchool(dt(d_sch.id) || d_sch));
       } else proceedWithSchool(d_sch);
       return;
     }
